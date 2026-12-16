@@ -1,0 +1,68 @@
+@{
+    # Product and technology names whose casing must stay consistent across
+    # authored documentation. Each Required spelling lists the incorrect
+    # variants to reject. Matching is case-sensitive and whole-word, and runs
+    # only over prose: fenced code, inline code, link targets, and bare URLs are
+    # masked before these rules apply, so `npm install`, ```powershell fences,
+    # and github.com URLs are never flagged.
+    #
+    # These are the names most projects share. Add your own product name and its
+    # common misspellings; that is usually the rule that earns its keep.
+    Terminology = @(
+        @{ Required = 'GitHub'; Variants = @('Github', 'GitHUB', 'Git Hub') }
+        @{ Required = 'GitLab'; Variants = @('Gitlab', 'Git Lab') }
+        @{ Required = 'PowerShell'; Variants = @('Powershell', 'Power Shell') }
+        @{ Required = 'JavaScript'; Variants = @('Javascript', 'Java Script') }
+        @{ Required = 'TypeScript'; Variants = @('Typescript', 'Type Script') }
+        @{ Required = 'Node.js'; Variants = @('NodeJS', 'Nodejs', 'node js') }
+        @{ Required = 'npm'; Variants = @('NPM', 'Npm') }
+        @{ Required = 'Docusaurus'; Variants = @('DocuSaurus', 'docusaurus') }
+        @{ Required = 'Dockerfile'; Variants = @('DockerFile', 'docker file', 'Docker file') }
+        @{ Required = 'Docker Compose'; Variants = @('docker compose', 'Docker-Compose') }
+        @{ Required = 'macOS'; Variants = @('MacOS', 'Mac OS', 'macos', 'OSX') }
+        @{ Required = 'JSON'; Variants = @('Json') }
+        @{ Required = 'YAML'; Variants = @('Yaml', 'yaml file') }
+    )
+
+    # Path segments never scanned. Generated, vendored, and dependency trees are
+    # not authored here.
+    ExcludedSegments = @(
+        '.git'
+        'artifacts'
+        'build'
+        'coverage'
+        'dist'
+        'node_modules'
+    )
+
+    # Optional. A project that states how well each capability is validated can have
+    # the gate enforce one canonical owner per subject, a valid strength, and evidence
+    # sufficient for that strength. Omit the key to skip these checks entirely.
+    #
+    # A claim is an HTML comment in its owner file, invisible when rendered:
+    #
+    #   <!-- claim:consumer-architecture
+    #   strength: contract-checked
+    #   evidence: ArchitectureTest
+    #   -->
+    #
+    # Owners maps each subject to the one file allowed to declare it. Scope lists the
+    # documents checked, which also bounds the coverage-floor rule: a line there that
+    # mentions the coverage floor with a proven/tested/verified claim must also say it
+    # is a unit-only lower bound. EvidenceTokens ranks each citable gate by the highest
+    # strength it can support (unvalidated < contract-checked < executed).
+    #
+    # Claims = @{
+    #     Owners = @{ 'consumer-architecture' = 'README.md' }
+    #     Scope = @('README.md')
+    #     EvidenceTokens = @(
+    #         @{ Token = 'ArchitectureTest'; MaxStrength = 'contract-checked' }
+    #         @{ Token = 'PackedConsumerSmokeTest'; MaxStrength = 'executed' }
+    #     )
+    # }
+
+    # Individual files excluded from scanning, relative to the project root.
+    ExcludedFiles = @(
+        'CHANGELOG.md'
+    )
+}

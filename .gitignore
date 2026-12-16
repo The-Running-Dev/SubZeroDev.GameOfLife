@@ -4,6 +4,8 @@ node_modules/
 # Build output
 dist/
 build/
+# The documentation gate lives here; track it.
+!/build/
 *.tsbuildinfo
 
 # Docusaurus local build
