@@ -12,7 +12,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 const config: Config = {
   title: 'Life in the Fast Lane',
   tagline: 'A deterministic narrative game platform and its flagship life-sim',
-  url: 'https://docs.example.com',
+  url: 'https://game-of-life.subzerodev.com',
   baseUrl: '/',
 
   onBrokenLinks: 'warn',
