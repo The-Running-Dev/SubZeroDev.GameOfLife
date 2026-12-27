@@ -117,7 +117,7 @@ const DOLLARS = (amount: number): number => amount * 100;
  * §16.2 — the eight starting locations and the map between them. Travel is priced by the
  * *destination's* `travelTimeUnits`, all connections are bidirectional, and there is no
  * pathfinding: a two-hop journey is two `travel` actions. The Department of Forms costs 2
- * to enter and sits three hops from Home, which is the joke the map itself tells.
+ * to enter and sits two hops from Home, which is the joke the map itself tells.
  */
 const locations: SimulationCampaignSource["locations"] = [
   {
@@ -202,7 +202,7 @@ const locations: SimulationCampaignSource["locations"] = [
     name: { key: "stable-life.location.department-of-forms.name", text: "Department of Forms" },
     description: {
       key: "stable-life.location.department-of-forms.description",
-      text: "Enter cost 2, three hops from Home. You have to genuinely want that form.",
+      text: "Enter cost 2, two hops from Home. You have to genuinely want that form.",
     },
     connections: ["employment-office", "community-college"],
     travelTimeUnits: 2,

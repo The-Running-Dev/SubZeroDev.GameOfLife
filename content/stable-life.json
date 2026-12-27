@@ -3296,7 +3296,7 @@
     "stable-life.location.bank.name": "Bank",
     "stable-life.location.community-college.description": "Two hops from Home. §16.2.1 notes its travel cost is the first lever to move if the certificate path proves impossible rather than merely hard.",
     "stable-life.location.community-college.name": "Community College",
-    "stable-life.location.department-of-forms.description": "Enter cost 2, three hops from Home. You have to genuinely want that form.",
+    "stable-life.location.department-of-forms.description": "Enter cost 2, two hops from Home. You have to genuinely want that form.",
     "stable-life.location.department-of-forms.name": "Department of Forms",
     "stable-life.location.employment-office.description": "Where work is looked for, which is not the same as where work is found.",
     "stable-life.location.employment-office.name": "Employment Office",
