@@ -1163,10 +1163,10 @@ Travel is one action per hop between adjacent locations, priced by the **destina
 connections are bidirectional.
 
 Home is the hub: four locations sit one hop away. The Department of Forms costs 2 to
-enter and is three hops from Home — you have to genuinely want that form. That is a
-joke the map itself tells.
+enter and is two hops, 3 units of time, from Home — you have to genuinely want that
+form. That is a joke the map itself tells.
 
-**Distances from Home:** Market 1 · Employment Office 1 · Recreation Area 1 ·
+**Distances from Home, in units of time:** Market 1 · Employment Office 1 · Recreation Area 1 ·
 Workplace 1 · Bank 2 · Community College 2 · Department of Forms 3.
 
 ### 16.2.1 What the Map Does to the Week
@@ -1177,7 +1177,7 @@ Travel is now a real budget line, so the §16.4 arithmetic has to include it:
 |---|---:|
 | Full-time entry work | 1 travel + 10 work + 1 home = **12 of 14** |
 | Part-time work plus a short certificate | 1 + 5 + 1 (work) + 2 + 3 + 2 (college) = **14 of 14** |
-| A trip to the Department of Forms | 1 + 2 + event + 2 + 1 = **6+ before doing anything** |
+| A trip to the Department of Forms | 1 + 2 + event + 1 + 1 = **5+ before doing anything** |
 
 Full-time leaves two units — enough to eat and rest, not enough to study. Part-time
 plus a certificate fits exactly, with nothing left over for a single event response.
