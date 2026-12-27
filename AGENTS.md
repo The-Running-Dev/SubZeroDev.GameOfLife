@@ -106,7 +106,12 @@ overlay and the Docker build context:
 - `docs/Dockerfile` — extends `ghcr.io/the-running-dev/docs-template` and `COPY . .`
   overlays the above onto `/template`. That copy is what overwrites the base config/sidebar.
 
-Run it with **`docs.ps1`** (repo root; needs Docker Desktop running):
+CI builds and deploys the site with the shared `docs.yml` workflow from
+[GitHub-ActionTemplates](https://github.com/The-Running-Dev/GitHub-ActionTemplates), which uses the
+build-agent image, not `docs/Dockerfile`. The custom domain's DNS record lives in
+`SubZeroDev.Infra` (`pages-dns/`).
+
+For a local preview run **`docs.ps1`** (repo root; needs Docker Desktop running):
 
 | Command | Does |
 |---|---|
