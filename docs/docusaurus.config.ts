@@ -12,8 +12,9 @@ import type * as Preset from '@docusaurus/preset-classic';
 const config: Config = {
   title: 'Life in the Fast Lane',
   tagline: 'A deterministic narrative game platform and its flagship life-sim',
-  url: 'https://game-of-life.subzerodev.com',
-  baseUrl: '/',
+  // The docs workflow sets these from the repository's Pages settings when it deploys.
+  url: process.env.DOCS_URL || 'https://game-of-life.subzerodev.com',
+  baseUrl: process.env.DOCS_BASE_URL || '/',
 
   onBrokenLinks: 'warn',
 

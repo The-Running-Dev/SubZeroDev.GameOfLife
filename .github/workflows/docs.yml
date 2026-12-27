@@ -1,0 +1,19 @@
+name: Docs
+
+# Checks and builds the documentation site; pushes to main also deploy it to GitHub Pages.
+# No path filters: a check that never runs would block a pull request once it is required.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  docs:
+    permissions: { contents: read, pages: write, id-token: write }
+    uses: The-Running-Dev/GitHub-ActionTemplates/.github/workflows/docs.yml@v2
+    with:
+      pre-build: ./build/Test-Documentation.ps1
