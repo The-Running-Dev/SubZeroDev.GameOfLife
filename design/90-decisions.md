@@ -757,3 +757,9 @@ Context: The site deployed for `game-of-life.subzerodev.com`, which had no DNS r
 Chosen: Replace `docs-ci.yml` and `docs-deploy.yml` with one caller of GitHub-ActionTemplates `docs.yml@v2`, running `Test-Documentation.ps1` as `pre-build`. `docusaurus.config.ts` takes `url` and `baseUrl` from the workflow, which reads the Pages settings. The `CNAME` is managed by OpenTofu in `SubZeroDev.Infra`. `docs/Dockerfile` and `docs.ps1` stay for local preview.
 Rejected: Keeping the local workflows — they duplicate the shared one and ignore the Pages settings. Serving from the github.io subpath — the other SubZeroDev sites use `subzerodev.com` names. Creating the record by hand in Cloudflare — it leaves nothing in code. Putting the record in `SubZeroDev.GitHub` — it manages repository settings and has no Cloudflare provider.
 Reversibility: cheap — two workflow files and one DNS record.
+
+### 2026-12-27 — The homepage is a hand-authored React page with inline SVG art
+Context: The site root was a 14-line Markdown page. The project needs a page that presents the game to someone who has not read the specs, while the specs stay at `/docs`.
+Chosen: `docs/src/pages/index.tsx` with a CSS module and original inline SVG in `_art.tsx`. Its rules, numbers and quoted lines come from `docs/docs/games/01`–`03`. It uses only what the shared docs template already ships, and scopes every class so neither template's global styles leak in.
+Rejected: A separate marketing site (second build and deploy for one page); raster art (cannot follow the light and dark themes, and adds binaries); a generated page (nothing to generate it from); art or characters from *Jones in the Fast Lane* (not ours, so the page names the lineage and draws its own town).
+Reversibility: cheap — restore `index.md` and delete the three files.
