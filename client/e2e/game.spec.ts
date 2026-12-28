@@ -256,3 +256,15 @@ test("keeps the title screen and New game when a slot cannot be read at all", as
   await expect(page.getByRole("listitem")).toContainText("This save is damaged.");
   await expect(page.locator("#app")).toContainText("$350.00");
 });
+
+test("shows the engine's goal progress and week forecast", async ({ page }, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
+  const goals = page.getByRole("region", { name: "Goals" });
+  await expect(goals.getByRole("listitem").first()).toContainText(/[✓○]/);
+  await expect(goals).toContainText("$350.00 of $2,000.00");
+  const week = page.getByRole("region", { name: "This week" });
+  await expect(week).toContainText("Cash next week");
+  await expect(week).toContainText("Not counted: events");
+  await page.screenshot({ path: info.outputPath("week.png"), fullPage: true });
+});

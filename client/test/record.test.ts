@@ -21,7 +21,7 @@ it("records a won year, a year lost at week 52 and a year lost to eviction", () 
     return { name, seed, expected, actions, state };
   };
   const games = [
-    record("won", "six", "goals_met", (player) => playWeek(player, FOOD_SERVICE)),
+    record("won", "one", "goals_met", (player) => playWeek(player, FOOD_SERVICE)),
     record("out of time", "one", "week_limit_reached", (player) => playWeek(player, FOOD_SERVICE, { study: false })),
     record("evicted", "one", "failed", (player) => void player.answer().endWeek()),
   ];

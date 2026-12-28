@@ -113,8 +113,10 @@ function plan(model: Model): string {
     const amount = (planned.parameters as { amountCents?: number }).amountCents;
     const target = planned.targetId ? targetName(planned.targetId, model) : amount ? money(amount) : "";
     const label = `${ACTION_LABELS[planned.type] ?? humanize(planned.type)} ${target}`.trim();
-    const chance = (preview as { successChance?: number } | undefined)?.successChance;
-    const odds = chance === undefined ? "" : `<p class="why">${chance}% chance. This preview shows what happens if it fails.</p>`;
+    const odds = [
+      preview?.successChance === undefined ? "" : `${preview.successChance}% chance. This preview shows what happens if it fails.`,
+      preview?.certainty === "conditional" ? "Depends on how an earlier chance turns out." : "",
+    ].filter(Boolean).map((text) => `<p class="why">${esc(text)}</p>`).join("");
     const note = preview && !preview.ok ? `<p class="why">Will be refused: ${esc(names.text(preview.messageKey, preview.reasonCode ?? "not possible"))}</p>` : "";
     return `<li><span>${esc(label)}</span><small>${preview ? esc(cost(preview.timeCost, preview.moneyCostCents)) : ""}</small>
       ${action("remove", { index: String(index), key: `remove:${index}` }, "Remove", `aria-label="Remove ${esc(label)}"`)}${odds}${note}</li>`;
@@ -123,15 +125,42 @@ function plan(model: Model): string {
   return `<section class="card" aria-label="This week">
     <h2>This week's plan</h2>
     <ol class="plan">${entries.join("") || "<li>Nothing planned yet.</li>"}</ol>
-    <h3>If you end the week now</h3><dl>
-      <dt>Time used</dt><dd>${planning.plannedTimeUnits}, ${planning.remainingTimeUnits} left</dd>
-      <dt>Wages</dt><dd>${money(forecast.wageCents)}</dd>
-      <dt>Housing and bills</dt><dd>${money(forecast.housingChargeCents)}</dd>
-      ${forecast.shortfallCents ? `<dt>Short by</dt><dd class="bad">${money(forecast.shortfallCents)}</dd>` : ""}
-      <dt>Used up</dt><dd>${esc(forecast.consumption.map((c) => (c.definitionId ? names.name(c.definitionId) : `no ${c.group}`)).join(", ") || "nothing")}</dd>
-    </dl>
+    <h3>If you end the week now</h3>${forecastList(model)}
     <div class="row">${action("clear", { key: "clear" }, "Clear")}${action("end", { key: "end" }, "End week", 'class="primary"')}</div>
   </section>`;
+}
+
+const UNCERTAIN: Record<string, string> = {
+  events: "events",
+  opportunities: "hiring, promotion and other offers",
+  checks: "anything left to chance",
+  rivals: "your rival",
+};
+
+/** The engine's forecast, line by line. A charge of nothing is left out. */
+function forecastList({ view, names }: Model): string {
+  const { plannedTimeUnits, remainingTimeUnits, forecast } = view.planning;
+  const row = (label: string, value: string, bad = false) => `<dt>${label}</dt><dd${bad ? ' class="bad"' : ""}>${esc(value)}</dd>`;
+  const charge = (label: string, cents: number, bad = false) => (cents ? row(label, money(cents), bad) : "");
+  const used = forecast.consumption.map((c) => (c.definitionId ? names.name(c.definitionId) : `no ${c.group}`)).join(", ");
+  const unknown = forecast.uncertain.map((u) => UNCERTAIN[u] ?? humanize(u).toLowerCase()).join(", ");
+  return `<dl>
+    ${row("Time used", `${plannedTimeUnits}, ${remainingTimeUnits} left`)}
+    ${row("Wages", money(forecast.wageCents))}
+    ${charge("Severance", forecast.severanceCents)}
+    ${row("Housing and bills", money(forecast.housingChargeCents))}
+    ${charge("Running costs", forecast.runningCostCents)}
+    ${charge("Late fee", forecast.lateFeeCents, true)}
+    ${charge("Interest on debt", forecast.interestCents)}
+    ${charge("Short by", forecast.shortfallCents, true)}
+    ${row("Cash next week", money(forecast.cashCents))}
+    ${charge("Debt next week", forecast.debtCents)}
+    ${charge("Rent overdue", forecast.overdueRentCents, true)}
+    ${row("Used up", used || "nothing")}
+    ${forecast.nextCommittedTimeUnits ? row("Hours taken next week", String(forecast.nextCommittedTimeUnits)) : ""}
+  </dl>
+  ${forecast.dismissed ? '<p class="why">You will lose your job at the end of this week.</p>' : ""}
+  ${unknown ? `<p><small>Not counted: ${esc(unknown)}.</small></p>` : ""}`;
 }
 
 function goals(model: Model): string {
