@@ -91,7 +91,7 @@ test("O17: each locked job says what it asks and where the player stands", async
   await newGame(page);
   const jobs = page.getByRole("region", { name: "Jobs" });
   await jobs.getByText("Jobs and what they ask").click();
-  await expect(jobs.getByText(/Starts at \$[\d,.]+ a week for \d+ time\./).first()).toBeVisible();
+  await expect(jobs.getByText(/Starts at \$[\d,.]+ a week for \d+ time units\./).first()).toBeVisible();
   await expect(jobs.getByRole("heading", { name: /Line Cook/i })).toBeVisible();
   await expect(jobs.getByRole("listitem").filter({ hasText: /Cooking/ }).first()).toContainText(/now \d+, needs at least \d+/);
 });
@@ -114,4 +114,14 @@ test("O2: each plan entry shows what it is expected to change", async ({ page })
   await page.getByRole("button", { name: /^Buy Basic Groceries/ }).click();
   const entry = page.getByRole("region", { name: "This week" }).getByRole("listitem").filter({ hasText: "Buy Basic Groceries" });
   await expect(entry).toContainText(/Expected: .*Cash .*\d+ time left after it\./);
+});
+
+test("N-1, N-2: a course planned but not yet paid shows its rules, as of the end of the week", async ({ page }) => {
+  await newGame(page);
+  const where = page.getByRole("region", { name: "Where to go" });
+  await where.getByRole("button", { name: /^Community College/ }).click();
+  await where.getByRole("button", { name: /^Enrol / }).first().click();
+  const courses = page.getByRole("region", { name: "Courses" });
+  await expect(courses).toContainText(/\d+ weeks long, with \d+ study unit\(s\) a week\. As this week will leave it on the current plan:/);
+  await expect(courses).toContainText(/Attendance \d+%, needs \d+%/);
 });

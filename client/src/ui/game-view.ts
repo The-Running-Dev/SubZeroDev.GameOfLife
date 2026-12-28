@@ -175,7 +175,8 @@ function courses({ view, names }: Model): string {
   if (view.planning.courses.length === 0) return "";
   const rows = view.planning.courses.map((c) => {
     const because = c.risks.length ? ` ${t("risk.why", { what: c.risks.map((r) => term("risk", r)).join(", ") })}` : "";
-    return `<h3>${esc(names.name(c.courseId))}</h3><ul>
+    // The engine gives these as the week will end, so the card says so.
+    return `<h3>${esc(names.name(c.courseId))}</h3><p>${esc(t("course.length", { weeks: c.durationWeeks, study: c.studyUnitsPerWeek }))} ${t("course.asOf")}</p><ul>
       <li>${esc(t("course.weeks", { count: c.weeksLeft }))}</li>
       <li>${esc(t("course.attendance", { attendance: c.attendancePercent, needed: c.minimumAttendancePercent }))}</li>
       <li>${esc(t("course.missed", { missed: c.missedSessions, allowed: c.maximumMissedSessions }))}</li>
