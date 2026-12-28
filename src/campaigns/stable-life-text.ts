@@ -86,4 +86,7 @@ export const NESTED_TEXT: ReadonlyArray<{ key: string; text: string }> = Object.
   "stable-life.job.shift-supervisor.requirement.management": "Supervising needs Management 40.",
   "stable-life.job.systems-administrator.requirement.programming": "Systems work needs Programming 25.",
   "stable-life.job.termination.attendance": "You have been absent often enough that the absence has been made permanent.",
+  "stable-life.event.mugging-attempt.outcome.caught": "You do not run fast enough. This is noted by all parties.",
+  "stable-life.event.late-tax-filing-notice.outcome.forgotten": "The Department loses its own copy. This is not discussed.",
+  "stable-life.event.job-interview-invitation.outcome.stumbled": "The interview went surprisingly well. So, unfortunately, did the next one.",
 }).map(([key, text]) => ({ key, text }));

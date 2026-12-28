@@ -793,3 +793,10 @@ Context: no location gates `eat`, so it restored satiety for free anywhere. The 
 Chosen: `eatNeedDeltas: { satiety: 0 }`, so food is bought. The four `item` rewards are removed from events.
 Rejected: leaving `eat` as it is, which makes groceries pointless; keeping rewards that silently do nothing, which shows a player a gift that never arrives. Item rewards are looked at again when the campaign turns on `rewards: "all"`.
 Reversibility: cheap
+
+### 2026-12-28 — Slice S26 turns the week rules on; four content choices go with them
+Context: design 40 §6 names the rules. Playing them through showed content that could not work as authored, and nothing gave a figure for debt interest.
+Chosen: food is bought and consumed, and `eat` and `rest` are location-gated (this replaces the `eatNeedDeltas` workaround in the entry on `eat` above). Debt interest is 100 basis points a week, provisional. The short night class now awards a certificate, as §16.4 calls it, and is the affordable way to the goal's certificate. Course skill rewards are raised to reach the requirement they open, because a skill reward sets a level and does not add to it.
+Rejected: keeping course rewards at 20, which left line cook, systems administrator and supervisor closed to their own courses; raising starting cash to avoid the arrears of the first weeks, which §16.3 does not ask for.
+Reversibility: cheap
+

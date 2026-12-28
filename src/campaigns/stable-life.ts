@@ -9,7 +9,7 @@
  * nothing is copied from the engine's own `stable-life` regression fixture, which is
  * engine-owned and unpublished.
  *
- * What it deliberately does not yet carry: opportunities, projects
+ * What it deliberately does not yet carry: projects
  * and businesses (jobs, employers and skills were added by S15; 15 of §16.1's 30 events were
  * added by S16, the other 15 are S21; courses were added by S17; 20 purchasable items were
  * added by S19; 8 NPCs were added by S20; backgrounds and traits were added by S22). Each
@@ -340,11 +340,8 @@ const housing: SimulationCampaignSource["housing"] = [
  * per §10.2; what §10.2 names that no such target reaches is omitted per CP10 and recorded in
  * the file header above.
  *
- * §16.4's two grocery lines are authored exactly: basic at $45 restoring satiety to full,
- * poor at $25 restoring satiety to full and costing 3 health. "Restores ... for a week" has
- * no literal `Modifier` — an item's effects apply every week it stays owned (`endOfWeek.ts`'s
- * `inventory` sync), not once — so `operation: "set"` is used for the literal number ("full"
- * = 100) rather than an `add` that would misstate a one-off top-up as a standing boost.
+ * §16.4's two grocery lines are `consumable` in group `food`: each week one unit is used up and
+ * restores satiety to full, and the poor kind costs 3 health.
  */
 const items: SimulationCampaignSource["items"] = [
   // --- Food (§10.1) ---------------------------------------------------------------------
@@ -358,7 +355,8 @@ const items: SimulationCampaignSource["items"] = [
     category: "food",
     purchasePriceCents: DOLLARS(45),
     baseResaleValueCents: 0,
-    effects: [{ target: "player.needs.satiety", operation: "set", value: 100, sourceId: "item-groceries-basic" }],
+    effects: [],
+    consumable: { group: "food", needDeltas: { satiety: 100 } },
     stacking: "refresh",
     requirements: [],
     tags: ["food", "consumable"],
@@ -373,10 +371,8 @@ const items: SimulationCampaignSource["items"] = [
     category: "food",
     purchasePriceCents: DOLLARS(25),
     baseResaleValueCents: 0,
-    effects: [
-      { target: "player.needs.satiety", operation: "set", value: 100, sourceId: "item-groceries-poor" },
-      { target: "player.needs.health", operation: "subtract", value: 3, sourceId: "item-groceries-poor" },
-    ],
+    effects: [],
+    consumable: { group: "food", needDeltas: { satiety: 100, health: -3 } },
     stacking: "refresh",
     requirements: [],
     tags: ["food", "consumable"],
@@ -734,8 +730,7 @@ const PART_TIME_PAY_CENTS = Math.round(WAGE_TABLE_CENTS.entry * 0.55);
 const PART_TIME_UNITS = 5;
 
 /** §6.5 — attendance is the one thing every job asks. With the four-week window below, one
- *  missed week reads 75, two read 56 (a warning) and three read 42 (the job ends). The pinned
- *  engine tracks attendance but does not yet act on a termination rule. */
+ *  missed week reads 75, two read 56 (a warning) and three read 42 (the job ends). */
 const attendanceRule: SimulationCampaignSource["jobs"][number]["terminationRules"][number] = {
   code: "attendance_too_low",
   condition: { field: "player.career.currentEmployment.attendanceRatio", operator: "less_than", value: 60 },
@@ -854,6 +849,7 @@ const courses: SimulationCampaignSource["courses"] = [
     difficulty: 20,
     requirements: [],
     rewards: [{ type: "skill", target: "player.skills.management", value: 10 }],
+    awardsCredential: "certificate",
     failureRules: {
       minimumAttendanceRatio: 70,
       minimumStudyUnitsPerWeek: 1,
@@ -879,7 +875,7 @@ const courses: SimulationCampaignSource["courses"] = [
     ...EDUCATION_COST_TABLE.vocational,
     difficulty: 45,
     requirements: [],
-    rewards: [{ type: "skill", target: "player.skills.cooking", value: 20 }],
+    rewards: [{ type: "skill", target: "player.skills.cooking", value: 30 }],
     awardsCredential: "certificate",
     failureRules: {
       minimumAttendanceRatio: 75,
@@ -907,7 +903,7 @@ const courses: SimulationCampaignSource["courses"] = [
     ...EDUCATION_COST_TABLE.vocational,
     difficulty: 50,
     requirements: [],
-    rewards: [{ type: "skill", target: "player.skills.programming", value: 20 }],
+    rewards: [{ type: "skill", target: "player.skills.programming", value: 30 }],
     awardsCredential: "certificate",
     failureRules: {
       minimumAttendanceRatio: 75,
@@ -935,7 +931,7 @@ const courses: SimulationCampaignSource["courses"] = [
     ...EDUCATION_COST_TABLE.degree,
     difficulty: 65,
     requirements: [],
-    rewards: [{ type: "skill", target: "player.skills.management", value: 30 }],
+    rewards: [{ type: "skill", target: "player.skills.management", value: 45 }],
     awardsCredential: "degree",
     failureRules: {
       minimumAttendanceRatio: 80,
@@ -1052,6 +1048,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
       },
     ],
     terminationRules: [attendanceRule],
+    hiringCheck: { skill: "cooking", difficulty: 30 },
     contested: false,
     tags: ["career-food-service"],
   },
@@ -1078,6 +1075,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
     promotionPaths: [],
     terminationRules: [attendanceRule],
+    hiringCheck: { skill: "management", difficulty: 45 },
     contested: true,
     positionsAvailable: 2,
     tags: ["career-food-service"],
@@ -1153,6 +1151,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
       },
     ],
     terminationRules: [attendanceRule],
+    hiringCheck: { skill: "programming", difficulty: 30 },
     contested: false,
     tags: ["career-clerical"],
   },
@@ -1189,6 +1188,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
       },
     ],
     terminationRules: [attendanceRule],
+    hiringCheck: { skill: "programming", difficulty: 60 },
     contested: true,
     positionsAvailable: 2,
     tags: ["career-clerical"],
@@ -1557,25 +1557,22 @@ const events: SimulationCampaignSource["events"] = [
         id: "attend-interview",
         labelKey: "stable-life.event.job-interview-invitation.choice.attend-interview",
         timeCost: 3,
+        check: { attribute: "charisma", difficulty: 40 },
         outcomes: [
           {
+            onDegree: ["success", "critical"],
             outcome: {
-              effects: [
-                {
-                  target: "player.needs.stress",
-                  operation: "add",
-                  value: 5,
-                  sourceId: "event-job-interview-invitation",
-                },
-              ],
+              effects: [{ target: "player.needs.stress", operation: "add", value: 2, sourceId: "event-job-interview-invitation" }],
+              rewards: [{ type: "reputation", target: "employability", value: 3 }],
+              messages: [{ key: "stable-life.event.job-interview-invitation.outcome.attended", visible: true, tone: "positive" }],
+            },
+          },
+          {
+            onDegree: ["failure", "critical_failure"],
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 6, sourceId: "event-job-interview-invitation" }],
               rewards: [],
-              messages: [
-                {
-                  key: "stable-life.event.job-interview-invitation.outcome.attended",
-                  visible: true,
-                  tone: "neutral",
-                },
-              ],
+              messages: [{ key: "stable-life.event.job-interview-invitation.outcome.stumbled", visible: true, tone: "negative" }],
             },
           },
         ],
@@ -1809,17 +1806,22 @@ const events: SimulationCampaignSource["events"] = [
       {
         id: "run-away",
         labelKey: "stable-life.event.mugging-attempt.choice.run-away",
+        check: { attribute: "luck", difficulty: 20 },
         outcomes: [
           {
+            onDegree: ["success", "critical"],
             outcome: {
-              effects: [
-                { target: "player.needs.stress", operation: "add", value: 6, sourceId: "event-mugging-attempt" },
-                { target: "player.needs.energy", operation: "subtract", value: 5, sourceId: "event-mugging-attempt" },
-              ],
+              effects: [{ target: "player.needs.energy", operation: "subtract", value: 5, sourceId: "event-mugging-attempt" }],
               rewards: [],
-              messages: [
-                { key: "stable-life.event.mugging-attempt.outcome.ran-away", visible: true, tone: "neutral" },
-              ],
+              messages: [{ key: "stable-life.event.mugging-attempt.outcome.ran-away", visible: true, tone: "neutral" }],
+            },
+          },
+          {
+            onDegree: ["failure", "critical_failure"],
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 10, sourceId: "event-mugging-attempt" }, { target: "player.needs.energy", operation: "subtract", value: 5, sourceId: "event-mugging-attempt" }],
+              rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(30) }],
+              messages: [{ key: "stable-life.event.mugging-attempt.outcome.caught", visible: true, tone: "negative" }],
             },
           },
         ],
@@ -1861,8 +1863,19 @@ const events: SimulationCampaignSource["events"] = [
       {
         id: "put-it-in-a-drawer",
         labelKey: "stable-life.event.late-tax-filing-notice.choice.put-it-in-a-drawer",
+        check: { attribute: "luck", difficulty: 40 },
         outcomes: [
           {
+            onDegree: ["success", "critical"],
+            outcome: {
+              effects: [{ target: "player.needs.happiness", operation: "add", value: 3, sourceId: "event-late-tax-filing-notice" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.late-tax-filing-notice.outcome.forgotten", visible: true, tone: "absurd" }],
+              endsChain: true,
+            },
+          },
+          {
+            onDegree: ["failure", "critical_failure"],
             outcome: {
               effects: [{ target: "player.needs.stress", operation: "add", value: 5, sourceId: "event-late-tax-filing-notice" }],
               rewards: [],
@@ -3019,6 +3032,74 @@ const backgrounds: SimulationCampaignSource["backgrounds"] = [
   },
 ];
 
+/** §2.3 — offers that stand for a fortnight. Accepting is free; refusing is always possible. */
+const opportunities: SimulationCampaignSource["opportunities"] = [
+  {
+    id: "opportunity-cook-wanted",
+    kind: "job_offer",
+    targetId: "job-line-cook",
+    name: { key: "stable-life.opportunity.cook-wanted.name", text: "The Cook Has Left" },
+    description: { key: "stable-life.opportunity.cook-wanted.description", text: "The diner needs a line cook by Monday. Your qualification is that you are already in the building." },
+    durationWeeks: 2,
+    weight: 1,
+    conditions: { field: "player.career.currentEmployment.jobId", operator: "equals", value: "job-dishwasher" },
+    contested: false,
+    tags: [],
+  },
+  {
+    id: "opportunity-systems-wanted",
+    kind: "job_offer",
+    targetId: "job-systems-administrator",
+    name: { key: "stable-life.opportunity.systems-wanted.name", text: "Someone Must Restart It" },
+    description: { key: "stable-life.opportunity.systems-wanted.description", text: "The Civic Data Office has lost the person who knew where the switch was." },
+    durationWeeks: 2,
+    weight: 1,
+    conditions: { field: "player.career.currentEmployment.jobId", operator: "equals", value: "job-data-entry-clerk" },
+    requirements: [uniformRequirement],
+    contested: false,
+    tags: [],
+  },
+  {
+    id: "opportunity-market-stall",
+    kind: "social",
+    targetId: "npc-old-friend",
+    name: { key: "stable-life.opportunity.market-stall.name", text: "A Table at the Weekend Market" },
+    description: { key: "stable-life.opportunity.market-stall.description", text: "Someone cannot use their stall. You have things. Nobody has asked whether you want to keep them." },
+    durationWeeks: 2,
+    weight: 3,
+    acceptRewards: [{ type: "money", target: "player.finances.cashCents", value: DOLLARS(40) }],
+    contested: false,
+    tags: [],
+  },
+  {
+    id: "opportunity-focus-group",
+    kind: "social",
+    targetId: "npc-forms-clerk",
+    name: { key: "stable-life.opportunity.focus-group.name", text: "Focus Group" },
+    description: { key: "stable-life.opportunity.focus-group.description", text: "The Department would like your opinion on a form. It pays, which suggests the form is very bad." },
+    durationWeeks: 2,
+    weight: 2,
+    acceptRewards: [{ type: "money", target: "player.finances.cashCents", value: DOLLARS(60) }],
+    contested: false,
+    tags: [],
+  },
+  {
+    id: "opportunity-neighbor-errand",
+    kind: "social",
+    targetId: "npc-next-door-neighbor",
+    name: { key: "stable-life.opportunity.neighbor-errand.name", text: "Tomasz Needs a Hand" },
+    description: { key: "stable-life.opportunity.neighbor-errand.description", text: "It is one sofa and four flights of stairs. He describes this as a small thing." },
+    durationWeeks: 2,
+    weight: 3,
+    acceptRewards: [
+      { type: "money", target: "player.finances.cashCents", value: DOLLARS(25) },
+      { type: "relationship", target: "npc-next-door-neighbor", value: 5 },
+    ],
+    contested: false,
+    tags: [],
+  },
+];
+
 export const stableLifeSource: SimulationCampaignSource = {
   description: {
     key: "stable-life.campaign.description",
@@ -3045,7 +3126,7 @@ export const stableLifeSource: SimulationCampaignSource = {
   // simulation campaigns make.
   projects: [],
   businesses: [],
-  opportunities: [],
+  opportunities,
   achievements,
   headlines,
   employers,
@@ -3063,8 +3144,24 @@ export const stableLifeSource: SimulationCampaignSource = {
   needDriftPerWeek: { health: 0, energy: -10, happiness: -2, satiety: -25, stress: -5 },
   // `03` §2.2.
   actionTimeCosts: { rest: 1, study: 1, search_for_work: 1, apply_for_job: 1, exercise: 1, socialize: 1 },
-  // `eat` is free and no location gates it, so it restores nothing: food is bought.
-  eatNeedDeltas: { satiety: 0 },
+  needThresholds: [
+    { need: "satiety", atOrBelow: 0, needDeltas: { health: -8 } },
+    { need: "energy", atOrBelow: 0, committedTimeUnits: 7 },
+    { need: "stress", atOrAbove: 80, needDeltas: { health: -4, happiness: -4 } },
+    { need: "happiness", atOrBelow: 19, needDeltas: { stress: 5 } },
+  ],
+  employmentRules: { commitsTime: true, payRequiresAttendance: true, allowJobChange: true, enforceTermination: true },
+  eventEffects: "once",
+  rentShortfall: "arrears",
+  checks: "roll",
+  rewards: "all",
+  planValidation: "strict",
+  housingEffects: "weekly",
+  traitEffects: "apply",
+  // One per cent a week. Provisional, like the rest of §16.4.
+  debtInterestBasisPointsPerWeek: 100,
+  // No location lists `eat`, so food is bought; `rest` is listed at Home.
+  locationGatedActions: ["eat", "rest"],
 
   sceneTemplate: {
     key: "stable-life.scene",
@@ -3101,7 +3198,7 @@ export const stableLifeCatalog = {
     "Fifty-two weeks to turn two hundred dollars and a rented room into something that survives a bad month.",
   duration: "52 weeks",
   contentNotice:
-    "In development. Opportunities, projects and businesses are not yet written; the rest of the scenario is authored.",
+    "In development. Projects and businesses are not yet written; the rest of the scenario is authored.",
   featured: false,
   hidden: true,
 } as const;
