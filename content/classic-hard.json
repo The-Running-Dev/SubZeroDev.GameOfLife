@@ -663,7 +663,7 @@
           "rewards": [
             {
               "type": "skill",
-              "target": "player.skills.management",
+              "target": "management",
               "value": 10
             }
           ],
@@ -692,7 +692,7 @@
           "rewards": [
             {
               "type": "skill",
-              "target": "player.skills.cooking",
+              "target": "cooking",
               "value": 30
             }
           ],
@@ -722,7 +722,7 @@
           "rewards": [
             {
               "type": "skill",
-              "target": "player.skills.programming",
+              "target": "programming",
               "value": 30
             }
           ],
@@ -752,7 +752,7 @@
           "rewards": [
             {
               "type": "skill",
-              "target": "player.skills.management",
+              "target": "management",
               "value": 45
             }
           ],
