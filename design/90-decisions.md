@@ -903,6 +903,18 @@ Chosen: `releases/<version>/` holds `release.json` (engine commit and content di
 Rejected: a record for 0.2.0 now, which would register an unpublished build; a digest-only record, which cannot show what was published or be replayed.
 Reversibility: cheap
 
+### 2026-12-28 — The release check trusts nothing in the manifest, and publishing runs the whole check first
+Context: review of PR 162. `release:check` took the version from `content/manifest.json` without comparing its identity, version or resolution digest with the export, and the release workflow ran no tests.
+Chosen: every manifest field is compared with the exported campaign, and anything that disagrees or is malformed stops the check. The workflow runs `npm run check` before `release:check`.
+Rejected: leaving the other checks to `check:clean`, which a publish step might not run; accepting a manifest with several campaigns, because a release record names one.
+Reversibility: cheap
+
+### 2026-12-28 — CP3 excepts the release check
+Context: `scripts/check-release.ts` must compare the manifest with the exported campaign before a publish, and CP3 said no production source reads `content/`.
+Chosen: CP3 names that one script as an exception. The rule is unchanged for game and client code.
+Rejected: rebuilding the export into another folder to check it, which would not test the files a publish would take; dropping CP3, which still keeps the content path from reading its own output.
+Reversibility: cheap
+
 ### 2026-12-28 — The client and host dependencies
 Context: the web client and Windows host need a build tool, a browser test runner and a web view.
 Chosen: Vite (build), Playwright and `@axe-core/playwright` (browser and accessibility tests), Vitest as

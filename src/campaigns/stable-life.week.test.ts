@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { FOOD_SERVICE, Player, type Published } from "./stable-life.player.js";
+import { FOOD_SERVICE, Player, published, type Published } from "./stable-life.player.js";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const content = (portable: Published) => portable.campaign.content as unknown as Json;
@@ -186,17 +186,30 @@ function agree(player: Player) {
     (after.inventory.find((i) => i.instanceId === item.instanceId)?.quantity ?? 0) < item.quantity);
   const worn = after.inventory.flatMap((item) => {
     const was = before.inventory.find((i) => i.instanceId === item.instanceId);
-    return !was || was.condition === item.condition
-      ? [] : [{ instanceId: item.instanceId, condition: item.condition, broken: item.condition === 0 }];
+    return !was || was.condition <= item.condition
+      ? [] : [{ instanceId: item.instanceId, condition: item.condition, unusable: item.condition === 0, broken: item.broken }];
   });
   const flags = Object.entries(after.flags).filter(([key, set]) => set && key.startsWith("uncommitted:"));
 
+  // Worked out from the authored costs and what the week left behind, not from the forecast.
+  // A vehicle worn to condition 0 by this week's end no longer spares the transport cost.
+  const items = content(published()).items;
+  const rides = after.inventory.some((i) =>
+    i.condition > 0 && items.find((d: Json) => d.id === i.definitionId).tags.includes("vehicle"));
+  const home = content(published()).housing.find((h: Json) => h.id === after.housing.definitionId);
+  const charge = home.weeklyCostCents + home.utilitiesCents + (rides ? 0 : home.transportCents);
+  const shortfall = charge - rentPaid;
+  // The engine's late fee where a campaign authors none: a tenth of what was missed.
+  const lateFee = Math.round(shortfall / 10);
+  expect(arrearsAdded, week).toBe(shortfall + lateFee);
+  // Rent goes unpaid only when the week used up the cash.
+  if (shortfall > 0) expect(after.finances.cashCents, week).toBe(0);
+
   expect(forecast, week).toEqual({
     wageCents: sum("wage_payment"),
-    // What the week charged is what cash paid and what it could not.
-    housingChargeCents: rentPaid + forecast.shortfallCents,
-    shortfallCents: forecast.housingChargeCents - rentPaid,
-    lateFeeCents: forecast.shortfallCents === 0 ? 0 : arrearsAdded - forecast.shortfallCents,
+    housingChargeCents: charge,
+    shortfallCents: shortfall,
+    lateFeeCents: lateFee,
     interestCents: sum("debt_interest"),
     runningCostCents: sum("item_cost_charged") + sum("running_cost_owed"),
     severanceCents: sum("severance_paid"),
@@ -243,11 +256,15 @@ describe("the forecast", () => {
     }
     expect(seen.some((f) => f.consumption[0]!.definitionId)).toBe(true);
     // The vehicle due to break. Skipped maintenance takes it to condition 0, which every rule
-    // treats as broken: transport is charged again that same week and the running cost stops.
-    const breaks = seen.findIndex((f) => f.wear.some((w) => w.broken));
+    // treats as unusable: transport is charged again that same week and the running cost stops.
+    const breaks = seen.findIndex((f) => f.wear.some((w) => w.unusable));
     expect(breaks).toBeGreaterThan(0);
     expect(seen[breaks]!.housingChargeCents - seen[breaks - 1]!.housingChargeCents).toBe(1_500);
     expect([seen[breaks - 1]!.runningCostCents, seen[breaks]!.runningCostCents]).toEqual([200, 0]);
+    // Rented room: $95 rent and $18 utilities, plus $15 transport once the bicycle is unusable.
+    expect(new Set(seen.slice(0, breaks).map((f) => f.housingChargeCents))).toEqual(new Set([11_300]));
+    expect(seen.length - breaks).toBeGreaterThan(1);
+    expect(new Set(seen.slice(breaks).map((f) => f.housingChargeCents))).toEqual(new Set([12_800]));
   });
 
   it("F1: matches the shortfall, late fee, arrears, owed costs, dismissal and severance without it", () => {
@@ -257,6 +274,9 @@ describe("the forecast", () => {
     for (const line of ["shortfallCents", "lateFeeCents", "overdueRentCents", "severanceCents", "debtCents"] as const) {
       expect(seen.some((f) => f[line] > 0), line).toBe(true);
     }
+    expect(seen.some((f) => f.shortfallCents === 0), "paid in full").toBe(true);
+    expect(seen.some((f) => f.shortfallCents > 0 && f.shortfallCents < f.housingChargeCents), "part paid").toBe(true);
+    expect(seen.some((f) => f.shortfallCents === f.housingChargeCents), "nothing paid").toBe(true);
     expect(seen.filter((f) => f.dismissed)).toHaveLength(1);
     expect(seen.some((f) => f.cashCents === 0 && f.runningCostCents > 0)).toBe(true);
   });
