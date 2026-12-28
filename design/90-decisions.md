@@ -914,3 +914,9 @@ Context: `scripts/check-release.ts` must compare the manifest with the exported 
 Chosen: CP3 names that one script as an exception. The rule is unchanged for game and client code.
 Rejected: rebuilding the export into another folder to check it, which would not test the files a publish would take; dropping CP3, which still keeps the content path from reading its own output.
 Reversibility: cheap
+
+### 2026-12-28 — The microwave gets its own event, and a theft can be reported
+Context: the solo pass found `design/41` O25 one item short (the bicycle and the neon sign) and O14 unmet (the pickpocket offered no mitigation). The neighbour also asked for a toolkit the player might not own.
+Chosen: a new event for the microwave, the 31st; the pickpocket is a choice between writing the loss off ($20, free) and reporting it ($8, one time unit); the neighbour asks to borrow "something".
+Rejected: gating "The Fridge Dies" on the microwave, which removed a penalty from everyone else and moved scripted wins from about 585 to 705 of 1,000; gating the neighbour on the toolkit, which removes the event from most players.
+Reversibility: cheap
