@@ -1,0 +1,29 @@
+name: Release check
+
+# The gate every publish step runs behind: it fails unless the campaign version has a complete
+# record under releases/. Nothing is published yet; a publish job added here needs `check`.
+# Plain steps, so it is not listed in gates.json: it refuses every development version, and so
+# must not be a gate that runs before a push.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - run: |
+          npm run setup
+          npm ci
+          npm run release:check

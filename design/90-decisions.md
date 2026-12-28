@@ -896,6 +896,13 @@ Chosen: accept a narrow win rate and leave wages and needs as they are. The play
 Rejected: tuning wages or needs until the script wins more often, which would tune the game to the script.
 Reversibility: cheap
 
+### 2026-12-28 — A published version is kept whole under `releases/`, and publishing checks it
+
+Context: the release rule of `design/40` needs each published version's manifest, envelope and replay log, and nothing stopped a version being published without them.
+Chosen: `releases/<version>/` holds `release.json` (engine commit and content digest), the exported campaign and a save written by that build, whose seed and action log are the replay log. `npm run release:check` fails unless the current version's record is complete and matches; `.github/workflows/release.yml` runs it, and any publish job added later needs it. The 0.1.0 pin and digest are also written in `src/release.test.ts`. 0.2.0 has no record until it is published.
+Rejected: a record for 0.2.0 now, which would register an unpublished build; a digest-only record, which cannot show what was published or be replayed.
+Reversibility: cheap
+
 ### 2026-12-28 — The client and host dependencies
 Context: the web client and Windows host need a build tool, a browser test runner and a web view.
 Chosen: Vite (build), Playwright and `@axe-core/playwright` (browser and accessibility tests), Vitest as
