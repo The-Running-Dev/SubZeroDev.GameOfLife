@@ -152,13 +152,23 @@ migrates.
 At week start, **only when a need is past a threshold**, the week keeps `minimumFreeTimeUnits` free. Units are
 allocated in this order, each commitment **whole or not at all**:
 
-1. Threshold units and effects that commit time, capped at the total less the floor.
+1. Threshold units plus the net of every effect that commits or frees time, capped at the total less the floor
+   when a threshold is passed. A net below zero adds to the room for what follows; committed time is never
+   below zero.
 2. The job's hours.
 3. Each course, in enrollment order.
 
 A job or course that does not fit is not committed: `work`, overtime and `attend_class` for it are refused that
 week (`commitment_unmet`), and it counts as missed for pay and attendance. So nobody is paid or credited for
 hours they did not have. With no threshold passed, the same whole-or-nothing rule applies to the full total.
+
+**Courses start committing next week**, as jobs do (under `corrections: "apply"`; without it, as before).
+
+- In the week of enrolling, `attend_class` and `study` for that course are refused `commitment_unmet`. The week is
+  not a course week: no progress, no missed session, no failure check. Duration counts from the first committed
+  week.
+- Withdrawing keeps this week's committed hours and ends credit at once. Enrolling again is a new enrollment with
+  the same first week.
 
 ### Forecast (E20)
 

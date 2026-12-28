@@ -859,3 +859,9 @@ Context: the earlier design said no `0.1.0` save needed preserving; the owner re
 Chosen: `0.2.0` ships a migration from `0.1.0`.
 Rejected: refusing them because `0.1.0` cannot be played through.
 Reversibility: cheap
+
+### 2026-12-28 — A course commits from the week after enrolling
+Context: a second engine review found a class could be attended in the week of enrolling, before any hours were committed.
+Chosen: the enrollment week is not a course week, as a new job does not pay in the week it is taken.
+Rejected: committing the hours at once, which can exceed the week's remaining time and needs a second allocation rule. Allowing the class without commitment, which is progress for hours never set aside.
+Reversibility: cheap until published

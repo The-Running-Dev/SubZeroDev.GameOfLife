@@ -146,7 +146,7 @@ Depends on: S25 and engine E1–E12 and E14–E22
 Acceptance:
   - S26.1 §7 first-slice checks 1–6 pass as end-to-end tests.
   - S26.2 Each confirmed defect has a test that fails on the old pin and passes on the new.
-  - S26.3 Cases P1–P6, P8–P11, W1–W11, X1–X5, F1–F3 and RW1–RW2 of `42-acceptance-cases.md` pass through the engine.
+  - S26.3 Cases P1–P6, P8–P11, W1–W11, X1–X6, C1–C4, F1–F3 and RW1–RW2 of `42-acceptance-cases.md` pass through the engine.
 Out of scope: the rival.
 
 ## S27 — The game is playable in a browser

@@ -46,6 +46,15 @@ Job A pays 200, job B pays 300, B's hours differ from A's, and attendance is req
 | **W8** | An accepted offer and a resolving application in one week | Week end | The offer's job is held; the player is told the application lapsed |
 | **W9** | Holds A, did not work, changes to B | Week end | No wage; the change happens |
 
+## Courses within a week
+
+| Id | Given | When | Then |
+|---|---|---|---|
+| **C1** | A plan of `enroll_course` then `attend_class` for it | `plan.add` of the second | Refused `commitment_unmet`; after week end the course week count and misses are 0, and next week it is committed and attendable |
+| **C2** | A committed course | `withdraw_course`, then enrol again, then `attend_class` | This week's hours stay; the attendance is refused; no credit |
+| **C3** | Two courses of which only the first fits | Week start | The first by enrollment order is committed; the second is refused and counted missed |
+| **C4** | A course in its last committed week, attended | Week end | Completes and grants its rewards once; an enrollment made that week gains nothing |
+
 ## Needs and money at week end
 
 | Id | Given | When | Then |
@@ -53,6 +62,7 @@ Job A pays 200, job B pays 300, B's hours differ from A's, and attendance is req
 | **X1** | A 10-unit job, energy 0, an energy threshold committing 7, floor 3, the player at the farthest location | Week start | 7 units committed, the job not committed, 7 free; travel home and `rest` fit |
 | **X2** | X1 after that rest | Next week start | The energy threshold no longer applies |
 | **X3** | A 10-unit job, a 5-unit course, floor 3, no need past a threshold | Week start | Job committed, course not (15 over 14), 4 free; `attend_class` refused |
+| **X6** | A passed threshold of 7, an effect committing 2, one freeing 3, a 10-unit job, a 3-unit course, floor 3 | Week start | Block 1 is 6; the job (10 over room 5) is not committed; the course is; 9 committed |
 | **X4** | Cash 0, an owned item costing 200 a week, `rentShortfall: "arrears"` | Week end | Cash stays 0; debt rises by 200 with its own reason |
 | **X5** | X4 with cash 50 | Week end | Cash 0; debt rises by 150 |
 
