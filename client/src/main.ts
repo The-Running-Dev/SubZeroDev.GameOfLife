@@ -47,6 +47,9 @@ function paint(html: string): void {
   if (key) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus();
 }
 
+/** Set by creating a game and cleared by opening any other. */
+let started = false;
+
 async function showGame(): Promise<void> {
   const snapshot = await games.snapshot();
   names = naming(content.content, snapshot.strings);
@@ -58,6 +61,7 @@ async function showGame(): Promise<void> {
       history: games.history(),
       content: content.content,
       names,
+      started,
     }),
   );
 }
@@ -127,10 +131,12 @@ async function handle(button: HTMLElement): Promise<void> {
     case "new": {
       const seed = app.querySelector<HTMLInputElement>("#seed")?.value.trim();
       await games.newGame(seed || undefined);
+      started = true;
       return showGame();
     }
     case "load": {
       const { recovered } = await games.load(data["slot"]!);
+      started = false;
       await showGame();
       if (recovered) {
         showDialog("Loaded from the backup", `<p>The save was damaged. ${esc(recovered)} This is the backup, one change older, in a new slot. The damaged save has been kept.</p>`, closeButton("Carry on"));
@@ -139,6 +145,7 @@ async function handle(button: HTMLElement): Promise<void> {
     }
     case "recover":
       await games.load(data["slot"]!, "previous");
+      started = false;
       return showGame();
     case "delete": {
       const damaged = data["damaged"] !== undefined;
@@ -161,6 +168,7 @@ async function handle(button: HTMLElement): Promise<void> {
       const file = await platform.importFile();
       if (file === undefined) return;
       await games.importEnvelope(file);
+      started = false;
       return showGame();
     }
     case "export":
@@ -178,6 +186,7 @@ async function handle(button: HTMLElement): Promise<void> {
       return showGame();
     case "reload":
       await games.load(games.slotId!);
+      started = false;
       return showGame();
     case "plan": {
       if (button.getAttribute("aria-disabled") === "true") return;

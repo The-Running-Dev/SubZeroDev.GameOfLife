@@ -346,3 +346,22 @@ test("shows where the keyboard focus is on every control", async ({ page }, info
   await page.keyboard.press("Enter");
   await check("end-week dialog", 2);
 });
+
+test("says once, on a new game, what traits shaped the start", async ({ page }) => {
+  const notice = page.getByRole("status").filter({ hasText: "Your character shaped where you start." });
+  await newGame(page);
+  await expect(notice).toHaveText("Your character shaped where you start. Thick-Skinned.");
+  await page.reload();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Week 1 of 52" })).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await newGameFromMenu(page);
+  await expect(notice).toBeVisible();
+  await endWeek(page);
+  await expect(notice).toHaveCount(0);
+});
+
+async function newGameFromMenu(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Menu" }).click();
+  await newGame(page);
+}

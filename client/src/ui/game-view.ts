@@ -13,6 +13,8 @@ export interface Model {
   history: Week[] | undefined;
   content: GameContent["content"];
   names: Naming;
+  /** True from creating a game until another is opened. Loading a save does not set it. */
+  started?: boolean;
 }
 
 const action = (name: string, data: Record<string, string>, label: string, extra = ""): string =>
@@ -283,5 +285,11 @@ export function gameView(model: Model): string {
     view.calendar.currentWeek === 1 && view.plan.actions.length === 0 && !view.career.currentEmployment
       ? `<p class="card hint">First step: travel to the employment office and apply for a job. Nothing happens until you end the week.</p>`
       : "";
-  return `${banner(model.status)}${head}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${goals(model)}${life(model)}</div></div>${journal(model)}`;
+  // The engine announces traits only when a game is created, so this does too. The view's
+  // applied effects say which: a trait with no effect is listed in `traits` but was not applied.
+  const traits = view.activeEffects.filter((e) => e.sourceKind === "trait").map((e) => model.names.text(e.descriptionKey, e.id));
+  const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
+    ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", "Your character shaped where you start."))} ${esc(traits.join(", "))}.</p>`
+    : "";
+  return `${banner(model.status)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${goals(model)}${life(model)}</div></div>${journal(model)}`;
 }
