@@ -108,6 +108,136 @@ in full, and each issue's agent block still pins its own criteria.
 
 ## Outstanding
 
-None. The twelve content-path slices (S12–S23) that stood here are all landed — retired above,
+The twelve content-path slices (S12–S23) that stood here are all landed — retired above,
 `git show 79da1c8:design/30-slices.md` returns their bodies in full, and each issue's agent block
 still pins its own criteria.
+
+The initial release, designed in [`40-initial-release.md`](40-initial-release.md). Section numbers below
+are that document's. S24–S30, S34 and S35 are the first slice;
+S31–S33 complete the release. Engine work is sliced in
+GameEngine; E1–E12 and E14–E22 merged there in `e04e9c8`. The solo slice and the initial release qualify
+separately, and the rival blocks only the second.
+
+**A verification slice (S29, S33) is complete when its report is complete. That is not acceptance.** Acceptance
+is the separate gate in `40-initial-release.md` §7, *Release qualification*.
+
+## S24 — The game is built against the current engine
+Delivers: Content compiles and publishes against today's engine.
+Touches: the `engine` pin, `package-lock.json`, `content/`
+Depends on: none
+Acceptance:
+  - S24.1 The submodule is at an exact GameEngine `main` commit and the lockfile matches it.
+  - S24.2 `npm run check` passes and the export is regenerated in the same commit.
+Out of scope: behaviour changes.
+
+## S25 — A player can leave home and finish the scenario
+Delivers: The map, goals, events and headlines of §6 items 1, 7, 8 and 9.
+Touches: `src/campaigns/`, `content/`
+Depends on: S24 and engine E1 (a hire or promotion records the tier the goal reads)
+Acceptance:
+  - S25.1 A test travels to every location through the engine.
+  - S25.2 The scenario holds one goal whose conditions can each be met.
+  - S25.3 Every choice event has a free, zero-time option.
+Out of scope: anything needing a new engine field.
+
+## S26 — Work, food, money and risk have consequences
+Delivers: The rules, needs, time, food, jobs and balance of §6.
+Touches: `src/campaigns/`, `content/`, the `engine` pin
+Depends on: S25 and engine E1–E12 and E14–E22
+Acceptance:
+  - S26.1 §7 first-slice checks 1–6 pass as end-to-end tests.
+  - S26.2 Each confirmed defect has a test that fails on the old pin and passes on the new.
+  - S26.3 Cases P1–P6, P8–P11, W1–W11, X1–X6, C1–C5, F1–F5 and RW1–RW2 of `42-acceptance-cases.md` pass through the engine.
+Out of scope: the rival.
+
+## S27 — The game is playable in a browser
+Delivers: The web client of §6, saving through S34.
+Touches: `client/`
+Depends on: S24, S26, S34 and engine E7 and E16
+Acceptance:
+  - S27.1 §7 checks 7 and 8 pass.
+  - S27.2 CL1, CL2, CL6 and CL7 each name a test.
+  - S27.3 Every item of §7 browser verification is reported passed, failed or not run, with its evidence.
+  - S27.4 Cases P7 and S6 of `42-acceptance-cases.md` pass.
+Out of scope: the Windows host; deploying the site.
+
+## S28 — The game is playable on Windows without a network
+Delivers: The Windows host of §6.
+Touches: `host/`
+Depends on: S27
+Acceptance:
+  - S28.1 Each of the nine §7 Windows acceptance items is reported passed, failed, not run or unverified, with
+    evidence, and each unverified one with its procedure and evidence checklist.
+  - S28.2 Bridge tests refuse a wrong origin, version, type, size and slot id.
+  - S28.3 Storage tests cover an interrupted write at each step, a damaged main file, a stale generation and two
+    processes writing one slot.
+  - S28.4 CL3, CL4 and CL11 each name a test.
+  - S28.5 Cases B1–B5 of `42-acceptance-cases.md` pass against the Windows storage.
+Out of scope: installer, updater, licensing.
+
+## S29 — The first slice is verified independently
+Delivers: A report of every §7 first-slice check by someone who wrote none of it.
+Touches: nothing
+Depends on: S26, S27, S28, S35
+Acceptance:
+  - S29.1 Each check is reported passed, failed or not run, with its command and output.
+Out of scope: fixing what it finds.
+
+## S30 — Builds are reproducible from a clean checkout
+Delivers: Web and host build commands and their CI jobs.
+Touches: `.github/workflows/`, `scripts/`
+Depends on: S27, S28
+Acceptance:
+  - S30.1 A clean checkout builds both targets with documented commands.
+  - S30.2 The release rules check of §6 runs in CI, and cases S5, S7 and S8 of `42-acceptance-cases.md` pass.
+Out of scope: publishing a release.
+
+## S31 — A player races a rival
+Delivers: Classic mode content and the rival's screens.
+Touches: `src/campaigns/`, `content/`, `client/`
+Depends on: first-slice qualification (§7) and engine R1–R5
+Acceptance:
+  - S31.1 The rival tests of §4 pass. The rival is mandatory for the first complete release.
+  - S31.2 The solo scenario still passes §7.
+Out of scope: multiplayer.
+
+## S32 — The rest of the release plays
+Delivers: Savings, negotiation, performance factors, the text and MCP clients, and the Bulgaria pack.
+Touches: `src/`, `content/`, `client/`
+Depends on: S31 and the engine work for §5's Release rows
+Acceptance:
+  - S32.1 Every Release row of §5 is present. An absent one blocks release qualification.
+  - S32.2 §7's initial-release checks pass.
+Out of scope: the Later rows of §5.
+
+## S33 — The release is verified independently
+Delivers: A report of every §7 check.
+Touches: nothing
+Depends on: S30, S32
+Acceptance:
+  - S33.1 Each check is reported passed, failed or not run, with its command and output.
+  - S33.2 The report states the qualification result of §7 and lists every waiver.
+Out of scope: merging, deploying, releasing.
+
+## S34 — A save survives crashes, updates and a second tab
+Delivers: The save contract of §6 in `client/src/platform/`, with the browser storage.
+Touches: `client/src/platform/`
+Depends on: S24
+Acceptance:
+  - S34.1 One test suite runs against every `SaveStorage` implementation; S28 runs it against the Windows one.
+  - S34.2 Two tabs writing one slot: exactly one succeeds and the other is told.
+  - S34.3 A damaged, foreign and unreadable-version envelope each report their cause and leave the bytes unchanged.
+  - S34.4 A failed write blocks further commands until a retry succeeds.
+  - S34.5 A restored game is byte-identical in `serialize()` to the saved one.
+  - S34.7 CL5, CL8, CL9, CL10 and CL12 each name a test.
+  - S34.8 Cases S1–S4 and B6 of `42-acceptance-cases.md` pass.
+Out of scope: cloud sync, profiles.
+
+## S35 — Save limits come from real year-long games
+Delivers: Recorded week-52 envelope sizes and write times, and the storage and bridge limits set from them.
+Touches: `client/`, `host/`
+Depends on: S26, S34
+Acceptance:
+  - S35.1 Complete playthroughs on at least two career paths, including the busiest plans, are measured.
+  - S35.2 Each limit states its measurement and its headroom, and a test holds it.
+Out of scope: compression.

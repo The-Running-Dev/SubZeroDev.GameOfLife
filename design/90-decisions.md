@@ -763,3 +763,111 @@ Context: The site root was a 14-line Markdown page. The project needs a page tha
 Chosen: `docs/src/pages/index.tsx` with a CSS module and original inline SVG in `_art.tsx`. Its rules, numbers and quoted lines come from `docs/docs/games/01`–`03`. It uses only what the shared docs template already ships, and scopes every class so neither template's global styles leak in.
 Rejected: A separate marketing site (second build and deploy for one page); raster art (cannot follow the light and dark themes, and adds binaries); a generated page (nothing to generate it from); art or characters from *Jones in the Fast Lane* (not ours, so the page names the lineage and draws its own town).
 Reversibility: cheap — restore `index.md` and delete the three files.
+
+### 2026-12-28 — Initial release scope: one solo scenario on the weekly plan
+Context: the specs, the campaign, the engine and the Ogre reference disagree on what a first playable game holds (`design/40-initial-release.md`).
+Chosen: a first slice of "Stable Life" alone, mode `challenge`, weekly plan with a per-entry preview, two career paths, one scenario goal. The rival, savings and negotiation follow within the initial release; investments, economy movement and layoffs come later (`40` §5).
+Rejected: Ogre's immediate actions, which drop the plan-then-commit point of `03` §2.4. A rival in the first slice, which needs contested resources and a fair strategy before the solo loop is proven. Keeping four scenario goals, since any goal still active stops a game resolving.
+Reversibility: cheap
+
+### 2026-12-28 — Missing mechanics are requested as opt-in engine fields
+Context: the engine cannot express job time and attendance, job change, consumption, need consequences, one-off event effects, single-charge rent arrears or a planning preview.
+Chosen: seven changes in GameEngine (E1–E7), built on its `main` at `d8712e7`; new campaign fields default to today's behaviour.
+Rejected: approximating them in content, which CP10 forbids. Deriving costs and forecasts in the client, a second rules engine. `previewAction("end_week")` as the forecast, which reveals the week's random events. Changing defaults outright, which would alter replay for other campaigns.
+Reversibility: expensive
+
+### 2026-12-28 — The clients and the Windows host belong to this repository
+Context: the brief put clients in GameEngine and hosting in Platform; the release needs a web and a Windows game. The owner decided.
+Chosen: this repository owns content, presentation, the shared client, the web application, the Windows host and their builds. GameEngine keeps reusable simulation, runtime, authoring and client integration; Platform keeps shared hosting. Hollow Moon is a reference only.
+Rejected: game UI in GameEngine; a separate client repository; a dependency on Hollow Moon.
+Reversibility: expensive
+
+### 2026-12-28 — The rival is required for the release and follows the first slice
+Context: the owner requires the rival; the engine only has a seam for it.
+Chosen: deferred from the first slice, built as engine R1–R5 and S31. Contests go to the larger margin with a seeded tie-break; a same-week finish goes to the player. E1–E14 are written actor-generically.
+Rejected: tie-breaking on actor id, which decides every tie the same way. Building the rival into the first slice, before the solo loop is proven. Calling the solo slice Classic mode.
+Reversibility: cheap until a rival save exists
+
+### 2026-12-28 — The preview shows the failed case, and no roll can refuse a week
+Context: an independent review found that rolled checks, a preview that hides rolls, and strict in-order validation contradict each other. A successful roll could make a later entry invalid and have the whole week refused, which also disclosed the roll.
+Chosen: preview and strict validation assume every draw fails; an entry a real draw invalidates is skipped, without cost.
+Rejected: refusing the week, which leaks the roll and lets the player re-plan around it. Requiring content to make checks harmless, which no validator enforces. Validating against every outcome, which grows with each draw and refuses reasonable plans.
+Reversibility: cheap
+
+### 2026-12-28 — Job changes take effect after the week is paid
+Context: the engine paid work done in one job at another's rate and carried its committed hours over.
+Chosen: the job held at week start is paid at its rate then; changes apply after pay; a dismissal and a change both happen.
+Rejected: pro-rata pay, which needs a record of when in the week each thing happened. Immediate change on acceptance, which needs per-job attendance state. Letting a change cancel a dismissal, which makes applying elsewhere a way to escape it.
+Reversibility: cheap until a release is published
+
+### 2026-12-28 — Save compatibility is carried by the campaign version
+Context: the engine does not check `engineVersion`, so the earlier contract's replay promise did not hold across builds.
+Chosen: after first publication, any engine or content change takes a new campaign version and a migration; history is shown only when a replay reproduces the loaded state.
+Rejected: promising replay across versions, which the engine cannot do. A rules digest beside the envelope, which an exported file would lose.
+Reversibility: expensive once a version is published
+
+### 2026-12-28 — Backup recovery is reported, and damaged bytes stay put
+Context: the design allowed a damaged main file to be read from its backup with no one told.
+Chosen: storage returns `recovered`, keeps the damaged slot read-only, and play resumes in a new slot.
+Rejected: silent fallback. Renaming the damaged file aside and carrying on in the same slot, which hides the loss after a restart.
+Reversibility: cheap
+
+### 2026-12-28 — A verification report is not acceptance
+Context: the slice list let verification finish with features absent or checks not run.
+Chosen: a separate qualification gate that any unpassed required item blocks, waivable only by the owner.
+Rejected: letting each slice decide what "verified" means.
+Reversibility: cheap
+
+### 2026-12-28 — The landed slice index was deleted by mistake and is restored
+Context: a scripted edit cut `30-slices.md` at the first occurrence of "## Outstanding", which was inside a sentence, and removed S1–S23, the resolved questions and the section itself.
+Chosen: the file is restored from `main` with S24–S35 appended.
+Rejected: rewriting the history by hand.
+Reversibility: cheap
+
+### 2026-12-28 — Exhaustion costs time and health but always leaves three units
+Context: verification found that a full-time job and exhaustion together take all 14 units, which the player cannot escape.
+Chosen: an engine floor on free time, set to 3 by the campaign, and a health cost at energy 0.
+Rejected: lowering only the exhaustion units in the campaign, which fixes this case but not a job plus a course (15 units). Removing the time penalty, which leaves exhaustion without a felt cost.
+Reversibility: cheap
+
+### 2026-12-28 — A running cost the player cannot pay becomes debt
+Context: week-end item costs took cash below zero under the arrears rule.
+Chosen: cash stops at 0 and the remainder is debt.
+Rejected: adding it to overdue rent, which would push eviction for a bicycle. Forgiving it, which makes owning things free for a player with no cash.
+Reversibility: cheap
+
+### 2026-12-28 — Engine fixes are opt-in so old logs still replay
+Context: the unconditional fixes in the week rules changed historical outcomes under unchanged versions while saves still claimed to be replayable.
+Chosen: every behaviour change sits behind a campaign field, fixes included, and historical fixtures are not edited.
+Rejected: raising the kind version, which ends replay for every consumer's saves. Keeping the fixes unconditional and updating snapshots, which makes `replayCompatible` false in fact.
+Reversibility: cheap until published
+
+### 2026-12-28 — A commitment is met whole or not at all
+Context: clamping committed time let a job be worked and paid without its hours. This replaces the plain clamp and the energy health cost in the exhaustion entry above.
+Chosen: under a passed threshold keep three units free; a job or course that does not fit is missed, with its pay and attendance.
+Rejected: clamping hours and paying in full, which pays unearned wages. Pro-rata pay, which needs a new rule for attendance too. Keeping the floor at all times, which stops a full-time worker taking any course.
+Reversibility: cheap
+
+### 2026-12-28 — A conditional entry is any entry after a draw
+Context: the review asked for guaranteed, conditional and invalid to be told apart.
+Chosen: conditional when an earlier entry draws.
+Rejected: evaluating every combination of outcomes, which grows with each draw. Accepting actions that need a successful roll, which lets a plan rest on luck.
+Reversibility: cheap
+
+### 2026-12-28 — A 0.1.0 save is migrated
+Context: the earlier design said no `0.1.0` save needed preserving; the owner requires historical saves and progression preserved.
+Chosen: `0.2.0` ships a migration from `0.1.0`.
+Rejected: refusing them because `0.1.0` cannot be played through.
+Reversibility: cheap
+
+### 2026-12-28 — A course commits from the week after enrolling
+Context: a second engine review found a class could be attended in the week of enrolling, before any hours were committed.
+Chosen: the enrollment week is not a course week, as a new job does not pay in the week it is taken.
+Rejected: committing the hours at once, which can exceed the week's remaining time and needs a second allocation rule. Allowing the class without commitment, which is progress for hours never set aside.
+Reversibility: cheap until published
+
+### 2026-12-28 — The design follows the merged engine, and the two qualification gates are separate
+Context: the engine changes merged as `e04e9c8`, with its own reason code, forecast and planning types, and the single qualification list made the rival a condition of the solo slice.
+Chosen: use `time_not_committed` (the entries above that say `commitment_unmet` mean this), take the planning and forecast types from the engine, and qualify the solo slice and the initial release as separate gates.
+Rejected: asking the engine to rename the code or add forecast fields to match the request. One gate, which would keep the solo slice unqualified until the rival exists.
+Reversibility: cheap
