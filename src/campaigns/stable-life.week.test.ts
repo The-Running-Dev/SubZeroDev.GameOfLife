@@ -254,7 +254,13 @@ describe("the forecast", () => {
       job(p, DISHWASHER).hiringCheck = { skill: "cooking", difficulty: 30 };
     });
     player.goTo("employment-office").plan("search_for_work").plan("apply_for_job", DISHWASHER);
-    expect(player.view.planning.forecast!.uncertain).toEqual(expect.arrayContaining(["events", "opportunities", "checks"]));
+    // The check is rolled as the week the application resolves in ends, which may be a later one.
+    const seen = new Set<string>();
+    for (let week = 0; week < 6 && !seen.has("checks"); week++) {
+      for (const kind of player.view.planning.forecast!.uncertain) seen.add(kind);
+      player.answer().endWeek();
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(["events", "opportunities", "checks"]));
   });
 });
 
