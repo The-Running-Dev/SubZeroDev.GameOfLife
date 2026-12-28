@@ -9,8 +9,9 @@ This file is binding for every agent session in this repo, regardless of tool or
 
 ### What this project is
 
-This repo holds **Life in the Fast Lane** — the flagship game — and nothing else: **its specs
-and its content**. The engine and the hosting layer are separate companion repos.
+This repo holds **Life in the Fast Lane** — the flagship game — and nothing else: **its specs,
+its content, and its own client and desktop host**. The engine and the shared hosting layer are
+separate companion repos.
 
 **Life in the Fast Lane** — a satirical life-simulation game in the lineage of *Jones in the
 Fast Lane* (Sierra, 1990), the flagship `simulation`-kind game of the Narrative Engine. Two

@@ -766,7 +766,7 @@ Reversibility: cheap — restore `index.md` and delete the three files.
 
 ### 2026-12-28 — Initial release scope: one solo scenario on the weekly plan
 Context: the specs, the campaign, the engine and the Ogre reference disagree on what a first playable game holds (`design/40-initial-release.md`).
-Chosen: "Stable Life" alone, mode `challenge`, weekly plan with a per-entry preview, two career paths, one scenario goal. Rival, investments, negotiation, economy movement, layoffs and skill checks are deferred.
+Chosen: a first slice of "Stable Life" alone, mode `challenge`, weekly plan with a per-entry preview, two career paths, one scenario goal. The rival, savings and negotiation follow within the initial release; investments, economy movement and layoffs come later (`40` §5).
 Rejected: Ogre's immediate actions, which drop the plan-then-commit point of `03` §2.4. A rival in the first slice, which needs contested resources and a fair strategy before the solo loop is proven. Keeping four scenario goals, since any goal still active stops a game resolving.
 Reversibility: cheap
 
@@ -775,3 +775,15 @@ Context: the engine cannot express job time and attendance, job change, consumpt
 Chosen: seven changes in GameEngine (E1–E7), built on its `main` at `d8712e7`; new campaign fields default to today's behaviour.
 Rejected: approximating them in content, which CP10 forbids. Deriving costs and forecasts in the client, a second rules engine. `previewAction("end_week")` as the forecast, which reveals the week's random events. Changing defaults outright, which would alter replay for other campaigns.
 Reversibility: expensive
+
+### 2026-12-28 — The clients and the Windows host belong to this repository
+Context: the brief put clients in GameEngine and hosting in Platform; the release needs a web and a Windows game. The owner decided.
+Chosen: this repository owns content, presentation, the shared client, the web application, the Windows host and their builds. GameEngine keeps reusable simulation, runtime, authoring and client integration; Platform keeps shared hosting. Hollow Moon is a reference only.
+Rejected: game UI in GameEngine; a separate client repository; a dependency on Hollow Moon.
+Reversibility: expensive
+
+### 2026-12-28 — The rival is required for the release and follows the first slice
+Context: the owner requires the rival; the engine only has a seam for it.
+Chosen: deferred from the first slice, built as engine R1–R5 and S31. Contests go to the larger margin with a seeded tie-break; a same-week finish goes to the player. E1–E14 are written actor-generically.
+Rejected: tie-breaking on actor id, which decides every tie the same way. Building the rival into the first slice, before the solo loop is proven. Calling the solo slice Classic mode.
+Reversibility: cheap until a rival save exists

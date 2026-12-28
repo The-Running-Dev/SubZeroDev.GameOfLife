@@ -1,7 +1,9 @@
 # Design — Life in the Fast Lane
 
 Derived from [`00-brief.md`](00-brief.md). This document designs **two systems**, and neither of
-them is the game or the engine. The game's design is `docs/docs/games/03-game-design.md`; the
+them is the game or the engine. The third, the game's clients, is designed in
+[`40-initial-release.md`](40-initial-release.md) §6 and bound by `20-contract.md` § *Client and
+host invariants*. The game's design is `docs/docs/games/03-game-design.md`; the
 engine's is `04-engine-specification.md`.
 
 1. **The spec-set checker** — the machinery that holds the corpus's invariants.
