@@ -69,7 +69,7 @@ version with a migration.
 
 | Id | Change | Why |
 |---|---|---|
-| E1 | Under `corrections: "apply"`, hire and promotion set `career.highestTierAchieved`; a promotion emits a change and a message (defect fix). Also gated by it: the overdue total below, and a skill or reputation never gained reading as 0 | tier goals cannot complete; promotion is silent |
+| E1 | Under `corrections: "apply"`, hire and promotion set `career.highestTierAchieved`; a promotion emits a change and a message (defect fix). Also gated by it: the overdue total below, and `goals[].progressNotes` with current and target values. A skill or reputation never gained reads as 0 only where the read failed before | tier goals cannot complete; promotion is silent |
 | E2 | `employmentRules { commitsTime, payRequiresAttendance, allowJobChange, enforceTermination }` | jobs reserve no time, pay without work, cannot be left for another, never end |
 | E3 | `ItemDefinition.consumable { group, needDeltas }`; the oldest of each group is used up each week | one grocery purchase feeds the player forever |
 | E4 | `needThresholds[] { need, atOrBelow \| atOrAbove, needDeltas?, committedTimeUnits? }` | an empty need has no consequence |
@@ -259,7 +259,8 @@ spends consecutive weeks doing nothing while its goals are unmet; and the same s
 
 Version `0.2.0`. **A `0.1.0` save is preserved:** `0.2.0` carries a migration from it, and a kept `0.1.0`
 envelope loads, plays on and saves again, with `replayCompatible` false. If the engine's migration steps cannot
-express what that needs (goals are not a migration domain), the engine adds it.
+express what that needs, the engine adds it. It needs a `goal` domain: a save's goals are fixed at creation, so
+the three dropped goals have to be removed or they stay active and the game cannot end.
 
 1. **Map.** `travel` on every location. `rest`, `study`, `respond_to_event`, `move_housing`,
    `maintain_item`, `repair_item` at Home. No location lists `eat`, `invest`, `deposit_savings` or
