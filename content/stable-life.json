@@ -4,7 +4,7 @@
     "title": "Life in the Fast Lane — Stable Life",
     "description": "Fifty-two weeks to turn two hundred dollars and a rented room into something that survives a bad month.",
     "duration": "52 weeks",
-    "contentNotice": "In development. Opportunities, projects and businesses are not yet written; the rest of the scenario is authored.",
+    "contentNotice": "In development. Projects and businesses are not yet written; the rest of the scenario is authored.",
     "featured": false,
     "hidden": true
   },
@@ -125,6 +125,10 @@
               "messageKey": "stable-life.job.termination.attendance"
             }
           ],
+          "hiringCheck": {
+            "skill": "cooking",
+            "difficulty": 30
+          },
           "contested": false,
           "tags": [
             "career-food-service"
@@ -174,6 +178,10 @@
               "messageKey": "stable-life.job.termination.attendance"
             }
           ],
+          "hiringCheck": {
+            "skill": "management",
+            "difficulty": 45
+          },
           "contested": true,
           "positionsAvailable": 2,
           "tags": [
@@ -337,6 +345,10 @@
               "messageKey": "stable-life.job.termination.attendance"
             }
           ],
+          "hiringCheck": {
+            "skill": "programming",
+            "difficulty": 30
+          },
           "contested": false,
           "tags": [
             "career-clerical"
@@ -426,6 +438,10 @@
               "messageKey": "stable-life.job.termination.attendance"
             }
           ],
+          "hiringCheck": {
+            "skill": "programming",
+            "difficulty": 60
+          },
           "contested": true,
           "positionsAvailable": 2,
           "tags": [
@@ -651,6 +667,7 @@
               "value": 10
             }
           ],
+          "awardsCredential": "certificate",
           "failureRules": {
             "minimumAttendanceRatio": 70,
             "minimumStudyUnitsPerWeek": 1,
@@ -676,7 +693,7 @@
             {
               "type": "skill",
               "target": "player.skills.cooking",
-              "value": 20
+              "value": 30
             }
           ],
           "awardsCredential": "certificate",
@@ -706,7 +723,7 @@
             {
               "type": "skill",
               "target": "player.skills.programming",
-              "value": 20
+              "value": 30
             }
           ],
           "awardsCredential": "certificate",
@@ -736,7 +753,7 @@
             {
               "type": "skill",
               "target": "player.skills.management",
-              "value": 30
+              "value": 45
             }
           ],
           "awardsCredential": "degree",
@@ -884,14 +901,13 @@
           "category": "food",
           "purchasePriceCents": 4500,
           "baseResaleValueCents": 0,
-          "effects": [
-            {
-              "target": "player.needs.satiety",
-              "operation": "set",
-              "value": 100,
-              "sourceId": "item-groceries-basic"
+          "effects": [],
+          "consumable": {
+            "group": "food",
+            "needDeltas": {
+              "satiety": 100
             }
-          ],
+          },
           "stacking": "refresh",
           "requirements": [],
           "tags": [
@@ -906,20 +922,14 @@
           "category": "food",
           "purchasePriceCents": 2500,
           "baseResaleValueCents": 0,
-          "effects": [
-            {
-              "target": "player.needs.satiety",
-              "operation": "set",
-              "value": 100,
-              "sourceId": "item-groceries-poor"
-            },
-            {
-              "target": "player.needs.health",
-              "operation": "subtract",
-              "value": 3,
-              "sourceId": "item-groceries-poor"
+          "effects": [],
+          "consumable": {
+            "group": "food",
+            "needDeltas": {
+              "satiety": 100,
+              "health": -3
             }
-          ],
+          },
           "stacking": "refresh",
           "requirements": [],
           "tags": [
@@ -1412,23 +1422,61 @@
               "id": "attend-interview",
               "labelKey": "stable-life.event.job-interview-invitation.choice.attend-interview",
               "timeCost": 3,
+              "check": {
+                "attribute": "charisma",
+                "difficulty": 40
+              },
               "outcomes": [
                 {
+                  "onDegree": [
+                    "success",
+                    "critical"
+                  ],
                   "outcome": {
                     "effects": [
                       {
                         "target": "player.needs.stress",
                         "operation": "add",
-                        "value": 5,
+                        "value": 2,
+                        "sourceId": "event-job-interview-invitation"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "reputation",
+                        "target": "employability",
+                        "value": 3
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.job-interview-invitation.outcome.attended",
+                        "visible": true,
+                        "tone": "positive"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "onDegree": [
+                    "failure",
+                    "critical_failure"
+                  ],
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 6,
                         "sourceId": "event-job-interview-invitation"
                       }
                     ],
                     "rewards": [],
                     "messages": [
                       {
-                        "key": "stable-life.event.job-interview-invitation.outcome.attended",
+                        "key": "stable-life.event.job-interview-invitation.outcome.stumbled",
                         "visible": true,
-                        "tone": "neutral"
+                        "tone": "negative"
                       }
                     ]
                   }
@@ -1760,16 +1808,18 @@
             {
               "id": "run-away",
               "labelKey": "stable-life.event.mugging-attempt.choice.run-away",
+              "check": {
+                "attribute": "luck",
+                "difficulty": 20
+              },
               "outcomes": [
                 {
+                  "onDegree": [
+                    "success",
+                    "critical"
+                  ],
                   "outcome": {
                     "effects": [
-                      {
-                        "target": "player.needs.stress",
-                        "operation": "add",
-                        "value": 6,
-                        "sourceId": "event-mugging-attempt"
-                      },
                       {
                         "target": "player.needs.energy",
                         "operation": "subtract",
@@ -1783,6 +1833,42 @@
                         "key": "stable-life.event.mugging-attempt.outcome.ran-away",
                         "visible": true,
                         "tone": "neutral"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "onDegree": [
+                    "failure",
+                    "critical_failure"
+                  ],
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 10,
+                        "sourceId": "event-mugging-attempt"
+                      },
+                      {
+                        "target": "player.needs.energy",
+                        "operation": "subtract",
+                        "value": 5,
+                        "sourceId": "event-mugging-attempt"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "money",
+                        "target": "player.finances.cashCents",
+                        "value": -3000
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.mugging-attempt.outcome.caught",
+                        "visible": true,
+                        "tone": "negative"
                       }
                     ]
                   }
@@ -1838,8 +1924,41 @@
             {
               "id": "put-it-in-a-drawer",
               "labelKey": "stable-life.event.late-tax-filing-notice.choice.put-it-in-a-drawer",
+              "check": {
+                "attribute": "luck",
+                "difficulty": 40
+              },
               "outcomes": [
                 {
+                  "onDegree": [
+                    "success",
+                    "critical"
+                  ],
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.happiness",
+                        "operation": "add",
+                        "value": 3,
+                        "sourceId": "event-late-tax-filing-notice"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.late-tax-filing-notice.outcome.forgotten",
+                        "visible": true,
+                        "tone": "absurd"
+                      }
+                    ],
+                    "endsChain": true
+                  }
+                },
+                {
+                  "onDegree": [
+                    "failure",
+                    "critical_failure"
+                  ],
                   "outcome": {
                     "effects": [
                       {
@@ -3360,7 +3479,116 @@
           "labelKey": "stable-life.difficulty.standard.label"
         }
       ],
-      "opportunities": [],
+      "opportunities": [
+        {
+          "id": "opportunity-cook-wanted",
+          "kind": "job_offer",
+          "targetId": "job-line-cook",
+          "durationWeeks": 2,
+          "weight": 1,
+          "conditions": {
+            "field": "player.career.currentEmployment.jobId",
+            "operator": "equals",
+            "value": "job-dishwasher"
+          },
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.cook-wanted.name",
+          "descriptionKey": "stable-life.opportunity.cook-wanted.description"
+        },
+        {
+          "id": "opportunity-systems-wanted",
+          "kind": "job_offer",
+          "targetId": "job-systems-administrator",
+          "durationWeeks": 2,
+          "weight": 1,
+          "conditions": {
+            "field": "player.career.currentEmployment.jobId",
+            "operator": "equals",
+            "value": "job-data-entry-clerk"
+          },
+          "requirements": [
+            {
+              "type": "item",
+              "condition": {
+                "exists": {
+                  "collection": "player.inventory",
+                  "where": {
+                    "field": "definitionId",
+                    "operator": "equals",
+                    "value": "item-work-uniform"
+                  }
+                }
+              },
+              "failureCode": "requirement_unmet",
+              "messageKey": "stable-life.job.requirement.uniform"
+            }
+          ],
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.systems-wanted.name",
+          "descriptionKey": "stable-life.opportunity.systems-wanted.description"
+        },
+        {
+          "id": "opportunity-market-stall",
+          "kind": "social",
+          "targetId": "npc-old-friend",
+          "durationWeeks": 2,
+          "weight": 3,
+          "acceptRewards": [
+            {
+              "type": "money",
+              "target": "player.finances.cashCents",
+              "value": 4000
+            }
+          ],
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.market-stall.name",
+          "descriptionKey": "stable-life.opportunity.market-stall.description"
+        },
+        {
+          "id": "opportunity-focus-group",
+          "kind": "social",
+          "targetId": "npc-forms-clerk",
+          "durationWeeks": 2,
+          "weight": 2,
+          "acceptRewards": [
+            {
+              "type": "money",
+              "target": "player.finances.cashCents",
+              "value": 6000
+            }
+          ],
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.focus-group.name",
+          "descriptionKey": "stable-life.opportunity.focus-group.description"
+        },
+        {
+          "id": "opportunity-neighbor-errand",
+          "kind": "social",
+          "targetId": "npc-next-door-neighbor",
+          "durationWeeks": 2,
+          "weight": 3,
+          "acceptRewards": [
+            {
+              "type": "money",
+              "target": "player.finances.cashCents",
+              "value": 2500
+            },
+            {
+              "type": "relationship",
+              "target": "npc-next-door-neighbor",
+              "value": 5
+            }
+          ],
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.neighbor-errand.name",
+          "descriptionKey": "stable-life.opportunity.neighbor-errand.description"
+        }
+      ],
       "achievements": [
         {
           "id": "achievement-financial-cushion",
@@ -3853,9 +4081,53 @@
         "exercise": 1,
         "socialize": 1
       },
-      "eatNeedDeltas": {
-        "satiety": 0
+      "employmentRules": {
+        "commitsTime": true,
+        "payRequiresAttendance": true,
+        "allowJobChange": true,
+        "enforceTermination": true
       },
+      "needThresholds": [
+        {
+          "need": "satiety",
+          "atOrBelow": 0,
+          "needDeltas": {
+            "health": -8
+          }
+        },
+        {
+          "need": "energy",
+          "atOrBelow": 0,
+          "committedTimeUnits": 7
+        },
+        {
+          "need": "stress",
+          "atOrAbove": 80,
+          "needDeltas": {
+            "health": -4,
+            "happiness": -4
+          }
+        },
+        {
+          "need": "happiness",
+          "atOrBelow": 19,
+          "needDeltas": {
+            "stress": 5
+          }
+        }
+      ],
+      "eventEffects": "once",
+      "rentShortfall": "arrears",
+      "checks": "roll",
+      "rewards": "all",
+      "planValidation": "strict",
+      "housingEffects": "weekly",
+      "debtInterestBasisPointsPerWeek": 100,
+      "traitEffects": "apply",
+      "locationGatedActions": [
+        "eat",
+        "rest"
+      ],
       "sceneTemplateKey": "stable-life.scene",
       "actionLabelKeys": {
         "planAdd": "stable-life.action.plan-add",
@@ -3956,6 +4228,7 @@
     "stable-life.event.job-interview-invitation.description": "Someone read the application after all, and wants to meet the person who wrote it.",
     "stable-life.event.job-interview-invitation.outcome.attended": "The interview went surprisingly well. So, presumably, did the others.",
     "stable-life.event.job-interview-invitation.outcome.skipped": "The chair remains empty. It was a good chair.",
+    "stable-life.event.job-interview-invitation.outcome.stumbled": "The interview went surprisingly well. So, unfortunately, did the next one.",
     "stable-life.event.job-interview-invitation.title": "Interview Invitation",
     "stable-life.event.landlord-inspection.choice.open-the-door": "Open the door as it is",
     "stable-life.event.landlord-inspection.choice.tidy-first": "Tidy up first",
@@ -3968,6 +4241,7 @@
     "stable-life.event.late-tax-filing-notice.description": "A form due last season is due again, this time with a tone.",
     "stable-life.event.late-tax-filing-notice.outcome.drawer": "The drawer accepts the form. The Department does not.",
     "stable-life.event.late-tax-filing-notice.outcome.filed": "The form is accepted. This is recorded as a clerical anomaly.",
+    "stable-life.event.late-tax-filing-notice.outcome.forgotten": "The Department loses its own copy. This is not discussed.",
     "stable-life.event.late-tax-filing-notice.title": "Late Filing Notice",
     "stable-life.event.limited-time-sale.choice.buy-now": "Buy now ($20)",
     "stable-life.event.limited-time-sale.choice.skip-sale": "Walk past",
@@ -3978,6 +4252,7 @@
     "stable-life.event.mugging-attempt.choice.hand-over-wallet": "Hand over the wallet",
     "stable-life.event.mugging-attempt.choice.run-away": "Run",
     "stable-life.event.mugging-attempt.description": "Someone blocks the alley shortcut and asks, not very politely, for your wallet.",
+    "stable-life.event.mugging-attempt.outcome.caught": "You do not run fast enough. This is noted by all parties.",
     "stable-life.event.mugging-attempt.outcome.handed-over": "A brief transaction. No receipt is offered.",
     "stable-life.event.mugging-attempt.outcome.ran-away": "You run very well for someone who does not.",
     "stable-life.event.mugging-attempt.title": "Mugging Attempt",
@@ -4161,6 +4436,16 @@
     "stable-life.npc.old-friend.description": "Known since before any of this started. Still shows up at the recreation area on a bad week.",
     "stable-life.npc.old-friend.memory.known-before": "Knew you before any of this started.",
     "stable-life.npc.old-friend.name": "Priya",
+    "stable-life.opportunity.cook-wanted.description": "The diner needs a line cook by Monday. Your qualification is that you are already in the building.",
+    "stable-life.opportunity.cook-wanted.name": "The Cook Has Left",
+    "stable-life.opportunity.focus-group.description": "The Department would like your opinion on a form. It pays, which suggests the form is very bad.",
+    "stable-life.opportunity.focus-group.name": "Focus Group",
+    "stable-life.opportunity.market-stall.description": "Someone cannot use their stall. You have things. Nobody has asked whether you want to keep them.",
+    "stable-life.opportunity.market-stall.name": "A Table at the Weekend Market",
+    "stable-life.opportunity.neighbor-errand.description": "It is one sofa and four flights of stairs. He describes this as a small thing.",
+    "stable-life.opportunity.neighbor-errand.name": "Tomasz Needs a Hand",
+    "stable-life.opportunity.systems-wanted.description": "The Civic Data Office has lost the person who knew where the switch was.",
+    "stable-life.opportunity.systems-wanted.name": "Someone Must Restart It",
     "stable-life.scenario.description": "Two hundred dollars, no job, basic education, a rented room, one week of food, and fifty-two weeks.",
     "stable-life.scenario.name": "Stable Life",
     "stable-life.scene": "Week {week}. {location}.",

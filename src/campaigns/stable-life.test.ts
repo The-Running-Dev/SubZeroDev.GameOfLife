@@ -114,7 +114,7 @@ describe("Stable Life — the authoring path", () => {
     // courses (S17), 20 items (S19), 8 NPCs (S20), and backgrounds/traits (S22); the ones
     // below are still an honest statement that the content is unwritten.
     const empty = [
-      "opportunities", "projects", "businesses",
+      "projects", "businesses",
     ] as const;
     for (const key of empty) {
       expect(stableLifeSource[key], `${key} should still be unwritten`).toEqual([]);
@@ -604,15 +604,8 @@ describe("Stable Life — purchasable items (S19)", () => {
     expect(basic.purchasePriceCents).toBe(4_500);
     expect(poor.purchasePriceCents).toBe(2_500);
 
-    const satietyEffect = (item: typeof basic) =>
-      item.effects.find((e) => e.target === "player.needs.satiety");
-    expect(satietyEffect(basic)?.value).toBe(100);
-    expect(satietyEffect(poor)?.value).toBe(100);
-
-    const healthEffect = poor.effects.find((e) => e.target === "player.needs.health");
-    expect(healthEffect?.operation).toBe("subtract");
-    expect(healthEffect?.value).toBe(3);
-    expect(basic.effects.some((e) => e.target === "player.needs.health")).toBe(false);
+    expect(basic.consumable).toEqual({ group: "food", needDeltas: { satiety: 100 } });
+    expect(poor.consumable).toEqual({ group: "food", needDeltas: { satiety: 100, health: -3 } });
   });
 
   it("has at least one item with a durability or maintenance rule, its fields within the corpus's 0-100 scale (S19.3)", () => {
