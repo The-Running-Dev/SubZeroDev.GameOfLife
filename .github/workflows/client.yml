@@ -30,6 +30,12 @@ jobs:
         working-directory: client
       - run: npm run test:e2e
         working-directory: client
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: browser-acceptance
+          path: client/test-results
+          if-no-files-found: ignore
 
   windows:
     runs-on: windows-latest
