@@ -3445,7 +3445,7 @@
           "startingBackgroundIds": [
             "background-kitchen-hand"
           ],
-          "startingCashCents": 20000,
+          "startingCashCents": 35000,
           "startingHousingId": "housing-rented-room",
           "startingLocationId": "home",
           "startingInventory": [

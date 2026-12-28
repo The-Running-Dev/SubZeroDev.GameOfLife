@@ -1195,7 +1195,7 @@ the scenario's central decision rather than an obvious optimisation.
 
 The player begins with:
 
-- $200 cash.
+- $350 cash. That covers the two weeks of rent and food that fall due before a first wage.
 - No job.
 - Basic education.
 - A cheap rented room.

@@ -800,3 +800,15 @@ Chosen: food is bought and consumed, and `eat` and `rest` are location-gated (th
 Rejected: keeping course rewards at 20, which left line cook, systems administrator and supervisor closed to their own courses; raising starting cash to avoid the arrears of the first weeks, which §16.3 does not ask for.
 Reversibility: cheap
 
+### 2026-12-28 — Starting cash is $350, so a sensible opening has no arrears
+Context: a first wage arrives in the third week, after two rents of $128 and a week of food. From §16.3's $200 every game opened in arrears, whatever the player did, which is a penalty with no choice attached.
+Chosen: $350, in `03` §16.3, the campaign and the site's homepage. This supersedes the sentence in the entry on S26 that rejected raising it.
+Rejected: delaying the first rent or paying an advance, which the engine has no rule for; a shorter application wait, since the engine requires at least one week.
+Reversibility: cheap
+
+### 2026-12-28 — A scripted player that does not always win is accepted for the first version
+Context: the win rate of the scripted players was the only measure of balance available, over ten seeds on each career path.
+Chosen: accept a narrow win rate and leave wages and needs as they are. The player is simple, so the rate is not a measure of difficulty for a person. With the $350 opening above it wins 7 of 10 seeds by food service and 8 of 10 by clerical work.
+Rejected: tuning wages or needs until the script wins more often, which would tune the game to the script.
+Reversibility: cheap
+

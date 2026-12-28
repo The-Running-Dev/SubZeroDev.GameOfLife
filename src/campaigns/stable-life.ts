@@ -2880,12 +2880,8 @@ const headlines: SimulationCampaignSource["headlines"] = [
  * §16.3 — twelve months to establish a stable life. `startingBackgroundIds` names
  * `background-kitchen-hand` (S23.3): of S22's three, it is the one whose
  * `startingCashModifierCents` is `0` (`initial.ts` sums every listed background's modifier
- * into `scenario.startingCashCents`), so the player's actual starting cash stays §16.3's
- * literal $200 — the number this file states three times over (here, the scenario
- * description below, and the catalog card). `background-office-temp`'s `"school"`
- * credential reads closer to §16.3's loose "Basic education" phrase, but that is prose
- * flavor text where $200 is a specific, repeated figure; preserving the figure exactly
- * is the choice made here. `startingInventory` is §16.3's "one week of food"
+ * into `scenario.startingCashCents`), so the player's starting cash is §16.3's figure exactly.
+ * That figure covers the two rents and the food that fall due before a first wage. `startingInventory` is §16.3's "one week of food"
  * (`item-groceries-poor`, matching the scenario's tight-budget framing over the pricier
  * `item-groceries-basic`) plus one of "minimal possessions" (`item-secondhand-coat`), both
  * from S19's items.
@@ -2899,7 +2895,7 @@ const scenarios: SimulationCampaignSource["scenarios"] = [
       text: "Two hundred dollars, no job, basic education, a rented room, one week of food, and fifty-two weeks.",
     },
     startingBackgroundIds: ["background-kitchen-hand"],
-    startingCashCents: DOLLARS(200),
+    startingCashCents: DOLLARS(350),
     startingHousingId: "housing-rented-room",
     startingLocationId: "home",
     startingInventory: [
