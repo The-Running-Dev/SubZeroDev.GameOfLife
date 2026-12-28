@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-import { FOOD_SERVICE, Player, playWeek } from "../../src/campaigns/stable-life.player.js";
+import { FOOD_SERVICE, Player, playWeek, published } from "../../src/campaigns/stable-life.player.js";
 import { explore, keyOf } from "./explorer.js";
 
 it("records a won year, a year lost at week 52 and a year lost to eviction", () => {
@@ -29,10 +29,18 @@ it("records a won year, a year lost at week 52 and a year lost to eviction", () 
     record("out of time", "one", "week_limit_reached", (player) => playWeek(player, FOOD_SERVICE, { study: false })),
     record("evicted", "one", "failed", (player) => void player.answer().endWeek()),
   ];
-  const explored = explore(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]);
-  games.push(...explored.map(({ seed, player }) => transcript(`explores seed ${seed}`, seed, player)));
+  const explored = explore(Array.from({ length: 80 }, (_, i) => `explore-${i}`));
+  games.push(...explored.map(({ seed, player }) => transcript(`explores ${seed}`, seed, player)));
   const covered = new Set(games.flatMap((game) => game.actions.flatMap((a) => keyOf(a.actionId, a.params))));
   console.log(`${explored.length} exploring years; covered: ${[...covered].sort().join(" ")}`);
+  const events = (published().campaign.content as unknown as { events: { id: string; choices?: { id: string }[] }[] }).events;
+  const missing = events
+    .flatMap((e) => (e.choices ?? []).map((c) => `choice:${e.id.replace(/^event-/, "")}:${c.id}`))
+    .filter((key) => !covered.has(key));
+  // No play can reach these: nothing in the campaign raises housing damage above 30 or anyone's
+  // resentment above 50, which is what their events ask for.
+  const unreachable = /^choice:(boiler-gives-up|landlord-inspection|neighbor-borrows-again):/;
+  expect(missing.filter((key) => !unreachable.test(key))).toEqual([]);
   mkdirSync(new URL("../test-data/", import.meta.url), { recursive: true });
   writeFileSync(new URL("../test-data/games.json", import.meta.url), JSON.stringify(games));
-});
+}, 120_000);

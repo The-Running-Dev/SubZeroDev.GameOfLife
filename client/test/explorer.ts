@@ -12,7 +12,6 @@ const PLACE: Record<string, string> = {
   pay_bills: "bank",
   shop: "market",
   sell_item: "market",
-  socialize: "recreation-area",
   work_overtime: "workplace",
   enroll_course: "community-college",
   withdraw_course: "community-college",
@@ -38,6 +37,12 @@ function tried(player: Player): Set<string> {
   );
 }
 
+const ownsBicycle = (player: Player) => player.kind.player.inventory.some((i) => i.definitionId === "item-used-bicycle");
+
+function buyBicycle(player: Player): void {
+  if (player.cash >= 60_000 && player.reach("market", 1)) player.offer("shop", "item-used-bicycle");
+}
+
 /** One week: answer events with an untried choice, try an untried action or two, then live. */
 export function exploreWeek(player: Player, covered: Set<string>): void {
   const done = () => new Set([...covered, ...tried(player)]);
@@ -52,9 +57,13 @@ export function exploreWeek(player: Player, covered: Set<string>): void {
   const targets = (type: string) =>
     player.view.planning.options.filter((o) => o.actionType === type && o.targetId !== undefined).map((o) => o.targetId!);
   const wanted = [
-    "accept_opportunity", "decline_opportunity", "socialize", "borrow_money", "repay_debt", "sell_item",
+    "accept_opportunity", "decline_opportunity", "borrow_money", "repay_debt", "sell_item",
     "work_overtime", "maintain_item", "repair_item", "enroll_course", "withdraw_course", "move_housing", "pay_bills",
   ].filter((type) => !done().has(type));
+  // Two events only happen to someone with a bicycle.
+  if (!done().has("choice:pigeon-territorial-dispute:concede") && !ownsBicycle(player)) buyBicycle(player);
+  // A favor is only ever asked by a friend, so every year keeps in touch with one.
+  if (!tried(player).has("socialize") && player.reach("recreation-area", 1)) player.offer("socialize", "npc-old-friend");
   let added = 0;
   for (const type of wanted) {
     if (added >= 1) break;
@@ -62,8 +71,8 @@ export function exploreWeek(player: Player, covered: Set<string>): void {
     const place = PLACE[type];
     if (place && !player.reach(place, 1)) continue;
     // A bicycle is the only thing that needs maintaining.
-    if (type === "maintain_item" && !player.kind.player.inventory.some((i) => i.definitionId === "item-used-bicycle")) {
-      if (player.cash >= 60_000 && player.reach("market", 1)) player.offer("shop", "item-used-bicycle");
+    if (type === "maintain_item" && !ownsBicycle(player)) {
+      buyBicycle(player);
       continue;
     }
     const options = targets(type);
@@ -75,7 +84,7 @@ export function exploreWeek(player: Player, covered: Set<string>): void {
   playWeek(player, FOOD_SERVICE);
 }
 
-/** Plays seeds until a year adds nothing new, and returns the years that did. */
+/** Plays seeds and returns the years that did something no earlier year had done. */
 export function explore(seeds: readonly string[]): { seed: string; player: Player }[] {
   const covered = new Set<string>();
   const games: { seed: string; player: Player }[] = [];
@@ -84,7 +93,7 @@ export function explore(seeds: readonly string[]): { seed: string; player: Playe
     while (!player.over) exploreWeek(player, covered);
     const found = [...tried(player)].filter((key) => !covered.has(key));
     for (const key of found) covered.add(key);
-    if (found.length >= 3 || games.length === 0) games.push({ seed, player });
+    if (found.length) games.push({ seed, player });
   }
   return games;
 }
