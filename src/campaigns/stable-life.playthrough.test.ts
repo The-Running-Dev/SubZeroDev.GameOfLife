@@ -150,6 +150,21 @@ describe("the published campaign has no unwritten text", () => {
   });
 });
 
+describe("events a player has to answer", () => {
+  const { events } = published().campaign.content as unknown as {
+    events: { id: string; choices?: { timeCost?: number; moneyCostCents?: number; requirements?: unknown[] }[] }[];
+  };
+  const withChoices = events.filter((event) => event.choices);
+
+  it("offers a choice on at least twelve, each with a free option that takes no time", () => {
+    expect(withChoices.length).toBeGreaterThanOrEqual(12);
+    for (const event of withChoices) {
+      const last = event.choices!.at(-1)!;
+      expect([last.timeCost ?? 0, last.moneyCostCents ?? 0, last.requirements?.length ?? 0], event.id).toEqual([0, 0, 0]);
+    }
+  });
+});
+
 describe("playing Stable Life through the engine", () => {
   it("leaves home and reaches every location", () => {
     for (const locationId of CONNECTIONS.keys()) {
