@@ -15,6 +15,7 @@ import {
 } from "@the-running-dev/game-engine";
 import { describe, expect, it } from "vitest";
 
+import { host } from "./campaigns/stable-life.host.js";
 import { currentBuild, refusals, type Release } from "../scripts/check-release.js";
 
 const releases = fileURLToPath(new URL("../releases", import.meta.url));
@@ -68,6 +69,19 @@ describe("releases", () => {
     const build = currentBuild();
     if (PUBLISHED.some((r) => r.version === build.version)) expect(refusals(build)).toEqual([]);
     else expect(refusals(build)).not.toEqual([]);
+  });
+
+  it("S7: loads every kept save in this build", async () => {
+    const kept = [
+      new URL("./campaigns/fixtures/stable-life-0.1.0.save.json", import.meta.url),
+      ...PUBLISHED.map(({ version }) => new URL(`../releases/${version}/save.json`, import.meta.url)),
+    ];
+    for (const file of kept) {
+      const { load, view } = host();
+      const bytes = readFileSync(file, "utf8");
+      const loaded = await view(await load(bytes));
+      expect(loaded.calendar.currentWeek, file.pathname).toBe(JSON.parse(bytes).state.kindState.calendar.currentWeek);
+    }
   });
 
   it("S7: replays each published save's log on the published campaign to the same state", () => {
