@@ -1,0 +1,100 @@
+using System.IO;
+using System.Windows;
+using FastLane.Host.Core;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Win32;
+
+namespace FastLane.Host;
+
+/// <summary>A window around the bundled web client. It holds no game logic.</summary>
+public partial class MainWindow : Window, IFileDialogs
+{
+    private const string HostName = "fastlane.local";
+    private const string Origin = "https://" + HostName;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        Loaded += async (_, _) =>
+        {
+            try { await StartAsync(); }
+            catch (Exception e)
+            {
+                MessageBox.Show(this, $"The game could not start.\n\n{e.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                Close();
+            }
+        };
+    }
+
+    private static string DataDirectory()
+    {
+#if TEST_BUILD
+        if (Environment.GetEnvironmentVariable("FASTLANE_DATA_DIR") is { Length: > 0 } scratch) return scratch;
+#endif
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LifeInTheFastLane");
+    }
+
+    private async Task StartAsync()
+    {
+#if !TEST_BUILD
+        // The runtime reads extra browser switches, remote debugging among them, from this variable.
+        Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", null);
+#endif
+        var data = DataDirectory();
+        var bridge = new Bridge(new SlotStore(Path.Combine(data, "saves")), this, Origin);
+        var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(data, "webview"));
+        await View.EnsureCoreWebView2Async(environment);
+        var core = View.CoreWebView2;
+
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.IsPasswordAutosaveEnabled = false;
+        core.Settings.IsGeneralAutofillEnabled = false;
+#if !TEST_BUILD
+        core.Settings.AreDevToolsEnabled = false;
+#endif
+        core.SetVirtualHostNameToFolderMapping(HostName, Path.Combine(AppContext.BaseDirectory, "wwwroot"), CoreWebView2HostResourceAccessKind.DenyCors);
+
+        core.NavigationStarting += (_, e) => e.Cancel = !IsBundled(e.Uri);
+        core.NewWindowRequested += (_, e) => e.Handled = true;
+        core.DownloadStarting += (_, e) => e.Cancel = true;
+        core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
+        core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+        core.WebResourceRequested += (_, e) =>
+        {
+            if (!IsBundled(e.Request.Uri))
+                e.Response = environment.CreateWebResourceResponse(null, 403, "Blocked", "");
+        };
+        core.WebMessageReceived += (_, e) =>
+        {
+            string message;
+            try { message = e.TryGetWebMessageAsString(); }
+            catch (ArgumentException) { return; } // not a string: not our client
+            var source = e.Source;
+            // Posted so that a file dialog is not opened from inside the WebView2 event.
+            Dispatcher.BeginInvoke(() => core.PostWebMessageAsString(bridge.Handle(source, message)));
+        };
+
+        core.Navigate(Origin + "/index.html");
+    }
+
+    private static bool IsBundled(string uri) =>
+        Uri.TryCreate(uri, UriKind.Absolute, out var target) && target.GetLeftPart(UriPartial.Authority) == Origin;
+
+    bool IFileDialogs.Export(string suggestedName, string content)
+    {
+        var dialog = new SaveFileDialog { FileName = suggestedName, Filter = "Saved game (*.json)|*.json", DefaultExt = ".json" };
+        if (dialog.ShowDialog(this) != true) return false;
+        File.WriteAllText(dialog.FileName, content);
+        return true;
+    }
+
+    string? IFileDialogs.Import(int maxChars)
+    {
+        var dialog = new OpenFileDialog { Filter = "Saved game (*.json)|*.json|All files (*.*)|*.*" };
+        if (dialog.ShowDialog(this) != true) return null;
+        // Refused by the client's own size check; do not read an arbitrarily large file first.
+        if (new FileInfo(dialog.FileName).Length > 4L * maxChars) throw new IOException("The file is too large to be a save.");
+        return File.ReadAllText(dialog.FileName);
+    }
+}

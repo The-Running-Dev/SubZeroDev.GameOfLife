@@ -793,3 +793,18 @@ Context: no location gates `eat`, so it restored satiety for free anywhere. The 
 Chosen: `eatNeedDeltas: { satiety: 0 }`, so food is bought. The four `item` rewards are removed from events.
 Rejected: leaving `eat` as it is, which makes groceries pointless; keeping rewards that silently do nothing, which shows a player a gift that never arrives. Item rewards are looked at again when the campaign turns on `rewards: "all"`.
 Reversibility: cheap
+
+### 2026-12-28 — The client and host dependencies
+Context: the web client and Windows host need a build tool, a browser test runner and a web view.
+Chosen: Vite (build), Playwright and `@axe-core/playwright` (browser and accessibility tests), Vitest as
+already used, `Microsoft.Web.WebView2` (host), xunit (host tests). No UI framework.
+Rejected: a UI framework — the screens are forms and lists, and plain DOM is enough; a .NET UI
+automation library — the app's content is web, so Playwright over remote debugging drives the real app.
+Reversibility: cheap
+
+### 2026-12-28 — The weekly journal is replayed, not stored
+Context: the save contract stores only the engine's envelope, and the journal and ledger need past weeks.
+Chosen: rebuild them by replaying the envelope's seed and action log through the engine.
+Rejected: a second stored record beside the envelope, which could disagree with it.
+Reversibility: cheap
+

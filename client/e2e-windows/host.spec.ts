@@ -1,0 +1,182 @@
+/**
+ * Windows acceptance (design/40-initial-release.md §7), against the built application on real
+ * Windows. Set FASTLANE_EXE to a host built with `-p:TestBuild=true`.
+ * Not covered here, and left to a person: the native export and import dialogs, and a machine
+ * with its network adapter off.
+ */
+import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+const exe = process.env["FASTLANE_EXE"];
+test.skip(process.platform !== "win32" || !exe, "needs Windows and FASTLANE_EXE");
+
+const PORT = 9333;
+let app: ChildProcess | undefined;
+let browser: Browser | undefined;
+
+async function launch(data: string): Promise<Page> {
+  app = spawn(exe!, [], {
+    env: { ...process.env, FASTLANE_DATA_DIR: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
+    stdio: "ignore",
+  });
+  await expect(async () => {
+    browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
+  }).toPass({ timeout: 60_000 });
+  let page: Page | undefined;
+  await expect(async () => {
+    page = browser!.contexts()[0]!.pages().find((p) => p.url().startsWith("https://fastlane.local/"));
+    expect(page).toBeDefined();
+  }).toPass({ timeout: 30_000 });
+  await expect(page!.getByRole("heading", { name: "Life in the Fast Lane" })).toBeVisible();
+  return page!;
+}
+
+/** Kills the process outright: the harshest way a session can end. */
+async function kill(): Promise<void> {
+  await browser?.close().catch(() => undefined);
+  if (app && app.exitCode === null) {
+    const gone = new Promise((resolve) => app!.once("exit", resolve));
+    spawn("taskkill", ["/PID", String(app.pid), "/T", "/F"], { stdio: "ignore" });
+    await gone;
+  }
+  app = undefined;
+  // Child WebView2 processes release the port and the profile a moment later.
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+}
+
+test.afterEach(kill);
+
+interface Slot {
+  slotId: string;
+  generation: number;
+  current: string;
+}
+
+async function slots(data: string): Promise<Slot[]> {
+  const folder = path.join(data, "saves");
+  const names = (await readdir(folder)).filter((name) => name.startsWith("auto-") && name.endsWith(".json"));
+  return Promise.all(names.map(async (name) => JSON.parse(await readFile(path.join(folder, name), "utf8")) as Slot));
+}
+
+/** The same choices in either client. */
+async function play(page: Page): Promise<void> {
+  await page.getByText("Game seed (optional)").click();
+  await page.getByRole("textbox").fill("parity-seed");
+  await page.getByRole("button", { name: "New game" }).click();
+  const where = page.getByRole("region", { name: "Where to go" });
+  const week = page.getByRole("region", { name: "This week" });
+  await where.getByRole("button", { name: /^Market/ }).click();
+  await expect(week).toContainText("Travel to Market");
+  await week.getByRole("button", { name: "End week" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await where.getByRole("button", { name: /^Home/ }).click();
+  await expect(week).toContainText("Travel to Home");
+}
+
+/** Game state without the random game id. */
+const comparable = (envelope: string): string =>
+  JSON.stringify(JSON.parse(envelope).state).replace(/"gameId":"[^"]+"/, '"gameId":"x"');
+
+const scratch = () => mkdtemp(path.join(tmpdir(), "fastlane-"));
+
+test("plays offline, survives being killed and resumes the exact game", async () => {
+  const data = await scratch();
+  let page = await launch(data);
+  await page.context().setOffline(true);
+  await play(page);
+  await page.screenshot({ path: "test-results/windows-game.png" });
+  const [saved] = await slots(data);
+  await kill();
+
+  // An interrupted write leaves a temporary file behind; it must be ignored.
+  await writeFile(path.join(data, "saves", `${saved!.slotId}.0.tmp`), "{ half a sa");
+  page = await launch(data);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("region", { name: "This week" })).toContainText("Travel to Home");
+  expect((await slots(data))[0]).toEqual(saved);
+});
+
+test("matches the web client and loads its save, both ways", async () => {
+  const web = await chromium.launch();
+  const webPage = await web.newPage();
+  await webPage.goto("http://localhost:4173");
+  await play(webPage);
+  const download = webPage.waitForEvent("download");
+  await webPage.getByRole("button", { name: "Export" }).click();
+  const fromWeb = await readFile(await (await download).path(), "utf8");
+
+  const data = await scratch();
+  let page = await launch(data);
+  await play(page);
+  const [windows] = await slots(data);
+  expect(comparable(windows!.current)).toBe(comparable(fromWeb));
+  await kill();
+
+  // Web to Windows: the exported envelope, placed where an import would put it.
+  const other = await scratch();
+  page = await launch(other);
+  await kill();
+  const record = { slotFormat: 1, slotId: "auto-imported", generation: 1, current: fromWeb, savedAt: new Date().toISOString() };
+  await writeFile(path.join(other, "saves", "auto-imported.json"), JSON.stringify(record));
+  page = await launch(other);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("region", { name: "This week" })).toContainText("Travel to Home");
+
+  // Windows to web: import the file the application wrote.
+  const target = await (await web.newContext()).newPage();
+  await target.goto("http://localhost:4173");
+  const chooser = target.waitForEvent("filechooser");
+  await target.getByRole("button", { name: "Import a save" }).click();
+  await (await chooser).setFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(windows!.current) });
+  await expect(target.getByRole("region", { name: "This week" })).toContainText("Travel to Home");
+  await web.close();
+});
+
+test("reports a damaged save and recovers from the backup file", async () => {
+  const data = await scratch();
+  let page = await launch(data);
+  await play(page);
+  const [saved] = await slots(data);
+  await kill();
+  const main = path.join(data, "saves", `${saved!.slotId}.json`);
+  await writeFile(main, "{ torn");
+
+  page = await launch(data);
+  await page.getByRole("button", { name: "Continue" }).click();
+  // The host falls back to the previous file: the game one command earlier.
+  await expect(page.getByRole("region", { name: "This week" })).toContainText("Nothing planned yet.");
+  expect(await readFile(main, "utf8")).toBe("{ torn");
+});
+
+test("blocks outside requests, navigation and windows, and refuses bad bridge messages", async () => {
+  const data = await scratch();
+  const page = await launch(data);
+
+  const outside = await page.evaluate(() => fetch("https://example.com/").then((r) => r.status, () => "blocked"));
+  expect(outside).not.toBe(200);
+  await page.evaluate(() => void (location.href = "https://example.com/"));
+  await page.waitForTimeout(2000);
+  expect(page.url()).toBe("https://fastlane.local/index.html");
+  await page.evaluate(() => void window.open("https://example.com/"));
+  await page.waitForTimeout(1000);
+  expect(browser!.contexts()[0]!.pages()).toHaveLength(1);
+
+  const answers = await page.evaluate(async () => {
+    const view = (window as unknown as { chrome: { webview: EventTarget & { postMessage(m: string): void } } }).chrome.webview;
+    const ask = (message: string) =>
+      new Promise<string>((resolve) => {
+        view.addEventListener("message", (e) => resolve((e as MessageEvent<string>).data), { once: true });
+        view.postMessage(message);
+      });
+    return [await ask("garbage"), await ask('{"v":1,"id":"x","op":"read","slotId":"../../secret"}'), await ask('{"v":9,"id":"y","op":"list"}')];
+  });
+  expect(answers.map((a) => (JSON.parse(a) as { error?: { code: string } }).error?.code)).toEqual([
+    "bad_request",
+    "bad_request",
+    "unsupported_version",
+  ]);
+});

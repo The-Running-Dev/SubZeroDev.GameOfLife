@@ -1,0 +1,179 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+const errors = new WeakMap<Page, string[]>();
+
+test.beforeEach(async ({ page }) => {
+  const seen: string[] = [];
+  errors.set(page, seen);
+  page.on("pageerror", (error) => seen.push(error.message));
+  page.on("console", (message) => void (message.type() === "error" && seen.push(message.text())));
+  await page.goto("/");
+});
+
+test.afterEach(async ({ page }) => expect(errors.get(page)).toEqual([]));
+
+async function newGame(page: Page, seed = "e2e-seed"): Promise<void> {
+  await page.getByText("Game seed (optional)").click();
+  await page.getByRole("textbox").fill(seed);
+  await page.getByRole("button", { name: "New game" }).click();
+  await expect(page.getByRole("heading", { name: "Week 1 of 52" })).toBeVisible();
+}
+
+const plan = (page: Page) => page.getByRole("region", { name: "This week" });
+const option = (page: Page, name: RegExp) => page.getByRole("region", { name: "Where to go" }).getByRole("button", { name });
+
+async function endWeek(page: Page): Promise<void> {
+  await plan(page).getByRole("button", { name: "End week" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "What happened" })).toBeVisible();
+  await page.getByRole("button", { name: "Carry on" }).click();
+}
+
+/** The newest autosave envelope, read straight from browser storage. */
+const envelope = (page: Page): Promise<string> =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open("life-in-the-fast-lane");
+        open.onsuccess = () => {
+          const all = open.result.transaction("slots").objectStore("slots").getAll();
+          all.onsuccess = () => {
+            const rows = (all.result as { slotId: string; savedAt: string; current: string }[])
+              .filter((row) => row.slotId.startsWith("auto-"))
+              .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+            open.result.close();
+            resolve(rows[0]!.current);
+          };
+          all.onerror = () => reject(all.error);
+        };
+      }),
+  );
+
+test("travels, plans, ends a week and resumes exactly after a reload", async ({ page }) => {
+  await newGame(page);
+  await option(page, /^Employment Office/).click();
+  await expect(plan(page)).toContainText("Travel to Employment Office");
+  await expect(plan(page)).toContainText("13 left");
+  await option(page, /^Look for work/).click();
+  await endWeek(page);
+  await expect(page.getByRole("heading", { name: "Week 2 of 52" })).toBeVisible();
+
+  await option(page, /^Home/).click();
+  const before = await envelope(page);
+  await page.reload();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Week 2 of 52" })).toBeVisible();
+  await expect(plan(page)).toContainText("Travel to Home");
+  expect(await envelope(page)).toBe(before);
+  await page.getByText(/Journal and ledger \(1 weeks\)/).click();
+  await expect(page.getByRole("table").first()).toBeVisible();
+});
+
+test("shows why something cannot be done, and does not do it", async ({ page }) => {
+  await newGame(page);
+  await page.getByText(/^Only somewhere else/).click();
+  const groceries = option(page, /^Buy Basic Groceries/);
+  await expect(groceries).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByText("You can't do that here.").first()).toBeVisible();
+  await groceries.click({ force: true });
+  await expect(plan(page)).toContainText("Nothing planned yet.");
+});
+
+test("plays by keyboard alone and keeps focus on the control used", async ({ page }) => {
+  await page.getByRole("button", { name: "New game" }).focus();
+  await page.keyboard.press("Enter");
+  await option(page, /^Market/).focus();
+  await page.keyboard.press("Enter");
+  await expect(plan(page)).toContainText("Travel to Market");
+  await plan(page).getByRole("button", { name: "End week" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(plan(page).getByRole("button", { name: "End week" })).toBeFocused();
+});
+
+test("fits the screen and passes an accessibility scan", async ({ page }) => {
+  const scan = async () => {
+    const result = await new AxeBuilder({ page }).analyze();
+    expect(result.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  };
+  await scan();
+  await newGame(page);
+  await scan();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await scan();
+});
+
+test("keeps playing with the network off", async ({ page, context }) => {
+  await newGame(page);
+  await context.setOffline(true);
+  await option(page, /^Market/).click();
+  await endWeek(page);
+  await expect(page.getByRole("heading", { name: "Week 2 of 52" })).toBeVisible();
+});
+
+test("stops a second tab from overwriting the first", async ({ page, context }) => {
+  await newGame(page);
+  const other = await context.newPage();
+  await other.goto("/");
+  await other.getByRole("button", { name: "Continue" }).click();
+  await option(other, /^Market/).click();
+  await expect(plan(other)).toContainText("Travel to Market");
+  const theirs = await envelope(other);
+
+  await option(page, /^Recreation Area/).click();
+  await expect(page.getByRole("alert")).toContainText("changed in another window");
+  expect(await envelope(page)).toBe(theirs);
+  await page.getByRole("button", { name: "Keep this game in a new slot" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(plan(page)).toContainText("Travel to Recreation Area");
+});
+
+test("moves a game to a clean browser through an exported file", async ({ page, browser }) => {
+  await newGame(page);
+  await option(page, /^Market/).click();
+  await expect(plan(page)).toContainText("Travel to Market");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export" }).click();
+  const path = await (await download).path();
+  const exported = await readFile(path, "utf8");
+  expect(exported).toBe(await envelope(page));
+
+  const clean = await browser.newContext({ baseURL: test.info().project.use.baseURL! });
+  const target = await clean.newPage();
+  await target.goto("/");
+  const chooser = target.waitForEvent("filechooser");
+  await target.getByRole("button", { name: "Import a save" }).click();
+  await (await chooser).setFiles(path);
+  await expect(plan(target)).toContainText("Travel to Market");
+  expect(JSON.stringify(JSON.parse(await envelope(target)).state)).toBe(JSON.stringify(JSON.parse(exported).state));
+  await clean.close();
+});
+
+test("reports a damaged save, leaves it, and offers the previous copy", async ({ page }) => {
+  await newGame(page);
+  await option(page, /^Market/).click();
+  await expect(plan(page)).toContainText("Travel to Market");
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open("life-in-the-fast-lane");
+        open.onsuccess = () => {
+          const table = open.result.transaction("slots", "readwrite").objectStore("slots");
+          table.getAll().onsuccess = (event) => {
+            const row = (event.target as IDBRequest).result[0];
+            table.put({ ...row, current: row.current.slice(0, 50) });
+            table.transaction.oncomplete = () => (open.result.close(), resolve());
+          };
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.getByText("The save is damaged.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Load the previous copy/ }).click();
+  await expect(plan(page)).toContainText("Nothing planned yet.");
+});

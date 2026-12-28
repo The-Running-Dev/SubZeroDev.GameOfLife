@@ -1,0 +1,30 @@
+{
+  "name": "subzerodev-gameoflife-client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Life in the Fast Lane — the game client served to browsers and to the Windows host.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "test:windows": "playwright test -c playwright.windows.config.ts --trace off"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@the-running-dev/game-engine": "file:../engine/src/engine"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^24.13.3",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^4.1.10"
+  }
+}
