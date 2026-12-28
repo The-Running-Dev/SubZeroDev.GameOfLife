@@ -161,7 +161,7 @@ describe("the week's commitments", () => {
 });
 
 describe("the forecast", () => {
-  it("F1: is what the week then does, line by line, through upkeep, wear, rent and debt", () => {
+  it("F1: is what the week then does, line by line, through upkeep, a vehicle wearing out, rent and debt", () => {
     const player = new Player("a", (p) => {
       quiet(p);
       // No draws in play: a promotion is one, and the forecast assumes it fails.
@@ -170,8 +170,8 @@ describe("the forecast", () => {
       scenario(p).startingInventory.push({ definitionId: "item-groceries-basic", quantity: 40 });
     }).hire(DISHWASHER);
     player.goTo("bank").plan("borrow_money", undefined, { amountCents: 100_000 });
-    // `design/42` says a vehicle due to break. The engine does not roll breakage yet, so this
-    // follows one worn down to nothing instead.
+    // `design/42`'s vehicle due to break: skipped maintenance wears it to condition 0, which every
+    // rule treats as broken. The engine rolls no breakage, so `InventoryItem.broken` stays false.
     let worn = false;
     for (let week = 0; week < 30 && !player.over; week++) {
       if (player.kind.player.needs.energy < 45) player.goTo("home").offer("rest");
