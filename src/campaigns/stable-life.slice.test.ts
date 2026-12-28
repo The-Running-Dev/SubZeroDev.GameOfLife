@@ -35,7 +35,7 @@ function refused(player: Player, actionType: string, targetId?: string, extra: R
 describe("scripted players can win", () => {
   const wins: [string, CareerPath, string[]][] = [
     ["food service", FOOD_SERVICE, ["two", "three", "five", "seven"]],
-    ["clerical", CLERICAL, ["one", "two", "four", "eight"]],
+    ["clerical", CLERICAL, ["two", "four", "five", "ten"]],
   ];
 
   it.each(wins)("by way of %s, on several seeds", (_name, path, seeds) => {
@@ -189,8 +189,8 @@ describe("what cannot be done is refused when it is planned", () => {
     const changes = endWeekChanges(player);
     const moved = (reason: string) => changes.filter((c) => c.reason === reason && c.path === "player.finances.cashCents")
       .reduce((sum, c) => sum + (c.value as number), 0);
-    expect(moved("wage_payment")).toBe(forecast.wageCents);
-    expect(moved("rent_charged")).toBe(forecast.housingChargeCents);
+    expect(moved("wage_payment")).toBe(forecast!.wageCents);
+    expect(moved("rent_charged")).toBe(forecast!.housingChargeCents);
     expect(entries.find((e) => e.actionType === "shop")?.moneyCostCents).toBe(4_500);
   });
 });

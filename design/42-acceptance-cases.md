@@ -26,7 +26,9 @@ are test fixtures and not game balance. Every case is required for first-slice q
 |---|---|---|---|
 | **F1** | Items with running costs, a consumable, a vehicle due to break, rent, debt | Forecast, then `end_week` with no draws or events in play | Every forecast line equals what the week did |
 | **F2** | A job one warning from dismissal and no `work` planned | Forecast | Shows the dismissal and severance |
-| **F3** | Anything the week draws | Forecast | Listed as uncertain; no value shown |
+| **F3** | Events, opportunities and a check below 100 | Forecast | Each kind is in `uncertain`; no drawn value or outcome is shown |
+| **F4** | A drawing entry whose chance is 100, then another | Planning, then `end_week` | The check succeeds in preview and week; the later entry is `guaranteed` |
+| **F5** | A hiring check at 100 (`maximumChance` 100) | Forecast, then `end_week` | The forecast already shows the hire's effect on next week; the week agrees |
 | **RW1** | Each reward type with one bad value, from each source | Tier 1 | Rejected, naming source and reward; the valid form passes |
 | **RW2** | One source granting two modifiers in a week | Week end | Two effects with distinct ids, the same on replay |
 
@@ -46,18 +48,29 @@ Job A pays 200, job B pays 300, B's hours differ from A's, and attendance is req
 | **W8** | An accepted offer and a resolving application in one week | Week end | The offer's job is held; the player is told the application lapsed |
 | **W9** | Holds A, did not work, changes to B | Week end | No wage; the change happens |
 
+## Courses within a week
+
+| Id | Given | When | Then |
+|---|---|---|---|
+| **C1** | A plan of `enroll_course` then `attend_class` for it | `plan.add` of the second | Refused `time_not_committed`; after week end the course week count and misses are 0, and next week it is committed and attendable |
+| **C2** | A committed course | `withdraw_course`, then enrol again, then `attend_class` | This week's hours stay; the attendance is refused; no credit |
+| **C5** | A course whose hours did not fit this week | `plan.add` of `study` or `attend_class` | Both refused `time_not_committed`; no progress (`study` needs the follow-up engine fix) |
+| **C3** | Two courses of which only the first fits | Week start | The first by enrollment order is committed; the second is refused and counted missed |
+| **C4** | A course in its last committed week, attended | Week end | Completes and grants its rewards once; an enrollment made that week gains nothing |
+
 ## Needs and money at week end
 
 | Id | Given | When | Then |
 |---|---|---|---|
 | **X1** | A 10-unit job, energy 0, an energy threshold committing 7, floor 3, the player at the farthest location | Week start | 7 units committed, the job not committed, 7 free; travel home and `rest` fit |
 | **X2** | X1 after that rest | Next week start | The energy threshold no longer applies |
-| **X3** | A 10-unit job, a 5-unit course, floor 3, no need past a threshold | Week start | Job committed, course not (15 over 14), 4 free; `attend_class` refused |
+| **X3** | A 10-unit job, a 5-unit course, floor 3, no need past a threshold | Week start | Job committed, course not (15 over 14), 4 free; `attend_class` and `study` refused |
+| **X6** | A passed threshold of 7, an effect committing 2, one freeing 3, a 10-unit job, a 3-unit course, floor 3 | Week start | Block 1 is 6; the job (10 over room 5) is not committed; the course is; 9 committed |
 | **X4** | Cash 0, an owned item costing 200 a week, `rentShortfall: "arrears"` | Week end | Cash stays 0; debt rises by 200 with its own reason |
 | **X5** | X4 with cash 50 | Week end | Cash 0; debt rises by 150 |
 
 Commitments (X cases are in the next section): **W10** holds A, attendance-only pay, A's hours do not fit this
-week: `work` is refused `commitment_unmet`, no wage, counted as missed. **W11** works overtime at A, changes to B
+week: `work` is refused `time_not_committed`, no wage, counted as missed. **W11** works overtime at A, changes to B
 at week end: the overtime is paid at A's rate and nothing of it carries to B.
 
 ## Saves across builds

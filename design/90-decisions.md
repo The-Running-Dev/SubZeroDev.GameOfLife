@@ -788,43 +788,6 @@ Chosen: deferred from the first slice, built as engine R1–R5 and S31. Contests
 Rejected: tie-breaking on actor id, which decides every tie the same way. Building the rival into the first slice, before the solo loop is proven. Calling the solo slice Classic mode.
 Reversibility: cheap until a rival save exists
 
-### 2026-12-28 — `eat` restores nothing, and item rewards are not authored
-Context: no location gates `eat`, so it restored satiety for free anywhere. The engine at `d8712e7` applies no `item` event reward.
-Chosen: `eatNeedDeltas: { satiety: 0 }`, so food is bought. The four `item` rewards are removed from events.
-Rejected: leaving `eat` as it is, which makes groceries pointless; keeping rewards that silently do nothing, which shows a player a gift that never arrives. Item rewards are looked at again when the campaign turns on `rewards: "all"`.
-Reversibility: cheap
-
-### 2026-12-28 — The client and host dependencies
-Context: the web client and Windows host need a build tool, a browser test runner and a web view.
-Chosen: Vite (build), Playwright and `@axe-core/playwright` (browser and accessibility tests), Vitest as
-already used, `Microsoft.Web.WebView2` (host), xunit (host tests). No UI framework.
-Rejected: a UI framework — the screens are forms and lists, and plain DOM is enough; a .NET UI
-automation library — the app's content is web, so Playwright over remote debugging drives the real app.
-Reversibility: cheap
-
-### 2026-12-28 — The weekly journal is replayed, not stored
-Context: the save contract stores only the engine's envelope, and the journal and ledger need past weeks.
-Chosen: rebuild them by replaying the envelope's seed and action log through the engine.
-Rejected: a second stored record beside the envelope, which could disagree with it.
-
-### 2026-12-28 — Slice S26 turns the week rules on; four content choices go with them
-Context: design 40 §6 names the rules. Playing them through showed content that could not work as authored, and nothing gave a figure for debt interest.
-Chosen: food is bought and consumed, and `eat` and `rest` are location-gated (this replaces the `eatNeedDeltas` workaround in the entry on `eat` above). Debt interest is 100 basis points a week, provisional. The short night class now awards a certificate, as §16.4 calls it, and is the affordable way to the goal's certificate. Course skill rewards are raised to reach the requirement they open, because a skill reward sets a level and does not add to it.
-Rejected: keeping course rewards at 20, which left line cook, systems administrator and supervisor closed to their own courses; raising starting cash to avoid the arrears of the first weeks, which §16.3 does not ask for.
-Reversibility: cheap
-
-### 2026-12-28 — Starting cash is $350, so a sensible opening has no arrears
-Context: a first wage arrives in the third week, after two rents of $128 and a week of food. From §16.3's $200 every game opened in arrears, whatever the player did, which is a penalty with no choice attached.
-Chosen: $350, in `03` §16.3, the campaign and the site's homepage. This supersedes the sentence in the entry on S26 that rejected raising it.
-Rejected: delaying the first rent or paying an advance, which the engine has no rule for; a shorter application wait, since the engine requires at least one week.
-Reversibility: cheap
-
-### 2026-12-28 — A scripted player that does not always win is accepted for the first version
-Context: the win rate of the scripted players was the only measure of balance available, over ten seeds on each career path.
-Chosen: accept a narrow win rate and leave wages and needs as they are. The player is simple, so the rate is not a measure of difficulty for a person. With the $350 opening above it wins 7 of 10 seeds by food service and 8 of 10 by clerical work.
-Rejected: tuning wages or needs until the script wins more often, which would tune the game to the script.
-Reversibility: cheap
-
 ### 2026-12-28 — The preview shows the failed case, and no roll can refuse a week
 Context: an independent review found that rolled checks, a preview that hides rolls, and strict in-order validation contradict each other. A successful roll could make a later entry invalid and have the whole week refused, which also disclosed the roll.
 Chosen: preview and strict validation assume every draw fails; an entry a real draw invalidates is skipped, without cost.
@@ -897,12 +860,60 @@ Chosen: `0.2.0` ships a migration from `0.1.0`.
 Rejected: refusing them because `0.1.0` cannot be played through.
 Reversibility: cheap
 
+### 2026-12-28 — A course commits from the week after enrolling
+Context: a second engine review found a class could be attended in the week of enrolling, before any hours were committed.
+Chosen: the enrollment week is not a course week, as a new job does not pay in the week it is taken.
+Rejected: committing the hours at once, which can exceed the week's remaining time and needs a second allocation rule. Allowing the class without commitment, which is progress for hours never set aside.
+Reversibility: cheap until published
+
+### 2026-12-28 — The design follows the merged engine, and the two qualification gates are separate
+Context: the engine changes merged as `e04e9c8`, with its own reason code, forecast and planning types, and the single qualification list made the rival a condition of the solo slice.
+Chosen: use `time_not_committed` (the entries above that say `commitment_unmet` mean this), take the planning and forecast types from the engine, and qualify the solo slice and the initial release as separate gates.
+Rejected: asking the engine to rename the code or add forecast fields to match the request. One gate, which would keep the solo slice unqualified until the rival exists.
+Reversibility: cheap
+
+### 2026-12-28 — `eat` restores nothing, and item rewards are not authored
+Context: no location gates `eat`, so it restored satiety for free anywhere. The engine at `d8712e7` applies no `item` event reward.
+Chosen: `eatNeedDeltas: { satiety: 0 }`, so food is bought. The four `item` rewards are removed from events.
+Rejected: leaving `eat` as it is, which makes groceries pointless; keeping rewards that silently do nothing, which shows a player a gift that never arrives. Item rewards are looked at again when the campaign turns on `rewards: "all"`.
+Reversibility: cheap
+
+### 2026-12-28 — Slice S26 turns the week rules on; four content choices go with them
+Context: design 40 §6 names the rules. Playing them through showed content that could not work as authored, and nothing gave a figure for debt interest.
+Chosen: food is bought and consumed, and `eat` and `rest` are location-gated (this replaces the `eatNeedDeltas` workaround in the entry on `eat` above). Debt interest is 100 basis points a week, provisional. The short night class now awards a certificate, as §16.4 calls it, and is the affordable way to the goal's certificate. Course skill rewards are raised to reach the requirement they open, because a skill reward sets a level and does not add to it.
+Rejected: keeping course rewards at 20, which left line cook, systems administrator and supervisor closed to their own courses; raising starting cash to avoid the arrears of the first weeks, which §16.3 does not ask for.
+Reversibility: cheap
+
+### 2026-12-28 — Starting cash is $350, so a sensible opening has no arrears
+Context: a first wage arrives in the third week, after two rents of $128 and a week of food. From §16.3's $200 every game opened in arrears, whatever the player did, which is a penalty with no choice attached.
+Chosen: $350, in `03` §16.3, the campaign and the site's homepage. This supersedes the sentence in the entry on S26 that rejected raising it.
+Rejected: delaying the first rent or paying an advance, which the engine has no rule for; a shorter application wait, since the engine requires at least one week.
+Reversibility: cheap
+
+### 2026-12-28 — A scripted player that does not always win is accepted for the first version
+Context: the win rate of the scripted players was the only measure of balance available, over ten seeds on each career path.
+Chosen: accept a narrow win rate and leave wages and needs as they are. The player is simple, so the rate is not a measure of difficulty for a person. With the $350 opening above it wins 7 of 10 seeds by food service and 8 of 10 by clerical work.
+Rejected: tuning wages or needs until the script wins more often, which would tune the game to the script.
+Reversibility: cheap
+
+### 2026-12-28 — The client and host dependencies
+Context: the web client and Windows host need a build tool, a browser test runner and a web view.
+Chosen: Vite (build), Playwright and `@axe-core/playwright` (browser and accessibility tests), Vitest as
+already used, `Microsoft.Web.WebView2` (host), xunit (host tests). No UI framework.
+Rejected: a UI framework — the screens are forms and lists, and plain DOM is enough; a .NET UI
+automation library — the app's content is web, so Playwright over remote debugging drives the real app.
+Reversibility: cheap
+
+### 2026-12-28 — The weekly journal is replayed, not stored
+Context: the save contract stores only the engine's envelope, and the journal and ledger need past weeks.
+Chosen: rebuild them by replaying the envelope's seed and action log through the engine.
+Rejected: a second stored record beside the envelope, which could disagree with it.
+
 ### 2026-12-28 — Scripted win rate after the exhaustion floor
 Context: engine `f10d881` adds `minimumFreeTimeUnits` and whole-or-nothing commitments, which change what the same seeds play out to.
 Chosen: record the new figures, 6 of 10 seeds by food service and 7 of 10 by clerical work, and move the named test seeds to ones that win.
 Rejected: tuning the campaign to keep the earlier 7 and 8, which were figures for different rules.
 Reversibility: cheap
-
 
 ### 2026-12-28 — Three events are gated on the week, not on values nothing raises
 
