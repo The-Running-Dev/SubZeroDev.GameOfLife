@@ -25,8 +25,17 @@ export function published() {
   return JSON.parse(JSON.stringify(toPortable(result.value, stableLifeCatalog, stableLifeMigration))) as ReturnType<typeof toPortable>;
 }
 
-export function newEngine() {
-  const registry = buildValidatedContentRegistry([fromPortable(published()).built], kinds);
+/** The published campaign, or a copy of it that a test has cut down to the situation it needs. */
+export type Published = ReturnType<typeof published>;
+
+export function register(portable: Published) {
+  return buildValidatedContentRegistry([fromPortable(portable).built], kinds);
+}
+
+export function newEngine(change?: (portable: Published) => void) {
+  const portable = published();
+  change?.(portable);
+  const registry = register(portable);
   if (!registry.ok || !registry.value) throw new Error(JSON.stringify(registry.errors));
   return createEngine({ kinds, registry: registry.value, ids: createCountingIds() });
 }
@@ -57,11 +66,12 @@ function route(from: string, to: string): string[] {
 }
 
 export class Player {
-  readonly engine = newEngine();
+  readonly engine: ReturnType<typeof newEngine>;
   state: GameState;
   private plannedLocation: string;
 
-  constructor(seed = "playthrough") {
+  constructor(seed = "playthrough", change?: (portable: Published) => void) {
+    this.engine = newEngine(change);
     const created = this.engine.createGame({ campaignId: STABLE_LIFE_CAMPAIGN_ID, seed });
     if (!created.ok || !created.value) throw new Error(JSON.stringify(created.errors));
     this.state = created.value;
