@@ -902,3 +902,9 @@ Context: the release rule of `design/40` needs each published version's manifest
 Chosen: `releases/<version>/` holds `release.json` (engine commit and content digest), the exported campaign and a save written by that build, whose seed and action log are the replay log. `npm run release:check` fails unless the current version's record is complete and matches; `.github/workflows/release.yml` runs it, and any publish job added later needs it. The 0.1.0 pin and digest are also written in `src/release.test.ts`. 0.2.0 has no record until it is published.
 Rejected: a record for 0.2.0 now, which would register an unpublished build; a digest-only record, which cannot show what was published or be replayed.
 Reversibility: cheap
+
+### 2026-12-28 — The release check trusts nothing in the manifest, and publishing runs the whole check first
+Context: review of PR 162. `release:check` took the version from `content/manifest.json` without comparing its identity, version or resolution digest with the export, and the release workflow ran no tests.
+Chosen: every manifest field is compared with the exported campaign, and anything that disagrees or is malformed stops the check. The workflow runs `npm run check` before `release:check`.
+Rejected: leaving the other checks to `check:clean`, which a publish step might not run; accepting a manifest with several campaigns, because a release record names one.
+Reversibility: cheap

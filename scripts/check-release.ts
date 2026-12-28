@@ -4,12 +4,12 @@
  * campaign (`campaign.json`) and a save written by that build (`save.json`, whose seed and action
  * log are the replay evidence).
  *
- * `npm run release:check` is what a publish step runs first. It fails closed: a version with no
- * complete record does not publish. Development versions have no record and are not given one.
+ * A publish step runs `npm run check` and then `npm run release:check` first. It fails closed: a
+ * version with no complete record does not publish. Development versions have no record and are not given one.
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -24,7 +24,7 @@ import {
   type KindRegistry,
   type SessionPersistence,
 } from "@the-running-dev/game-engine";
-import { digestPortableCampaign } from "@the-running-dev/game-engine/authoring";
+import { digestManifestResolution, digestPortableCampaign } from "@the-running-dev/game-engine/authoring";
 
 export interface Release {
   version: string;
@@ -35,14 +35,36 @@ export interface Release {
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 
-/** What this checkout would publish. The digest is computed from the campaign file itself. */
+const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
+
+/**
+ * What this checkout would publish. Identity, version and digest are read from the campaign file
+ * itself, and `manifest.json` must agree with it in every field. Anything else throws. A release
+ * record names one campaign, so a manifest with another number of entries is refused too.
+ */
 export function currentBuild(content = path.join(root, "content")): Release {
-  const [entry] = readJson(path.join(content, "manifest.json")).campaigns;
+  const manifest = readJson(path.join(content, "manifest.json"));
+  const refuse = (why: string): never => {
+    throw new Error(`manifest.json ${why}`);
+  };
+  if (manifest?.formatVersion !== 2) refuse("is not format version 2");
+  if (!Array.isArray(manifest.campaigns) || manifest.campaigns.length !== 1) refuse("must list exactly one campaign");
+  const [entry] = manifest.campaigns;
+  for (const field of ["file", "id", "version", "digest"]) {
+    if (!isText(entry?.[field])) refuse(`has an entry without its ${field}`);
+  }
+  const published = readdirSync(content).filter((file) => file.endsWith(".json") && file !== "manifest.json");
+  if (published.length !== 1 || published[0] !== entry.file) refuse("does not list exactly the exported campaign files");
+
   const campaign = readJson(path.join(content, entry.file));
   const digest = digestPortableCampaign(campaign);
-  if (digest !== entry.digest) throw new Error(`${entry.file} differs from the digest in manifest.json`);
+  if (campaign.campaign.id !== entry.id) refuse(`names another campaign than ${entry.file} holds`);
+  if (campaign.campaign.version !== entry.version) refuse(`names another version than ${entry.file} holds`);
+  if (digest !== entry.digest) refuse(`has another digest than ${entry.file}`);
+  if (manifest.resolution !== digestManifestResolution(manifest.campaigns)) refuse("has a resolution digest that does not match its entries");
+
   const engineCommit = execFileSync("git", ["-C", path.join(root, "engine"), "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  return { version: campaign.campaign.version, engineCommit, digest };
+  return { version: entry.version, engineCommit, digest };
 }
 
 /** True when the kept save loads on the kept campaign and its action log replays to the saved state. */
