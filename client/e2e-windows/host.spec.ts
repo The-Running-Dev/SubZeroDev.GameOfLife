@@ -165,8 +165,13 @@ test("CL11: blocks outside requests, navigation and windows, and refuses bad bri
   const data = await scratch();
   const page = await launch(data);
 
-  const outside = await page.evaluate(() => fetch("https://example.com/").then((r) => r.status, () => "blocked"));
-  expect(outside).not.toBe(200);
+  // The page's own policy would stop the request first, so it is switched off to reach the host's.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setBypassCSP", { enabled: true });
+  await page.reload();
+  const refused = page.waitForResponse("https://example.com/");
+  await page.evaluate(() => void fetch("https://example.com/", { mode: "no-cors" }).catch(() => undefined));
+  expect((await refused).status()).toBe(403);
   await page.evaluate(() => void (location.href = "https://example.com/"));
   await page.waitForTimeout(2000);
   expect(page.url()).toBe("https://fastlane.local/index.html");

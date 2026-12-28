@@ -24,6 +24,11 @@ const announce = (text: string): void => {
   requestAnimationFrame(() => (announcer.textContent = text));
 };
 
+// Closing a dialog returns focus to what opened it; at the end of a game that control is gone.
+dialog.addEventListener("close", () => {
+  if (document.activeElement === document.body) app.querySelector<HTMLElement>("#ending")?.focus();
+});
+
 function showDialog(title: string, body: string, buttons: string): void {
   dialog.innerHTML = `<h2 id="dialog-title">${esc(title)}</h2>${body}<div class="row">${buttons}</div>`;
   if (!dialog.open) dialog.showModal();

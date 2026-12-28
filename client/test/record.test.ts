@@ -25,7 +25,7 @@ it("records a won year, a year lost at week 52 and a year lost to eviction", () 
     return transcript(name, seed, player);
   };
   const games = [
-    record("won", "one", "goals_met", (player) => playWeek(player, FOOD_SERVICE)),
+    record("won", "two", "goals_met", (player) => playWeek(player, FOOD_SERVICE)),
     record("out of time", "one", "week_limit_reached", (player) => playWeek(player, FOOD_SERVICE, { study: false })),
     record("evicted", "one", "failed", (player) => void player.answer().endWeek()),
   ];
@@ -37,10 +37,7 @@ it("records a won year, a year lost at week 52 and a year lost to eviction", () 
   const missing = events
     .flatMap((e) => (e.choices ?? []).map((c) => `choice:${e.id.replace(/^event-/, "")}:${c.id}`))
     .filter((key) => !covered.has(key));
-  // No play can reach these: nothing in the campaign raises housing damage above 30 or anyone's
-  // resentment above 50, which is what their events ask for.
-  const unreachable = /^choice:(boiler-gives-up|landlord-inspection|neighbor-borrows-again):/;
-  expect(missing.filter((key) => !unreachable.test(key))).toEqual([]);
+  expect(missing).toEqual([]);
   mkdirSync(new URL("../test-data/", import.meta.url), { recursive: true });
   writeFileSync(new URL("../test-data/games.json", import.meta.url), JSON.stringify(games));
 }, 120_000);

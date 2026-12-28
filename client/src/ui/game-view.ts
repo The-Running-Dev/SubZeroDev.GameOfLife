@@ -260,7 +260,7 @@ export function gameView(model: Model): string {
 
   if (snapshot.scene.status !== "active") {
     const met = view.goals.some((g) => g.status === "completed");
-    return `${banner(model.status)}${head}<section class="card"><h2>${met ? "You made it." : "The year did not go to plan."}</h2></section>${goals(model)}${life(model)}${journal(model)}`;
+    return `${banner(model.status)}${head}<section class="card"><h2 id="ending" tabindex="-1">${met ? "You made it." : "The year did not go to plan."}</h2></section>${goals(model)}${life(model)}${journal(model)}`;
   }
   const hint =
     view.calendar.currentWeek === 1 && view.plan.actions.length === 0 && !view.career.currentEmployment

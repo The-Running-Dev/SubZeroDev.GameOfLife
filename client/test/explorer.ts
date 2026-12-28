@@ -61,7 +61,8 @@ export function exploreWeek(player: Player, covered: Set<string>): void {
     "work_overtime", "maintain_item", "repair_item", "enroll_course", "withdraw_course", "move_housing", "pay_bills",
   ].filter((type) => !done().has(type));
   // Two events only happen to someone with a bicycle.
-  if (!done().has("choice:pigeon-territorial-dispute:concede") && !ownsBicycle(player)) buyBicycle(player);
+  const wantsBicycle = ["pigeon-territorial-dispute:concede", "car-breakdown:walk-for-a-week"].some((c) => !done().has(`choice:${c}`));
+  if (wantsBicycle && !ownsBicycle(player)) buyBicycle(player);
   // A favor is only ever asked by a friend, so every year keeps in touch with one.
   if (!tried(player).has("socialize") && player.reach("recreation-area", 1)) player.offer("socialize", "npc-old-friend");
   let added = 0;

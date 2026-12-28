@@ -25,7 +25,7 @@ for (const game of games) {
 
     const worst = await replay(page, game);
 
-    await expect(page.getByRole("heading", { name: HEADINGS[game.expected]! })).toBeVisible();
+    await expect(page.getByRole("heading", { name: HEADINGS[game.expected]! })).toBeFocused();
     const envelope = await page.evaluate(
       () =>
         new Promise<string>((resolve) => {

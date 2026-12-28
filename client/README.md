@@ -23,8 +23,8 @@ deletes (an IndexedDB store in a browser, `saves/quarantine/` on Windows).
 
 ## Save size
 
-Measured 2026-12-28 on engine f10d881, whole years clicked through in Chromium: the largest envelope was
-46,255 characters (a year of 413 actions that tries everything), a won year was 38,451, a year lost at week 52 was 36,988, and the slowest single
+Measured 2026-12-28 on engine fd3fcb3, whole years clicked through in Chromium: the largest envelope was
+45,630 characters (a year of 403 actions that tries everything), a won year was 38,128, a year lost at week 52 was 39,991, and the slowest single
 action, including the save, took under 300 ms. The limit is 2 Mi characters, about 45 times the largest,
 because the action log also grows each time a plan is changed. The host enforces the same number. Windows
 write time has not been measured.
