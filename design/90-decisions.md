@@ -763,3 +763,15 @@ Context: The site root was a 14-line Markdown page. The project needs a page tha
 Chosen: `docs/src/pages/index.tsx` with a CSS module and original inline SVG in `_art.tsx`. Its rules, numbers and quoted lines come from `docs/docs/games/01`–`03`. It uses only what the shared docs template already ships, and scopes every class so neither template's global styles leak in.
 Rejected: A separate marketing site (second build and deploy for one page); raster art (cannot follow the light and dark themes, and adds binaries); a generated page (nothing to generate it from); art or characters from *Jones in the Fast Lane* (not ours, so the page names the lineage and draws its own town).
 Reversibility: cheap — restore `index.md` and delete the three files.
+
+### 2026-12-28 — Initial release scope: one solo scenario on the weekly plan
+Context: the specs, the campaign, the engine and the Ogre reference disagree on what a first playable game holds (`design/40-initial-release.md`).
+Chosen: "Stable Life" alone, mode `challenge`, weekly plan with a per-entry preview, two career paths, one scenario goal. Rival, investments, negotiation, economy movement, layoffs and skill checks are deferred.
+Rejected: Ogre's immediate actions, which drop the plan-then-commit point of `03` §2.4. A rival in the first slice, which needs contested resources and a fair strategy before the solo loop is proven. Keeping four scenario goals, since any goal still active stops a game resolving.
+Reversibility: cheap
+
+### 2026-12-28 — Missing mechanics are requested as opt-in engine fields
+Context: the engine cannot express job time and attendance, job change, consumption, need consequences, one-off event effects, single-charge rent arrears or a planning preview.
+Chosen: seven changes in GameEngine (E1–E7), built on its `main` at `d8712e7`; new campaign fields default to today's behaviour.
+Rejected: approximating them in content, which CP10 forbids. Deriving costs and forecasts in the client, a second rules engine. `previewAction("end_week")` as the forecast, which reveals the week's random events. Changing defaults outright, which would alter replay for other campaigns.
+Reversibility: expensive
