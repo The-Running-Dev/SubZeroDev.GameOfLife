@@ -847,3 +847,15 @@ Context: a scripted edit cut `30-slices.md` at the first occurrence of "## Outst
 Chosen: the file is restored from `main` with S24–S35 appended.
 Rejected: rewriting the history by hand.
 Reversibility: cheap
+
+### 2026-12-28 — Exhaustion costs time and health but always leaves three units
+Context: verification found that a full-time job and exhaustion together take all 14 units, which the player cannot escape.
+Chosen: an engine floor on free time, set to 3 by the campaign, and a health cost at energy 0.
+Rejected: lowering only the exhaustion units in the campaign, which fixes this case but not a job plus a course (15 units). Removing the time penalty, which leaves exhaustion without a felt cost.
+Reversibility: cheap
+
+### 2026-12-28 — A running cost the player cannot pay becomes debt
+Context: week-end item costs took cash below zero under the arrears rule.
+Chosen: cash stops at 0 and the remainder is debt.
+Rejected: adding it to overdue rent, which would push eviction for a bicycle. Forgiving it, which makes owning things free for a player with no cash.
+Reversibility: cheap

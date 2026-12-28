@@ -87,6 +87,8 @@ that holds adds a warning; more than `warningsBeforeTermination` ends the job; a
 |---|---|---|
 | E16 | Planning and chance, below | a preview that hides the roll cannot also promise what the roll will allow |
 | E17 | The employment week, below | a change of job mid-week paid one job's work at another's rate |
+| E18 | `minimumFreeTimeUnits?`: at week start, committed units from job, courses, thresholds and modifiers together are clamped to the week's total less this floor | a full-time job plus exhaustion took all 14 units, so the player could never rest |
+| E19 | under `rentShortfall: "arrears"`, a week-end item running cost takes cash only to 0 and adds the rest to `finances.debtCents`, as its own change | running costs took cash below zero |
 
 E8: chance = 50 + skill or attribute value − difficulty + weighted modifiers, clamped to the definition's bounds
 (5 and 95 by default). Planning shows the chance, never the roll.
@@ -212,8 +214,11 @@ Version `0.2.0`. No saves of `0.1.0` need preserving, since it cannot be played.
    `rentShortfall: "arrears"`, `checks: "roll"`, `rewards: "all"`, `planValidation: "strict"`,
    `housingEffects: "weekly"`, `traitEffects: "apply"`, `locationGatedActions: ["eat", "rest"]`, debt interest, `emptyPlanPolicy: "permit"`.
 3. **Needs.** `needDriftPerWeek` starts from `03` §3.3 (health 0, energy −10, happiness −2, satiety −25,
-   stress −5). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week; stress 80 or more
+   stress −5). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week and costs 4 health; stress 80 or more
    costs 4 health and 4 happiness; happiness 19 or less adds 5 stress.
+   **Exhaustion has a cost and a way out:** `minimumFreeTimeUnits: 3`, enough to reach Home from anywhere on the
+   map (at most 2) and rest (1). One rest lifts energy above 0 through that week's drift. The health cost is
+   provisional, like the other balance values.
 4. **Time.** `actionTimeCosts` of 1 for rest, study, job search, application, exercise and socialising (`03` §2.2).
 5. **Food.** Both grocery items become `consumable` in group `food`.
 6. **Jobs.** A part-time job on each of the two paths (55% pay, 5 units). Attendance termination rules on every
@@ -229,6 +234,8 @@ Version `0.2.0`. No saves of `0.1.0` need preserving, since it cannot be played.
 9. **Headlines and opportunities.** At least 12 headlines in the voice of `02`, and at least 4 opportunities.
 10. **Balance.** §16.4's prices and wages are the starting point. They stay provisional until the scripted
     players of §7 show the scenario is winnable and losable.
+
+The scenario's mode is `challenge`, not `classic`, until the rival is in it.
 
 ### Ownership (decided by the owner, 2026-12-28)
 
@@ -450,7 +457,7 @@ merge, deploy or release.
 | Step | Repository | Owns | Waits for |
 |---|---|---|---|
 | Pin to engine `main` | GameOfLife | `engine` pin, lockfile, `content/` | nothing |
-| Engine E1–E12, E14–E17 | GameEngine | `src/engine/`, its `design/` | nothing |
+| Engine E1–E12, E14–E19 | GameEngine | `src/engine/`, its `design/` | nothing |
 | Content | GameOfLife | `src/`, `content/` | map, goals, events, headlines can start; the rest needs engine heads |
 | Web client | GameOfLife | `client/` | E7 types |
 | Windows host | GameOfLife | `host/` | web client shell |
