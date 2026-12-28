@@ -100,6 +100,21 @@ it("shows the week without a forecast when the engine sends none", async () => {
   expect(() => endWeekLines(view, names)).not.toThrow();
 });
 
+it("shows what wears out and what will not fit next week", async () => {
+  const game = sessions(new MemorySaveStorage());
+  await game.newGame("wear");
+  const snapshot = await game.snapshot();
+  const view = snapshot.scene.view.kindView as SimulationView;
+  view.inventory.push({ ...view.inventory[0]!, instanceId: "bike-1", definitionId: content.content.items[0]!.id, condition: 0 } as (typeof view.inventory)[number]);
+  Object.assign(view.planning.forecast!, { wear: [{ instanceId: "bike-1", condition: 0, broken: false }], nextUncommitted: ["job"] });
+  const names = naming(content.content, snapshot.strings);
+
+  const html = gameView({ snapshot, view, status: "saved", history: [], content: content.content, names });
+  expect(html).toContain("stops working");
+  expect(html).toContain("(unusable)");
+  expect(html).toContain("Will not fit next week</dt><dd class=\"bad\">your job");
+});
+
 it("S34.3: says a save for another game is not for this one, and leaves it", async () => {
   const other = sessions(new MemorySaveStorage());
   await other.newGame("foreign");

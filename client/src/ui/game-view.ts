@@ -165,6 +165,15 @@ function forecastList({ view, names }: Model): string {
     return `<dl>${row("Time used", `${plannedTimeUnits}, ${remainingTimeUnits} left`)}</dl><p class="why">No forecast is available for this week.</p>`;
   }
   const used = forecast.consumption.map((c) => (c.definitionId ? names.name(c.definitionId) : `no ${c.group}`)).join(", ");
+  const wontFit = forecast.nextUncommitted.map((c) => (c === "job" ? "your job" : names.name(c.replace(/^course:/, "")))).join(", ");
+  // Condition 0 is what stops an item working; `broken` is a stored flag that wear does not set.
+  const wear = forecast.wear
+    .map((w) => {
+      const item = view.inventory.find((i) => i.instanceId === w.instanceId);
+      const name = item ? names.name(item.definitionId) : "An item";
+      return w.condition === 0 ? `${name} stops working` : `${name} down to condition ${w.condition}`;
+    })
+    .join(", ");
   const unknown = forecast.uncertain.map((u) => UNCERTAIN[u] ?? humanize(u).toLowerCase()).join(", ");
   return `<dl>
     ${row("Time used", `${plannedTimeUnits}, ${remainingTimeUnits} left`)}
@@ -180,6 +189,8 @@ function forecastList({ view, names }: Model): string {
     ${charge("Rent overdue", forecast.overdueRentCents, true)}
     ${row("Used up", used || "nothing")}
     ${forecast.nextCommittedTimeUnits ? row("Hours taken next week", String(forecast.nextCommittedTimeUnits)) : ""}
+    ${wear ? row("Wear", wear) : ""}
+    ${wontFit ? row("Will not fit next week", wontFit, true) : ""}
   </dl>
   ${forecast.dismissed ? '<p class="why">The forecast shows you losing your job this week.</p>' : ""}
   <p><small>A baseline, not the outcome: anything left to chance is counted at its worst.${unknown ? ` Not counted: ${esc(unknown)}.` : ""}</small></p>`;
@@ -220,7 +231,7 @@ function life(model: Model): string {
     <dt>Eviction notice</dt><dd>${esc(humanize((view.housing as { evictionStage?: string }).evictionStage ?? "none"))}</dd>
     <dt>Home</dt><dd>${esc(names.name(view.housing.definitionId))}${view.housing.overdueRentCents ? `, <span class="bad">${money(view.housing.overdueRentCents)} overdue</span>` : ""}</dd>
     <dt>Debt</dt><dd>${money(view.finances.debtCents)}</dd>
-    <dt>Belongings</dt><dd>${list(view.inventory.map((i) => `${names.name(i.definitionId)}${i.broken ? " (broken)" : ""}`))}</dd>
+    <dt>Belongings</dt><dd>${list(view.inventory.map((i) => `${names.name(i.definitionId)}${i.condition === 0 ? " (unusable)" : i.broken ? " (broken)" : ""}`))}</dd>
   </dl></section>`;
 }
 
