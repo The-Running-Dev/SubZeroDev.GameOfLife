@@ -56,6 +56,13 @@ describe("the week's commitments", () => {
     expect(player.view.planning.entries.every((e) => e.ok)).toBe(true);
   });
 
+  it("W10: pays nothing for a week the job's hours did not fit", () => {
+    const player = exhausted();
+    expect(refusal(player.goTo("workplace"), "work", "")).toBe(NOT_COMMITTED);
+    const result = player.submit("end_week");
+    expect(result.changes.filter((c) => c.reason === "wage_payment" && (c.value as number) > 0)).toEqual([]);
+  });
+
   it("X2: commits the job again once that rest has lifted the threshold", () => {
     const player = exhausted().goTo("home").plan("rest").endWeek();
     expect(player.kind.player.needs.energy).toBeGreaterThan(0);
