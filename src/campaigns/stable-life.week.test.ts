@@ -29,8 +29,8 @@ function quiet(portable: Published): void {
 
 const enrolment = (player: Player, id: string) => player.kind.player.education.enrollments.find((e) => e.courseId === id)!;
 const committed = (player: Player) => player.view.calendar.committedTimeUnits;
-const refusal = (player: Player, actionType: string, targetId: string) => {
-  const result = player.submit("plan.add", { actionType, targetId });
+const refusal = (player: Player, actionType: string, targetId?: string) => {
+  const result = player.submit("plan.add", { actionType, ...(targetId ? { targetId } : {}) });
   return result.ok ? "accepted" : result.errors[0]?.code;
 };
 
@@ -51,14 +51,14 @@ describe("the week's commitments", () => {
   it("X1: keeps time to travel home and rest when an exhausted worker's job does not fit", () => {
     const player = exhausted();
     expect(committed(player)).toBe(7);
-    expect(refusal(player.goTo("workplace"), "work", "")).not.toBe("accepted");
+    expect(refusal(player.goTo("workplace"), "work")).toBe(NOT_COMMITTED);
     player.goTo("home").plan("rest");
     expect(player.view.planning.entries.every((e) => e.ok)).toBe(true);
   });
 
   it("W10: pays nothing for a week the job's hours did not fit", () => {
     const player = exhausted();
-    expect(refusal(player.goTo("workplace"), "work", "")).toBe(NOT_COMMITTED);
+    expect(refusal(player.goTo("workplace"), "work")).toBe(NOT_COMMITTED);
     const result = player.submit("end_week");
     expect(result.changes.filter((c) => c.reason === "wage_payment" && (c.value as number) > 0)).toEqual([]);
   });
@@ -95,7 +95,7 @@ describe("the week's commitments", () => {
     }).hire(DISHWASHER);
     enrol(player, NIGHT).endWeek();
     expect(committed(player)).toBe(9);
-    expect(refusal(player.goTo("workplace"), "work", "")).not.toBe("accepted");
+    expect(refusal(player.goTo("workplace"), "work")).toBe(NOT_COMMITTED);
     expect(refusal(player.goTo("community-college"), "attend_class", NIGHT)).toBe("accepted");
   });
 
