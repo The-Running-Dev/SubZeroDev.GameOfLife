@@ -1810,30 +1810,73 @@
             "operator": "greater_than",
             "value": 0
           },
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.stress",
-                "operation": "add",
-                "value": 8,
-                "sourceId": "event-pickpocketed"
-              }
-            ],
-            "rewards": [
-              {
-                "type": "money",
-                "target": "player.finances.cashCents",
-                "value": -2000
-              }
-            ],
-            "messages": [
-              {
-                "key": "stable-life.event.pickpocketed.outcome.message",
-                "visible": true,
-                "tone": "negative"
-              }
-            ]
-          },
+          "choices": [
+            {
+              "id": "report-it",
+              "labelKey": "stable-life.event.pickpocketed.choice.report-it",
+              "timeCost": 1,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 4,
+                        "sourceId": "event-pickpocketed"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "money",
+                        "target": "player.finances.cashCents",
+                        "value": -800
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.pickpocketed.outcome.reported",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "write-it-off",
+              "labelKey": "stable-life.event.pickpocketed.choice.write-it-off",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 8,
+                        "sourceId": "event-pickpocketed"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "money",
+                        "target": "player.finances.cashCents",
+                        "value": -2000
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.pickpocketed.outcome.message",
+                        "visible": true,
+                        "tone": "negative"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "conditional"
           ],
@@ -4379,8 +4422,8 @@
     "stable-life.event.mugging-attempt.title": "Mugging Attempt",
     "stable-life.event.neighbor-borrows-again.choice.lend-it": "Lend it",
     "stable-life.event.neighbor-borrows-again.choice.refuse": "Say no",
-    "stable-life.event.neighbor-borrows-again.description": "Tomasz needs the toolkit. Tomasz has needed the toolkit since March.",
-    "stable-life.event.neighbor-borrows-again.outcome.lent": "The toolkit leaves. You exchange a look.",
+    "stable-life.event.neighbor-borrows-again.description": "Tomasz needs to borrow something. Tomasz has needed to borrow something since March.",
+    "stable-life.event.neighbor-borrows-again.outcome.lent": "Something of yours leaves. You exchange a look.",
     "stable-life.event.neighbor-borrows-again.outcome.refused": "Tomasz understands. Tomasz also remembers.",
     "stable-life.event.neighbor-borrows-again.title": "Borrowed, Again",
     "stable-life.event.neon-sign-misunderstanding.description": "The neon sign in the window has been mistaken for a business. A form has been sent.",
@@ -4392,8 +4435,11 @@
     "stable-life.event.overtime-offered.outcome.declined": "Someone else will be tired instead.",
     "stable-life.event.overtime-offered.outcome.took-it": "You work the hours nobody wanted, including you.",
     "stable-life.event.overtime-offered.title": "Overtime Offered",
+    "stable-life.event.pickpocketed.choice.report-it": "Report it",
+    "stable-life.event.pickpocketed.choice.write-it-off": "Write it off",
     "stable-life.event.pickpocketed.description": "A crowd, a jostle, and a lighter pocket than you started the day with.",
     "stable-life.event.pickpocketed.outcome.message": "Your wallet returns to you lighter. The hand that borrowed it does not return at all.",
+    "stable-life.event.pickpocketed.outcome.reported": "An officer writes it all down, slowly. Some of the money turns up in a bin.",
     "stable-life.event.pickpocketed.title": "Pickpocketed",
     "stable-life.event.pigeon-territorial-dispute.choice.concede": "Concede the bicycle seat",
     "stable-life.event.pigeon-territorial-dispute.choice.negotiate": "Negotiate",

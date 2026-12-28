@@ -1810,11 +1810,37 @@ const events: SimulationCampaignSource["events"] = [
     // S16.3 — a second, distinct example of a cash-conditional event (S16.3 only requires
     // one; this one gates on cash being present at all rather than below a threshold).
     conditions: { field: "player.finances.cashCents", operator: "greater_than", value: 0 },
-    automaticOutcome: {
-      effects: [{ target: "player.needs.stress", operation: "add", value: 8, sourceId: "event-pickpocketed" }],
-      rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(20) }],
-      messages: [{ key: "stable-life.event.pickpocketed.outcome.message", visible: true, tone: "negative" }],
-    },
+    // A choice rather than an automatic loss, so every theft has a way to soften it (`design/41`
+    // O14). Writing it off is free and costs what the theft always did; reporting it costs a unit.
+    choices: [
+      {
+        id: "report-it",
+        labelKey: "stable-life.event.pickpocketed.choice.report-it",
+        timeCost: 1,
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 4, sourceId: "event-pickpocketed" }],
+              rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(8) }],
+              messages: [{ key: "stable-life.event.pickpocketed.outcome.reported", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "write-it-off",
+        labelKey: "stable-life.event.pickpocketed.choice.write-it-off",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 8, sourceId: "event-pickpocketed" }],
+              rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(20) }],
+              messages: [{ key: "stable-life.event.pickpocketed.outcome.message", visible: true, tone: "negative" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["conditional"],
   },
   {
@@ -2395,7 +2421,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.neighbor-borrows-again.title", text: "Borrowed, Again" },
     description: {
       key: "stable-life.event.neighbor-borrows-again.description",
-      text: "Tomasz needs the toolkit. Tomasz has needed the toolkit since March.",
+      text: "Tomasz needs to borrow something. Tomasz has needed to borrow something since March.",
     },
     weight: 8,
     cooldownWeeks: 40,
