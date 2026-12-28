@@ -124,6 +124,23 @@ public sealed class SlotStoreTests : IDisposable
         Assert.Equal(2, Store().Read("auto-1").Record!.Generation);
     }
 
+    [Fact]
+    public void LetsExactlyOneOfTwoProcessesWriteAGeneration()
+    {
+        Store().Write("auto-1", "one", 0);
+        var start = Path.Combine(_root, "start");
+        var writer = Path.Combine(AppContext.BaseDirectory, "SlotWriter.dll");
+        var processes = Enumerable.Range(0, 2)
+            .Select(_ => System.Diagnostics.Process.Start("dotnet", [writer, _root, "auto-1", start]))
+            .ToList();
+        Assert.True(SpinWait.SpinUntil(() => Directory.GetFiles(_root, "ready-*").Length == 2, TimeSpan.FromSeconds(30)));
+        File.WriteAllText(start, "");
+        foreach (var process in processes) Assert.True(process.WaitForExit(TimeSpan.FromSeconds(30)));
+
+        Assert.Equal([0, 2], processes.Select(p => p.ExitCode).Order());
+        Assert.Equal(2, Store().Read("auto-1").Record!.Generation);
+    }
+
     [Theory]
     [InlineData("../escape")]
     [InlineData("Upper")]

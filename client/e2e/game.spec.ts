@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { suiteScript } from "./bundle.js";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -267,4 +268,10 @@ test("shows the engine's goal progress and week forecast", async ({ page }, info
   await expect(week).toContainText("Cash next week");
   await expect(week).toContainText("Not counted: events");
   await page.screenshot({ path: info.outputPath("week.png"), fullPage: true });
+});
+
+test("S34.1: IndexedDB keeps the storage contract", async ({ page }) => {
+  await page.goto("/");
+  const script = await suiteScript('suite.storageSuite(await suite.IndexedDbSaveStorage.open("storage-suite"))');
+  expect(await page.evaluate(script)).toEqual([]);
 });

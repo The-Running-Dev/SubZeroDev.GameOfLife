@@ -2,7 +2,8 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-import { replay, type Recorded } from "./replay.js";
+import { suiteScript } from "./bundle.js";
+import { keyboard, replay, type Recorded } from "./replay.js";
 
 const games = JSON.parse(readFileSync(new URL("../test-data/games.json", import.meta.url), "utf8")) as Recorded[];
 
@@ -39,7 +40,30 @@ for (const game of games) {
     // The screens reached the very state the engine reaches when driven directly.
     expect({ ...JSON.parse(envelope).state, gameId: "x" }).toEqual(JSON.parse(game.state));
     await page.screenshot({ path: info.outputPath("ending.png") });
+    // Recorded for S35: how long the year takes to open again, and to write.
+    const started = Date.now();
+    await page.reload();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: HEADINGS[game.expected]! })).toBeVisible();
+    const load = Date.now() - started;
+    const writes = await page.evaluate(
+      await suiteScript(`suite.timeWrites(await suite.IndexedDbSaveStorage.open("timing"), ${JSON.stringify(envelope)})`),
+    );
+    console.log(`${info.project.name} ${game.name}: reload and open ${load} ms, write ${JSON.stringify(writes)}`);
     console.log(`${info.project.name} ${game.name}: ${game.actions.length} actions, envelope ${envelope.length} chars, slowest action ${worst} ms`);
     expect(errors).toEqual([]);
   });
 }
+
+test("plays a won year by keyboard alone", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a phone has no keyboard to speak of");
+  test.setTimeout(900_000);
+  const game = games.find((g) => g.name === "won")!;
+  const input = keyboard(page);
+  await page.goto("/");
+  await input.press(page.getByText("Game seed (optional)"));
+  await input.type(page.getByRole("textbox"), game.seed);
+  await input.press(page.getByRole("button", { name: "New game" }));
+  await replay(page, game, input);
+  await expect(page.getByRole("heading", { name: "You made it." })).toBeFocused();
+});

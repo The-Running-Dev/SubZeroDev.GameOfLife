@@ -10,6 +10,7 @@ import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { suiteScript } from "../e2e/bundle.js";
 import { replay, type Recorded } from "../e2e/replay.js";
 
 const exe = process.env["FASTLANE_EXE"];
@@ -210,6 +211,7 @@ test("plays a whole won year in the application", async () => {
   await expect(page.getByRole("heading", { name: "You made it." })).toBeVisible();
   const [saved] = await slots(data);
   expect({ ...(JSON.parse(saved!.current) as { state: object }).state, gameId: "x" }).toEqual(JSON.parse(game.state));
+  console.log(`windows write: ${JSON.stringify(await page.evaluate(await suiteScript(`suite.timeWrites(new suite.Bridge(suite.windowsTransport()), ${JSON.stringify(saved!.current)})`)))}`);
   console.log(`windows won: ${game.actions.length} actions, envelope ${saved!.current.length} chars, slowest action ${worst} ms`);
   await page.screenshot({ path: "test-results/windows-won.png", fullPage: true });
 });
@@ -235,4 +237,29 @@ test("a release build opens no debug port and ignores the data override", async 
   expect(app.exitCode).toBeNull();
   await expect(chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout: 5_000 })).rejects.toThrow();
   expect(await readdir(data)).toEqual([]);
+});
+
+test("S34.1: the Windows storage keeps the storage contract", async () => {
+  const page = await launch(await scratch());
+  expect(await page.evaluate(await suiteScript("suite.storageSuite(new suite.Bridge(suite.windowsTransport()))"))).toEqual([]);
+});
+
+test("refuses a save from a version it cannot read, and leaves the file alone", async () => {
+  const data = await scratch();
+  let page = await launch(data);
+  await play(page);
+  const [saved] = await slots(data);
+  await kill();
+  const file = path.join(data, "saves", `${saved!.slotId}.json`);
+  const record = JSON.parse(await readFile(file, "utf8")) as { current: string; previous?: string };
+  record.current = record.current.replace('"saveFormatVersion":1', '"saveFormatVersion":9');
+  delete record.previous;
+  await writeFile(file, JSON.stringify(record));
+  const before = await readFile(file, "utf8");
+
+  page = await launch(data);
+  await expect(page.getByRole("listitem")).toContainText("from a version this build cannot read");
+  await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
+  expect(await readFile(file, "utf8")).toBe(before);
 });
