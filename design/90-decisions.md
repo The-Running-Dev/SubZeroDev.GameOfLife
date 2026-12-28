@@ -895,3 +895,10 @@ Context: the win rate of the scripted players was the only measure of balance av
 Chosen: accept a narrow win rate and leave wages and needs as they are. The player is simple, so the rate is not a measure of difficulty for a person. With the $350 opening above it wins 7 of 10 seeds by food service and 8 of 10 by clerical work.
 Rejected: tuning wages or needs until the script wins more often, which would tune the game to the script.
 Reversibility: cheap
+
+### 2026-12-28 — A published version is kept whole under `releases/`, and publishing checks it
+
+Context: the release rule of `design/40` needs each published version's manifest, envelope and replay log, and nothing stopped a version being published without them.
+Chosen: `releases/<version>/` holds `release.json` (engine commit and content digest), the exported campaign and a save written by that build, whose seed and action log are the replay log. `npm run release:check` fails unless the current version's record is complete and matches; `.github/workflows/release.yml` runs it, and any publish job added later needs it. The 0.1.0 pin and digest are also written in `src/release.test.ts`. 0.2.0 has no record until it is published.
+Rejected: a record for 0.2.0 now, which would register an unpublished build; a digest-only record, which cannot show what was published or be replayed.
+Reversibility: cheap
