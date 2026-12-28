@@ -82,6 +82,10 @@ it("P7: shows a checked entry's chance in the plan and in the confirmation", asy
 
   expect(gameView({ snapshot, view, status: "saved", history: [], content: content.content, names })).toContain(note);
   expect(endWeekLines(view, names).join("\n")).toContain(note);
+
+  view.planning.entries[0]!.successChance = 100;
+  expect(endWeekLines(view, names).join("\n")).toContain("Certain to succeed.");
+  expect(endWeekLines(view, names).join("\n")).not.toContain("if it fails");
 });
 
 it("shows the week without a forecast when the engine sends none", async () => {
@@ -94,4 +98,18 @@ it("shows the week without a forecast when the engine sends none", async () => {
 
   expect(gameView({ snapshot, view, status: "saved", history: [], content: content.content, names })).toContain("No forecast is available");
   expect(() => endWeekLines(view, names)).not.toThrow();
+});
+
+it("S34.3: says a save for another game is not for this one, and leaves it", async () => {
+  const other = sessions(new MemorySaveStorage());
+  await other.newGame("foreign");
+  const envelope = other.exportEnvelope();
+  const changed = portable() as unknown as { campaign: { id: string } };
+  changed.campaign.id = "another-game";
+  const storage = await stored(envelope);
+  const failure = await sessions(storage, loadGameContent(changed as unknown as PortableCampaign))
+    .load("auto-x")
+    .catch((e: unknown) => e);
+  expect((failure as LoadError).problem).toBe("other_game");
+  expect(storage.slots.get("auto-x")!.current).toBe(envelope);
 });

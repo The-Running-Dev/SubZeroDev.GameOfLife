@@ -105,15 +105,16 @@ function options(model: Model): string {
     </section>`;
 }
 
-const chanceNote = (chance: number): string => `${chance}% chance. This preview shows what happens if it fails.`;
+const chanceNote = (chance: number): string =>
+  chance >= 100 ? "Certain to succeed." : `${chance}% chance. This preview shows what happens if it fails.`;
 
 /** What the player is told before ending the week. */
 export function endWeekLines({ planning }: View, names: Naming): string[] {
   const refused = planning.entries.filter((e) => !e.ok).length;
   return [
     planning.remainingTimeUnits ? `${planning.remainingTimeUnits} time units are unused.` : "",
-    planning.forecast?.shortfallCents ? "You will not be able to cover your housing." : "",
-    planning.forecast?.dismissed ? "You will lose your job." : "",
+    planning.forecast?.shortfallCents ? "The forecast leaves you short for your housing." : "",
+    planning.forecast?.dismissed ? "The forecast shows you losing your job." : "",
     refused ? `${refused} planned item(s) will be refused; remove them first.` : "",
     ...planning.entries.flatMap((e) =>
       e.successChance === undefined ? [] : [`${ACTION_LABELS[e.actionType] ?? humanize(e.actionType)}${e.targetId ? ` ${names.name(e.targetId)}` : ""}: ${chanceNote(e.successChance)}`],
@@ -141,7 +142,7 @@ function plan(model: Model): string {
   return `<section class="card" aria-label="This week">
     <h2>This week's plan</h2>
     <ol class="plan">${entries.join("") || "<li>Nothing planned yet.</li>"}</ol>
-    <h3>If you end the week now</h3>${forecastList(model)}
+    <h3>Forecast if you end the week now</h3>${forecastList(model)}
     <div class="row">${action("clear", { key: "clear" }, "Clear")}${action("end", { key: "end" }, "End week", 'class="primary"')}</div>
   </section>`;
 }
@@ -180,8 +181,8 @@ function forecastList({ view, names }: Model): string {
     ${row("Used up", used || "nothing")}
     ${forecast.nextCommittedTimeUnits ? row("Hours taken next week", String(forecast.nextCommittedTimeUnits)) : ""}
   </dl>
-  ${forecast.dismissed ? '<p class="why">You will lose your job at the end of this week.</p>' : ""}
-  ${unknown ? `<p><small>Not counted: ${esc(unknown)}.</small></p>` : ""}`;
+  ${forecast.dismissed ? '<p class="why">The forecast shows you losing your job this week.</p>' : ""}
+  <p><small>A baseline, not the outcome: anything left to chance is counted at its worst.${unknown ? ` Not counted: ${esc(unknown)}.` : ""}</small></p>`;
 }
 
 function goals(model: Model): string {

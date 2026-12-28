@@ -38,7 +38,7 @@ class FailingStorage extends MemorySaveStorage {
 }
 
 describe("saves (CL5, CL8, CL9, CL10)", () => {
-  it("CL8: stores the engine's envelope unmodified and resumes it byte for byte", async () => {
+  it("CL8/S1: stores the engine's envelope unmodified and resumes it byte for byte", async () => {
     const { storage, game, record } = await started();
     await game.submit(...REST);
     const stored = (await record()).current;

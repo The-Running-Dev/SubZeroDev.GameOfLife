@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-import { FOOD_SERVICE, Player, playWeek, published } from "../../src/campaigns/stable-life.player.js";
+import { CLERICAL, FOOD_SERVICE, Player, playWeek, published } from "../../src/campaigns/stable-life.player.js";
 import { explore, keyOf } from "./explorer.js";
 
 it("records a won year, a year lost at week 52 and a year lost to eviction", () => {
@@ -26,6 +26,7 @@ it("records a won year, a year lost at week 52 and a year lost to eviction", () 
   };
   const games = [
     record("won", "two", "goals_met", (player) => playWeek(player, FOOD_SERVICE)),
+    record("won clerical", "one", "goals_met", (player) => playWeek(player, CLERICAL)),
     record("out of time", "one", "week_limit_reached", (player) => playWeek(player, FOOD_SERVICE, { study: false })),
     record("evicted", "one", "failed", (player) => void player.answer().endWeek()),
   ];
