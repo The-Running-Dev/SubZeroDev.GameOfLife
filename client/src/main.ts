@@ -3,9 +3,9 @@ import portable from "../../content/stable-life.json";
 import { loadGameContent } from "./content.js";
 import { detectPlatform, type Platform } from "./platform/detect.js";
 import { GameSessions, LoadError, SaveBlockedError } from "./platform/session.js";
-import type { SlotSummary } from "./platform/storage.js";
+import type { ReadResult, SlotSummary } from "./platform/storage.js";
 import { gameView, report, type View } from "./ui/game-view.js";
-import { esc, naming, type Naming } from "./ui/text.js";
+import { esc, money, naming, type Naming } from "./ui/text.js";
 import "./styles.css";
 
 const app = document.querySelector<HTMLElement>("#app")!;
@@ -13,6 +13,7 @@ const dialog = document.querySelector<HTMLDialogElement>("#dialog")!;
 const announcer = document.querySelector<HTMLElement>("#announcer")!;
 
 const content = loadGameContent(portable as unknown as PortableCampaign);
+const startingCash = (content.content.scenarios.find((s) => s.id === content.content.scenarioId) as { startingCashCents?: number } | undefined)?.startingCashCents ?? 0;
 let platform: Platform;
 let games: GameSessions;
 let names: Naming;
@@ -60,7 +61,8 @@ async function showGame(): Promise<void> {
 async function showTitle(problem = ""): Promise<void> {
   const slots = [...(await platform.storage.list())].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   const describe = async (slot: SlotSummary) => {
-    const result = await platform.storage.read(slot.slotId);
+    // One slot that cannot even be read must not take the title screen down with it.
+    const result = await platform.storage.read(slot.slotId).catch((): ReadResult => ({ status: "damaged", cause: "The file could not be read." }));
     const record = result.status === "ok" || result.status === "recovered" ? result.record : undefined;
     const damaged = result.status === "recovered"
       ? `This save is damaged. ${result.cause} A backup one change older can be loaded into a new slot.`
@@ -87,7 +89,7 @@ async function showTitle(problem = ""): Promise<void> {
   };
   paint(`<section class="title card">
     <h1>Life in the Fast Lane</h1>
-    <p>Fifty-two weeks to turn a rented room and two hundred dollars into something that survives a bad month.</p>
+    <p>Fifty-two weeks to turn a rented room and ${esc(money(startingCash))} into something that survives a bad month.</p>
     ${platform.warning ? `<p class="banner">${esc(platform.warning)}</p>` : ""}
     ${problem ? `<p class="banner" role="alert">${esc(problem)}</p>` : ""}
     <div class="row">
@@ -196,6 +198,12 @@ async function handle(button: HTMLElement): Promise<void> {
     case "end": {
       const view = (await games.snapshot()).scene.view.kindView as View;
       const refusedEntries = view.planning.entries.filter((e) => !e.ok).length ?? 0;
+      const unanswered = view.pendingEventResponses.filter(
+        (event) => !view.plan.actions.some((a) => a.type === "respond_to_event" && a.targetId === event.id),
+      ).length;
+      if (unanswered) {
+        return showDialog("Answer first", `<p>${unanswered === 1 ? "An event is" : `${unanswered} events are`} waiting for your answer. The week cannot end until then.</p>`, closeButton());
+      }
       const lines = [
         view.planning.remainingTimeUnits ? `${view.planning.remainingTimeUnits} time units are unused.` : "",
         view.planning.forecast.shortfallCents ? "You will not be able to cover your housing." : "",

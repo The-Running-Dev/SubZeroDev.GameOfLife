@@ -232,3 +232,27 @@ test("CL12/B6: a damaged stored record is reported, kept, and loaded from its ba
   );
   expect(quarantined).toBe(1);
 });
+
+test("keeps the title screen and New game when a slot cannot be read at all", async ({ page }) => {
+  // Stand-in for the Windows host: one slot that lists and then fails to read.
+  await page.addInitScript(() => {
+    const listeners: ((event: { data: string }) => void)[] = [];
+    (window as unknown as { chrome: unknown }).chrome = {
+      webview: {
+        addEventListener: (_: string, listener: (event: { data: string }) => void) => listeners.push(listener),
+        postMessage: (message: string) => {
+          const request = JSON.parse(message) as { id: string; op: string };
+          const reply =
+            request.op === "list"
+              ? { ok: true, result: [{ slotId: "auto-x", generation: 0, savedAt: "", status: "damaged" }] }
+              : { ok: false, error: { code: "storage", message: "The file could not be written or read." } };
+          setTimeout(() => listeners.forEach((l) => l({ data: JSON.stringify({ v: 1, id: request.id, ...reply }) })), 5);
+        },
+      },
+    };
+  });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toContainText("This save is damaged.");
+  await expect(page.locator("#app")).toContainText("$350.00");
+});

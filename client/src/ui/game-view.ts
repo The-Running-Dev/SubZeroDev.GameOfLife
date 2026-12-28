@@ -174,8 +174,7 @@ function life(model: Model): string {
 }
 
 export function report(week: Week, number: number, names: Naming): string {
-  const rows = week.changes.map((change) => {
-    const { what, amount, why } = describeChange(change, names);
+  const rows = week.changes.flatMap((change) => describeChange(change, names) ?? []).map(({ what, amount, why }) => {
     return `<tr><th scope="row">${esc(what)}</th><td>${esc(amount)}</td><td>${esc(why)}</td></tr>`;
   });
   return `<h3>Week ${number}</h3>

@@ -30,10 +30,19 @@ for (const game of games) {
 
     let worst = 0;
     let planned = 0;
+    let checkedUnanswered = false;
     for (const [index, { actionId, params }] of game.actions.entries()) {
       const started = Date.now();
       if (actionId === "plan.add") {
         const { actionType, targetId, choiceId, amountCents } = params as Record<string, string>;
+        if (actionType === "respond_to_event" && !checkedUnanswered) {
+          // With an event waiting, ending the week is explained, not offered and then refused.
+          await page.locator('[data-do="end"]').click();
+          await expect(page.getByRole("dialog")).toContainText("Answer first");
+          await expect(page.locator('[data-do="end-now"]')).toHaveCount(0);
+          await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+          checkedUnanswered = true;
+        }
         if (amountCents) await page.locator(`[data-amount="${actionType}"]`).fill(String(Number(amountCents) / 100));
         const target = targetId ? `[data-target="${targetId}"]` : ":not([data-target])";
         const choice = choiceId ? `[data-choice="${choiceId}"]` : "";
@@ -44,6 +53,7 @@ for (const game of games) {
       } else if (actionId === "end_week") {
         await page.locator('[data-do="end"]').click();
         await page.locator('[data-do="end-now"]').click();
+        await expect(page.getByRole("dialog")).not.toContainText(/time units|location id|posted week|strangeness|headline/i);
         await page.getByRole("button", { name: "Carry on" }).click();
         planned = 0;
       } else {
