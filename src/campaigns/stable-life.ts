@@ -9,7 +9,7 @@
  * nothing is copied from the engine's own `stable-life` regression fixture, which is
  * engine-owned and unpublished.
  *
- * What it deliberately does not yet carry: opportunities, achievements, headlines, projects
+ * What it deliberately does not yet carry: opportunities, projects
  * and businesses (jobs, employers and skills were added by S15; 15 of §16.1's 30 events were
  * added by S16, the other 15 are S21; courses were added by S17; 20 purchasable items were
  * added by S19; 8 NPCs were added by S20; backgrounds and traits were added by S22). Each
@@ -104,8 +104,10 @@ import type {
   CommandResult,
 } from "@the-running-dev/game-engine";
 
+import { NESTED_TEXT } from "./stable-life-text.js";
+
 export const STABLE_LIFE_CAMPAIGN_ID = "life-in-the-fast-lane-stable-life";
-export const STABLE_LIFE_CAMPAIGN_VERSION = "0.1.0";
+export const STABLE_LIFE_CAMPAIGN_VERSION = "0.2.0";
 export const STABLE_LIFE_SCENARIO_ID = "scenario-stable-life";
 
 /** §16.4 — the provisional economic baseline, in cents. Provisional per §22.2 of the
@@ -129,7 +131,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["market", "employment-office", "recreation-area", "workplace"],
     travelTimeUnits: 1,
-    actionTypes: ["rest", "eat", "study", "socialize"],
+    actionTypes: ["travel", "rest", "study", "socialize", "respond_to_event", "move_housing", "maintain_item", "repair_item"],
   },
   {
     id: "workplace",
@@ -140,7 +142,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["home", "market", "recreation-area"],
     travelTimeUnits: 1,
-    actionTypes: ["work", "work_overtime", "negotiate_job_terms"],
+    actionTypes: ["travel", "work", "work_overtime"],
   },
   {
     id: "market",
@@ -151,7 +153,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["home", "workplace", "bank"],
     travelTimeUnits: 1,
-    actionTypes: ["shop", "sell_item"],
+    actionTypes: ["travel", "shop", "sell_item"],
   },
   {
     id: "bank",
@@ -162,7 +164,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["market", "employment-office"],
     travelTimeUnits: 1,
-    actionTypes: ["deposit_savings", "borrow_money", "repay_debt", "pay_bills"],
+    actionTypes: ["travel", "borrow_money", "repay_debt", "pay_bills"],
   },
   {
     id: "employment-office",
@@ -173,7 +175,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["home", "bank", "department-of-forms"],
     travelTimeUnits: 1,
-    actionTypes: ["search_for_work", "apply_for_job"],
+    actionTypes: ["travel", "search_for_work", "apply_for_job"],
   },
   {
     id: "recreation-area",
@@ -184,7 +186,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["home", "workplace", "community-college"],
     travelTimeUnits: 1,
-    actionTypes: ["exercise", "socialize"],
+    actionTypes: ["travel", "exercise", "socialize"],
   },
   {
     id: "community-college",
@@ -195,7 +197,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["recreation-area", "department-of-forms"],
     travelTimeUnits: 1,
-    actionTypes: ["attend_class", "enroll_course", "withdraw_course", "study"],
+    actionTypes: ["travel", "attend_class", "enroll_course", "withdraw_course", "study"],
   },
   {
     id: "department-of-forms",
@@ -206,7 +208,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["employment-office", "community-college"],
     travelTimeUnits: 2,
-    actionTypes: ["respond_to_event"],
+    actionTypes: ["travel", "respond_to_event"],
   },
 ];
 
@@ -727,6 +729,33 @@ const WAGE_TABLE_CENTS: Record<"entry" | "skilled" | "professional" | "senior", 
   senior: DOLLARS(780),
 };
 
+/** §16.4 — part-time pays 55% of the entry full-time rate for 5 time units. */
+const PART_TIME_PAY_CENTS = Math.round(WAGE_TABLE_CENTS.entry * 0.55);
+const PART_TIME_UNITS = 5;
+
+/** §6.5 — attendance is the one thing every job asks. With the four-week window below, one
+ *  missed week reads 75, two read 56 (a warning) and three read 42 (the job ends). The pinned
+ *  engine tracks attendance but does not yet act on a termination rule. */
+const attendanceRule: SimulationCampaignSource["jobs"][number]["terminationRules"][number] = {
+  code: "attendance_too_low",
+  condition: { field: "player.career.currentEmployment.attendanceRatio", operator: "less_than", value: 60 },
+  warningsBeforeTermination: 1,
+  messageKey: "stable-life.job.termination.attendance",
+};
+
+/** §10.2 — skilled and higher clerical work requires owning the uniform. */
+const uniformRequirement: SimulationCampaignSource["jobs"][number]["requirements"][number] = {
+  type: "item",
+  condition: {
+    exists: {
+      collection: "player.inventory",
+      where: { field: "definitionId", operator: "equals", value: "item-work-uniform" },
+    },
+  },
+  failureCode: "requirement_unmet",
+  messageKey: "stable-life.job.requirement.uniform",
+};
+
 /**
  * §3.5 — skills referenced by the job requirements below. Only the three actually named by
  * a requirement are authored; the rest of §3.5's example list is unclaimed content, not an
@@ -980,7 +1009,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
         baseChance: 85,
       },
     ],
-    terminationRules: [],
+    terminationRules: [attendanceRule],
     contested: false,
     tags: ["career-food-service"],
   },
@@ -1022,7 +1051,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
         baseChance: 50,
       },
     ],
-    terminationRules: [],
+    terminationRules: [attendanceRule],
     contested: false,
     tags: ["career-food-service"],
   },
@@ -1048,7 +1077,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     ],
     performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
     promotionPaths: [],
-    terminationRules: [],
+    terminationRules: [attendanceRule],
     contested: true,
     positionsAvailable: 2,
     tags: ["career-food-service"],
@@ -1074,12 +1103,12 @@ const jobs: SimulationCampaignSource["jobs"] = [
         toJobId: "job-systems-administrator",
         minimumWeeksInRole: 8,
         minimumPerformance: 40,
-        requirements: [],
+        requirements: [uniformRequirement],
         contested: false,
         baseChance: 85,
       },
     ],
-    terminationRules: [],
+    terminationRules: [attendanceRule],
     contested: false,
     tags: ["career-clerical"],
   },
@@ -1096,6 +1125,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     schedule: { weeklyTimeCost: 9, flexibility: 25 },
     compensation: { baseWeeklyPayCents: WAGE_TABLE_CENTS.skilled },
     requirements: [
+      uniformRequirement,
       {
         type: "skill",
         condition: { field: "player.skills.programming", operator: "greater_or_equal", value: 25 },
@@ -1110,6 +1140,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
         minimumWeeksInRole: 12,
         minimumPerformance: 55,
         requirements: [
+          uniformRequirement,
           {
             type: "skill",
             condition: { field: "player.skills.programming", operator: "greater_or_equal", value: 55 },
@@ -1121,7 +1152,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
         baseChance: 55,
       },
     ],
-    terminationRules: [],
+    terminationRules: [attendanceRule],
     contested: false,
     tags: ["career-clerical"],
   },
@@ -1138,6 +1169,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     schedule: { weeklyTimeCost: 8, flexibility: 35 },
     compensation: { baseWeeklyPayCents: WAGE_TABLE_CENTS.professional },
     requirements: [
+      uniformRequirement,
       {
         type: "skill",
         condition: { field: "player.skills.programming", operator: "greater_or_equal", value: 55 },
@@ -1151,12 +1183,12 @@ const jobs: SimulationCampaignSource["jobs"] = [
         toJobId: "job-wifi-scapegoat",
         minimumWeeksInRole: 16,
         minimumPerformance: 65,
-        requirements: [],
+        requirements: [uniformRequirement],
         contested: true,
         baseChance: 35,
       },
     ],
-    terminationRules: [],
+    terminationRules: [attendanceRule],
     contested: true,
     positionsAvailable: 2,
     tags: ["career-clerical"],
@@ -1173,13 +1205,52 @@ const jobs: SimulationCampaignSource["jobs"] = [
     tier: "senior",
     schedule: { weeklyTimeCost: 8, flexibility: 40 },
     compensation: { baseWeeklyPayCents: WAGE_TABLE_CENTS.senior },
-    requirements: [],
+    requirements: [uniformRequirement],
     performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
     promotionPaths: [],
-    terminationRules: [],
+    terminationRules: [attendanceRule],
     contested: true,
     positionsAvailable: 1,
     tags: ["career-clerical"],
+  },
+
+  {
+    id: "job-dishwasher-part-time",
+    title: { key: "stable-life.job.dishwasher-part-time.title", text: "Dishwasher, Part-Time" },
+    description: {
+      key: "stable-life.job.dishwasher-part-time.description",
+      text: "Half the sink, slightly more than half the pay, and the rest of the week to become someone else.",
+    },
+    employerId: "employer-greasy-spoon-diner",
+    careerPathId: "career-food-service",
+    tier: "entry",
+    schedule: { weeklyTimeCost: PART_TIME_UNITS, flexibility: 40 },
+    compensation: { baseWeeklyPayCents: PART_TIME_PAY_CENTS },
+    requirements: [],
+    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    promotionPaths: [],
+    terminationRules: [attendanceRule],
+    contested: false,
+    tags: ["career-food-service", "part-time"],
+  },
+  {
+    id: "job-data-entry-clerk-part-time",
+    title: { key: "stable-life.job.data-entry-clerk-part-time.title", text: "Data Entry Clerk, Part-Time" },
+    description: {
+      key: "stable-life.job.data-entry-clerk-part-time.description",
+      text: "The same forms, fewer of them. The unentered ones will wait. They have experience.",
+    },
+    employerId: "employer-civic-data-office",
+    careerPathId: "career-clerical",
+    tier: "entry",
+    schedule: { weeklyTimeCost: PART_TIME_UNITS, flexibility: 40 },
+    compensation: { baseWeeklyPayCents: PART_TIME_PAY_CENTS },
+    requirements: [],
+    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    promotionPaths: [],
+    terminationRules: [attendanceRule],
+    contested: false,
+    tags: ["career-clerical", "part-time"],
   },
 
   // career-retail — §6.6's third example chain, first rung only (see file-level note above).
@@ -1198,7 +1269,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     requirements: [],
     performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
     promotionPaths: [],
-    terminationRules: [],
+    terminationRules: [attendanceRule],
     contested: false,
     tags: ["career-retail"],
   },
@@ -1220,7 +1291,7 @@ const employers: SimulationCampaignSource["employers"] = [
     name: { key: "stable-life.employer.greasy-spoon-diner.name", text: "The Greasy Spoon Diner" },
     sector: "food-service",
     reputation: 40,
-    jobIds: ["job-dishwasher", "job-line-cook", "job-shift-supervisor"],
+    jobIds: ["job-dishwasher", "job-dishwasher-part-time", "job-line-cook", "job-shift-supervisor"],
     npcIds: ["npc-diner-manager"],
   },
   {
@@ -1228,7 +1299,7 @@ const employers: SimulationCampaignSource["employers"] = [
     name: { key: "stable-life.employer.civic-data-office.name", text: "Civic Data Office" },
     sector: "clerical",
     reputation: 55,
-    jobIds: ["job-data-entry-clerk", "job-systems-administrator", "job-infrastructure-engineer", "job-wifi-scapegoat"],
+    jobIds: ["job-data-entry-clerk", "job-data-entry-clerk-part-time", "job-systems-administrator", "job-infrastructure-engineer", "job-wifi-scapegoat"],
     npcIds: ["npc-civic-office-coworker"],
   },
   {
@@ -1424,6 +1495,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "The schedule changes and a shift disappears from under you. The rent does not follow suit.",
     },
     weight: 12,
+    cooldownWeeks: 8,
     // S16.3 — conditional on a job the player holds. Comparing the whole optional
     // `currentEmployment` object against `value: undefined` (documented in
     // `core/condition/types.ts`) reads it in one hop; walking to `.jobId` beyond it would
@@ -1449,6 +1521,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "The till balanced for once, and some of the difference lands in your pay.",
     },
     weight: 6,
+    cooldownWeeks: 10,
     // S16.3 — the second example of the job-held condition (S16.3 only requires one; this
     // is a second, unforced instance).
     conditions: { field: "player.career.currentEmployment", operator: "not_equals", value: undefined },
@@ -1470,6 +1543,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "Someone read the application after all, and wants to meet the person who wrote it.",
     },
     weight: 10,
+    cooldownWeeks: 6,
     // Re-authored under issue #107 (S16.5): a `count` over `player.career.pendingApplications`
     // — has the player actually applied anywhere? — now that engine W111 makes the quantifier
     // expressible, replacing the "currently unemployed" stand-in this predates.
@@ -1539,6 +1613,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "Nothing on the shelf changed except the number under it.",
     },
     weight: 15,
+    cooldownWeeks: 8,
     conditions: { all: [] },
     automaticOutcome: {
       effects: [
@@ -1590,14 +1665,37 @@ const events: SimulationCampaignSource["events"] = [
       text: "It gives one last hum and stops. Everything in it has opinions about that now.",
     },
     weight: 10,
+    cooldownWeeks: 12,
     conditions: { all: [] },
-    automaticOutcome: {
-      effects: [
-        { target: "player.needs.stress", operation: "add", value: 4, sourceId: "event-appliance-breaks" },
-      ],
-      rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(35) }],
-      messages: [{ key: "stable-life.event.appliance-breaks.outcome.message", visible: true, tone: "negative" }],
-    },
+    choices: [
+      {
+        id: "replace-it",
+        labelKey: "stable-life.event.appliance-breaks.choice.replace-it",
+        moneyCostCents: DOLLARS(35),
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-appliance-breaks" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.appliance-breaks.outcome.replaced", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "live-without",
+        labelKey: "stable-life.event.appliance-breaks.choice.live-without",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 4, sourceId: "event-appliance-breaks" }, { target: "player.needs.happiness", operation: "subtract", value: 3, sourceId: "event-appliance-breaks" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.appliance-breaks.outcome.lived-without", visible: true, tone: "negative" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["immediate"],
   },
   {
@@ -1609,6 +1707,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "A sign in the window insists this will never happen again. It happened last month too.",
     },
     weight: 8,
+    cooldownWeeks: 6,
     conditions: { all: [] },
     choices: [
       {
@@ -1663,6 +1762,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "A crowd, a jostle, and a lighter pocket than you started the day with.",
     },
     weight: 6,
+    cooldownWeeks: 10,
     // S16.3 — a second, distinct example of a cash-conditional event (S16.3 only requires
     // one; this one gates on cash being present at all rather than below a threshold).
     conditions: { field: "player.finances.cashCents", operator: "greater_than", value: 0 },
@@ -1682,6 +1782,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "Someone blocks the alley shortcut and asks, not very politely, for your wallet.",
     },
     weight: 4,
+    cooldownWeeks: 12,
     conditions: { all: [] },
     choices: [
       {
@@ -1737,25 +1838,42 @@ const events: SimulationCampaignSource["events"] = [
       text: "A form due last season is due again, this time with a tone.",
     },
     weight: 7,
+    cooldownWeeks: 16,
     conditions: { all: [] },
     chainId: "tax-filing-chain",
     chainStep: 1,
-    automaticOutcome: {
-      effects: [
-        {
-          target: "player.needs.stress",
-          operation: "add",
-          value: 5,
-          sourceId: "event-late-tax-filing-notice",
-        },
-      ],
-      rewards: [],
-      messages: [
-        { key: "stable-life.event.late-tax-filing-notice.outcome.message", visible: true, tone: "negative" },
-      ],
-      // S16.4 — the id below must name a real event in this same collection.
-      scheduledEvents: [{ eventId: "event-tax-penalty-assessment", inWeeks: 2 }],
-    },
+    choices: [
+      {
+        id: "file-now",
+        labelKey: "stable-life.event.late-tax-filing-notice.choice.file-now",
+        timeCost: 2,
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-late-tax-filing-notice" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.late-tax-filing-notice.outcome.filed", visible: true, tone: "neutral" }],
+              endsChain: true,
+            },
+          },
+        ],
+      },
+      {
+        id: "put-it-in-a-drawer",
+        labelKey: "stable-life.event.late-tax-filing-notice.choice.put-it-in-a-drawer",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 5, sourceId: "event-late-tax-filing-notice" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.late-tax-filing-notice.outcome.drawer", visible: true, tone: "negative" }],
+              scheduledEvents: [{ eventId: "event-tax-penalty-assessment", inWeeks: 2 }],
+              advancesChain: true,
+            },
+          },
+        ],
+      },
+    ],
     tags: ["chained"],
   },
   {
@@ -1815,6 +1933,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "Something under the hood decides today is the day.",
     },
     weight: 3,
+    cooldownWeeks: 8,
     // Re-authored under issue #107 (S16.5): an `exists` over `player.inventory` for an owned
     // vehicle, now that engine W111 makes the quantifier expressible. A `where` over an
     // inventory item sees its `definitionId`, not a category or tag, so this names the
@@ -1824,11 +1943,35 @@ const events: SimulationCampaignSource["events"] = [
     conditions: {
       exists: { collection: "player.inventory", where: { field: "definitionId", operator: "equals", value: "item-used-bicycle" } },
     },
-    automaticOutcome: {
-      effects: [{ target: "player.needs.stress", operation: "add", value: 7, sourceId: "event-car-breakdown" }],
-      rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(60) }],
-      messages: [{ key: "stable-life.event.car-breakdown.outcome.message", visible: true, tone: "negative" }],
-    },
+    choices: [
+      {
+        id: "pay-the-shop",
+        labelKey: "stable-life.event.car-breakdown.choice.pay-the-shop",
+        moneyCostCents: DOLLARS(25),
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-car-breakdown" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.car-breakdown.outcome.repaired", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "walk-for-a-week",
+        labelKey: "stable-life.event.car-breakdown.choice.walk-for-a-week",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.energy", operation: "subtract", value: 7, sourceId: "event-car-breakdown" }, { target: "player.needs.stress", operation: "add", value: 7, sourceId: "event-car-breakdown" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.car-breakdown.outcome.walked", visible: true, tone: "negative" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["world-triggered"],
   },
 
@@ -1842,6 +1985,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "Someone brought a cake. It is being treated as a major event.",
     },
     weight: 9,
+    cooldownWeeks: 8,
     conditions: { all: [] },
     automaticOutcome: {
       effects: [
@@ -1896,18 +2040,40 @@ const events: SimulationCampaignSource["events"] = [
       text: "It had been making the noise for weeks. The noise has stopped, which is worse.",
     },
     weight: 8,
+    cooldownWeeks: 12,
     // S21.3 — the housing-condition event. `player.housing.damage` is §9.1's accumulated
     // disrepair, `0–100`, a stored scalar on `HousingState` (`actor.ts`), so this is a
     // plain field comparison with no collection anywhere in it.
     conditions: { field: "player.housing.damage", operator: "greater_than", value: 30 },
-    automaticOutcome: {
-      effects: [
-        { target: "player.needs.stress", operation: "add", value: 8, sourceId: "event-boiler-gives-up" },
-        { target: "player.needs.health", operation: "subtract", value: 4, sourceId: "event-boiler-gives-up" },
-      ],
-      rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(120) }],
-      messages: [{ key: "stable-life.event.boiler-gives-up.outcome.message", visible: true, tone: "negative" }],
-    },
+    choices: [
+      {
+        id: "call-a-plumber",
+        labelKey: "stable-life.event.boiler-gives-up.choice.call-a-plumber",
+        moneyCostCents: DOLLARS(120),
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-boiler-gives-up" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.boiler-gives-up.outcome.repaired", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "wear-a-coat",
+        labelKey: "stable-life.event.boiler-gives-up.choice.wear-a-coat",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 8, sourceId: "event-boiler-gives-up" }, { target: "player.needs.health", operation: "subtract", value: 4, sourceId: "event-boiler-gives-up" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.boiler-gives-up.outcome.coat", visible: true, tone: "negative" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["conditional"],
   },
   {
@@ -1926,15 +2092,35 @@ const events: SimulationCampaignSource["events"] = [
     conditions: {
       exists: { collection: "player.relationships", where: { field: "resentment", operator: "greater_than", value: 50 } },
     },
-    automaticOutcome: {
-      effects: [
-        { target: "player.needs.stress", operation: "add", value: 5, sourceId: "event-landlord-inspection" },
-      ],
-      rewards: [{ type: "relationship", target: "npc-landlord-rented-room", value: 2 }],
-      messages: [
-        { key: "stable-life.event.landlord-inspection.outcome.message", visible: true, tone: "neutral" },
-      ],
-    },
+    choices: [
+      {
+        id: "tidy-first",
+        labelKey: "stable-life.event.landlord-inspection.choice.tidy-first",
+        timeCost: 2,
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.energy", operation: "subtract", value: 5, sourceId: "event-landlord-inspection" }],
+              rewards: [{ type: "relationship", target: "npc-landlord-rented-room", value: 4 }],
+              messages: [{ key: "stable-life.event.landlord-inspection.outcome.tidied", visible: true, tone: "positive" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "open-the-door",
+        labelKey: "stable-life.event.landlord-inspection.choice.open-the-door",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 5, sourceId: "event-landlord-inspection" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.landlord-inspection.outcome.as-is", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["conditional"],
   },
   {
@@ -1945,7 +2131,8 @@ const events: SimulationCampaignSource["events"] = [
       key: "stable-life.event.storm-repair-bill.description",
       text: "The roof is fixed. The invoice explains, at length, why it took three weeks.",
     },
-    weight: 5,
+    // Scheduled by `event-storm-damages-roof` only, so no bill arrives without a storm.
+    weight: 0,
     conditions: { all: [] },
     chainId: "storm-damage-chain",
     chainStep: 2,
@@ -1972,17 +2159,39 @@ const events: SimulationCampaignSource["events"] = [
       text: "Everyone at work had it. Now it is your turn, and the week has other plans.",
     },
     weight: 11,
+    cooldownWeeks: 12,
     // §11.3 — a plain scalar comparison on a derived need. `player.needs.health` resolves
     // through `resolveEffectiveField`, so this reads the same value the player is shown.
     conditions: { field: "player.needs.health", operator: "less_than", value: 70 },
-    automaticOutcome: {
-      effects: [
-        { target: "player.needs.health", operation: "subtract", value: 10, sourceId: "event-winter-flu" },
-        { target: "player.needs.energy", operation: "subtract", value: 12, sourceId: "event-winter-flu" },
-      ],
-      rewards: [{ type: "item", target: "item-otc-medicine", value: 1 }],
-      messages: [{ key: "stable-life.event.winter-flu.outcome.message", visible: true, tone: "negative" }],
-    },
+    choices: [
+      {
+        id: "stay-in-bed",
+        labelKey: "stable-life.event.winter-flu.choice.stay-in-bed",
+        timeCost: 3,
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.health", operation: "subtract", value: 3, sourceId: "event-winter-flu" }, { target: "player.needs.energy", operation: "subtract", value: 4, sourceId: "event-winter-flu" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.winter-flu.outcome.rested", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "power-through",
+        labelKey: "stable-life.event.winter-flu.choice.power-through",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.health", operation: "subtract", value: 10, sourceId: "event-winter-flu" }, { target: "player.needs.energy", operation: "subtract", value: 12, sourceId: "event-winter-flu" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.winter-flu.outcome.powered-through", visible: true, tone: "negative" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["conditional"],
   },
   {
@@ -1994,6 +2203,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "A tooth that had been managing quietly for years decides to stop managing.",
     },
     weight: 4,
+    cooldownWeeks: 20,
     conditions: { all: [] },
     choices: [
       {
@@ -2047,6 +2257,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "Priya asks for a Saturday. She has never asked for a Saturday before.",
     },
     weight: 9,
+    cooldownWeeks: 6,
     // Re-authored under issue #107 (S21.3/S21.5): the asking NPC's own affinity toward the
     // player, as an `exists` over `player.relationships` with a `where` on `npcId` and
     // `affinity`, now that engine W111 makes the quantifier expressible. Replaces the
@@ -2133,23 +2344,34 @@ const events: SimulationCampaignSource["events"] = [
     conditions: {
       exists: { collection: "player.relationships", where: { field: "resentment", operator: "greater_than", value: 50 } },
     },
-    automaticOutcome: {
-      effects: [
-        {
-          target: "player.needs.happiness",
-          operation: "subtract",
-          value: 3,
-          sourceId: "event-neighbor-borrows-again",
-        },
-      ],
-      rewards: [
-        { type: "relationship", target: "npc-next-door-neighbor", value: 3 },
-        { type: "item", target: "item-basic-toolkit", value: -1 },
-      ],
-      messages: [
-        { key: "stable-life.event.neighbor-borrows-again.outcome.message", visible: true, tone: "neutral" },
-      ],
-    },
+    choices: [
+      {
+        id: "lend-it",
+        labelKey: "stable-life.event.neighbor-borrows-again.choice.lend-it",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.happiness", operation: "subtract", value: 3, sourceId: "event-neighbor-borrows-again" }],
+              rewards: [{ type: "relationship", target: "npc-next-door-neighbor", value: 3 }],
+              messages: [{ key: "stable-life.event.neighbor-borrows-again.outcome.lent", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "refuse",
+        labelKey: "stable-life.event.neighbor-borrows-again.choice.refuse",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 3, sourceId: "event-neighbor-borrows-again" }],
+              rewards: [{ type: "relationship", target: "npc-next-door-neighbor", value: -3 }],
+              messages: [{ key: "stable-life.event.neighbor-borrows-again.outcome.refused", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["repeatable"],
   },
 
@@ -2163,6 +2385,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "Mr. Alavi has a free hour and a strong opinion about how you should spend it.",
     },
     weight: 7,
+    cooldownWeeks: 6,
     // Re-authored under issue #107 (S21.3/S21.5): a course currently in progress, as a
     // `count` over `player.education.enrollments` filtered on `status: "active"`, now that
     // engine W111 makes the filtered quantifier expressible. Replaces the aggregate
@@ -2176,20 +2399,35 @@ const events: SimulationCampaignSource["events"] = [
       operator: "greater_than",
       value: 0,
     },
-    automaticOutcome: {
-      effects: [
-        {
-          target: "player.needs.energy",
-          operation: "subtract",
-          value: 5,
-          sourceId: "event-tutor-offers-extra-session",
-        },
-      ],
-      rewards: [{ type: "relationship", target: "npc-community-college-teacher", value: 4 }],
-      messages: [
-        { key: "stable-life.event.tutor-offers-extra-session.outcome.message", visible: true, tone: "positive" },
-      ],
-    },
+    choices: [
+      {
+        id: "attend",
+        labelKey: "stable-life.event.tutor-offers-extra-session.choice.attend",
+        timeCost: 2,
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.energy", operation: "subtract", value: 5, sourceId: "event-tutor-offers-extra-session" }],
+              rewards: [{ type: "relationship", target: "npc-community-college-teacher", value: 4 }],
+              messages: [{ key: "stable-life.event.tutor-offers-extra-session.outcome.attended", visible: true, tone: "positive" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "decline",
+        labelKey: "stable-life.event.tutor-offers-extra-session.choice.decline",
+        outcomes: [
+          {
+            outcome: {
+              effects: [],
+              rewards: [],
+              messages: [{ key: "stable-life.event.tutor-offers-extra-session.outcome.declined", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["npc-triggered"],
   },
   {
@@ -2259,6 +2497,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "Wind overnight, and a stain on the ceiling by morning that was not there before.",
     },
     weight: 5,
+    cooldownWeeks: 12,
     conditions: { all: [] },
     chainId: "storm-damage-chain",
     chainStep: 1,
@@ -2287,6 +2526,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "Someone called in sick. The hours are yours if you want them, and they are not good hours.",
     },
     weight: 12,
+    cooldownWeeks: 4,
     // The same job-held scalar comparison S16 established — `currentEmployment` compared
     // whole against `undefined`, never walked into, so an unemployed player does not throw.
     conditions: { field: "player.career.currentEmployment", operator: "not_equals", value: undefined },
@@ -2337,6 +2577,7 @@ const events: SimulationCampaignSource["events"] = [
       text: "A studio on the next street is between tenants. It will not be for long.",
     },
     weight: 6,
+    cooldownWeeks: 12,
     conditions: { all: [] },
     automaticOutcome: {
       effects: [
@@ -2368,27 +2609,39 @@ const events: SimulationCampaignSource["events"] = [
       text: "A pigeon has decided the bicycle is its bicycle. It has brought documentation.",
     },
     weight: 3,
-    conditions: { all: [] },
-    automaticOutcome: {
-      effects: [
-        {
-          target: "player.needs.happiness",
-          operation: "add",
-          value: 4,
-          sourceId: "event-pigeon-territorial-dispute",
-        },
-        {
-          target: "player.needs.stress",
-          operation: "add",
-          value: 2,
-          sourceId: "event-pigeon-territorial-dispute",
-        },
-      ],
-      rewards: [{ type: "item", target: "item-used-bicycle", value: 0 }],
-      messages: [
-        { key: "stable-life.event.pigeon-territorial-dispute.outcome.message", visible: true, tone: "absurd" },
-      ],
+    cooldownWeeks: 8,
+    conditions: {
+      exists: { collection: "player.inventory", where: { field: "definitionId", operator: "equals", value: "item-used-bicycle" } },
     },
+    choices: [
+      {
+        id: "negotiate",
+        labelKey: "stable-life.event.pigeon-territorial-dispute.choice.negotiate",
+        timeCost: 1,
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.happiness", operation: "add", value: 4, sourceId: "event-pigeon-territorial-dispute" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.pigeon-territorial-dispute.outcome.negotiated", visible: true, tone: "absurd" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "concede",
+        labelKey: "stable-life.event.pigeon-territorial-dispute.choice.concede",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 2, sourceId: "event-pigeon-territorial-dispute" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.pigeon-territorial-dispute.outcome.conceded", visible: true, tone: "absurd" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["repeatable"],
   },
   {
@@ -2401,7 +2654,9 @@ const events: SimulationCampaignSource["events"] = [
     },
     weight: 2,
     unique: true,
-    conditions: { all: [] },
+    conditions: {
+      exists: { collection: "player.inventory", where: { field: "definitionId", operator: "equals", value: "item-novelty-neon-sign" } },
+    },
     automaticOutcome: {
       effects: [
         {
@@ -2417,7 +2672,7 @@ const events: SimulationCampaignSource["events"] = [
           sourceId: "event-neon-sign-misunderstanding",
         },
       ],
-      rewards: [{ type: "item", target: "item-novelty-neon-sign", value: 0 }],
+      rewards: [],
       messages: [
         { key: "stable-life.event.neon-sign-misunderstanding.outcome.message", visible: true, tone: "absurd" },
       ],
@@ -2433,25 +2688,8 @@ const events: SimulationCampaignSource["events"] = [
  * representation, so "certificate or better" is likewise the explicit set Engine #500 made
  * queryable.
  *
- * §13's goal category list is a prose enumeration, not a code-level enum — `category` is a
- * free `string` on `GoalDefinition` (`content.ts`). §16.1 targets four goal categories; the
- * three below are chosen from fields the pinned engine can already address without a
- * collection quantifier (the same restriction the file header documents for events),
- * alongside `goal-stable-life`'s own `"scenario"` — four distinct categories total (S23.1).
- *
- * `goal-financial-cushion` is the persistent one §13.1 asks for (S23.2): the corpus's own
- * example is an eight-consecutive-week maintenance goal, reused here at a lower cash
- * threshold than the scenario goal so it reads as a stepping stone rather than a restatement.
- * `requiredDurationWeeks` is `GoalDefinition`'s field for it; the engine resets the
- * consecutive-week counter on any week the condition fails (04 §13.1), which this file has
- * no state to exercise directly — asserted here only as "present and greater than one",
- * per S23.2's own wording.
- *
- * `goal-career-advancement` and `goal-certified-professional` are stretch goals against
- * S15/S17 content already authored — a tier above the scenario goal's "skilled or better",
- * and a specific course completion rather than the scenario's credential-level check. Both are
- * ordinary `player.career.*`/`player.education.completedCourseIds` field reads, the same forms
- * `event-credential-recognized` already uses.
+ * **One goal, deliberately.** A goal that is still active keeps the game from resolving, so a
+ * scenario holding four would require all four. The other three are achievements below.
  */
 const goals: SimulationCampaignSource["goals"] = [
   {
@@ -2484,49 +2722,144 @@ const goals: SimulationCampaignSource["goals"] = [
         },
         { field: "player.needs.happiness", operator: "greater_or_equal", value: 60 },
         { field: "player.needs.health", operator: "greater_or_equal", value: 60 },
-        { field: "player.finances.overdueBalanceCents", operator: "equals", value: 0 },
+        // Rent arrears live on the housing record; `finances.overdueBalanceCents` is never written.
+        { field: "player.housing.overdueRentCents", operator: "equals", value: 0 },
+        // Borrowed money is not a cash reserve.
+        { field: "player.finances.debtCents", operator: "equals", value: 0 },
+      ],
+    },
+    failureConditions: {
+      any: [
+        { field: "player.housing.evictionStage", operator: "equals", value: "evicted" },
+        { field: "player.needs.health", operator: "less_or_equal", value: 0 },
       ],
     },
   },
+];
+
+/** `design/40-initial-release.md` §4: milestones that do not decide the game. */
+const achievements: SimulationCampaignSource["achievements"] = [
   {
-    id: "goal-financial-cushion",
-    label: { key: "stable-life.goal.financial-cushion.label", text: "A Financial Cushion" },
-    description: {
-      key: "stable-life.goal.financial-cushion.description",
-      text: "Five hundred dollars in hand, and keep it there for eight straight weeks.",
-    },
-    category: "wealth",
-    conditions: { field: "player.finances.cashCents", operator: "greater_or_equal", value: DOLLARS(500) },
-    requiredDurationWeeks: 8,
+    id: "achievement-financial-cushion",
+    name: { key: "stable-life.achievement.financial-cushion.name", text: "Financially Less Concerning" },
+    description: { key: "stable-life.achievement.financial-cushion.description", text: "Held five hundred dollars at the end of a week." },
+    condition: { field: "player.finances.cashCents", operator: "greater_or_equal", value: DOLLARS(500) },
+    hidden: false,
+    scope: "profile",
   },
   {
-    id: "goal-career-advancement",
-    label: { key: "stable-life.goal.career-advancement.label", text: "Career Advancement" },
-    description: {
-      key: "stable-life.goal.career-advancement.description",
-      text: "Professional work, or better.",
-    },
-    category: "career",
-    conditions: {
+    id: "achievement-career-advancement",
+    name: { key: "stable-life.achievement.career-advancement.name", text: "They Seem To Like You" },
+    description: { key: "stable-life.achievement.career-advancement.description", text: "Reached professional work, or better." },
+    condition: {
       any: [
         { field: "player.career.highestTierAchieved", operator: "equals", value: "professional" },
         { field: "player.career.highestTierAchieved", operator: "equals", value: "senior" },
       ],
     },
+    hidden: false,
+    scope: "profile",
   },
   {
-    id: "goal-certified-professional",
-    label: { key: "stable-life.goal.certified-professional.label", text: "Certified Professional" },
-    description: {
-      key: "stable-life.goal.certified-professional.description",
-      text: "Finish the entry IT certification.",
-    },
-    category: "education",
-    conditions: {
+    id: "achievement-certified-professional",
+    name: { key: "stable-life.achievement.certified-professional.name", text: "Suitable For Framing" },
+    description: { key: "stable-life.achievement.certified-professional.description", text: "Finished the entry IT certification." },
+    condition: {
       field: "player.education.completedCourseIds",
       operator: "contains",
       value: "course-professional-certification-it",
     },
+    hidden: false,
+    scope: "profile",
+  },
+];
+
+/** `02-narrative-voice.md`, *Random Weekly News*: one a week, no gameplay effect. The stranger
+ *  ones wait for `world.strangeness` to rise. */
+const headlines: SimulationCampaignSource["headlines"] = [
+  {
+    id: "headline-meeting",
+    text: { key: "stable-life.headline.meeting", text: "Meeting Concludes Early; Authorities Investigating" },
+    tags: [],
+  },
+  {
+    id: "headline-rent",
+    text: { key: "stable-life.headline.rent", text: "Rents Described as Stable by People Who Collect Them" },
+    tags: [],
+  },
+  {
+    id: "headline-bus",
+    text: { key: "stable-life.headline.bus", text: "Bus Arrives On Time, Passengers Unsure How to Proceed" },
+    tags: [],
+  },
+  {
+    id: "headline-study",
+    text: { key: "stable-life.headline.study", text: "Study Finds Most Studies Were Also Very Tired" },
+    tags: [],
+  },
+  {
+    id: "headline-queue",
+    text: { key: "stable-life.headline.queue", text: "Department of Forms Opens Queue for Queue Applications" },
+    tags: [],
+  },
+  {
+    id: "headline-diner",
+    text: { key: "stable-life.headline.diner", text: "Diner Soup Celebrates Eleventh Consecutive Day" },
+    tags: [],
+  },
+  {
+    id: "headline-bank",
+    text: { key: "stable-life.headline.bank", text: "Bank Introduces Fee for Noticing Fees" },
+    tags: [],
+  },
+  {
+    id: "headline-weather",
+    text: { key: "stable-life.headline.weather", text: "Weather Expected to Continue for Foreseeable Future" },
+    tags: [],
+  },
+  {
+    id: "headline-work",
+    text: { key: "stable-life.headline.work", text: "Area Employer Seeks Entry-Level Candidate With Nine Years of Entering" },
+    tags: [],
+  },
+  {
+    id: "headline-neighbour",
+    text: { key: "stable-life.headline.neighbour", text: "Neighbor Returns Borrowed Item; Experts Call It Isolated Incident" },
+    tags: [],
+  },
+  {
+    id: "headline-council",
+    text: { key: "stable-life.headline.council", text: "Council Approves Plan to Discuss Approving Plans" },
+    tags: [],
+  },
+  {
+    id: "headline-grocer",
+    text: { key: "stable-life.headline.grocer", text: "Bargain Groceries Now Nine Percent More Bargain Than Grocery" },
+    tags: [],
+  },
+  {
+    id: "headline-pigeon",
+    text: { key: "stable-life.headline.pigeon", text: "Pigeon Files for Planning Permission, Gets It" },
+    minStrangeness: 20,
+    tags: [],
+  },
+  {
+    id: "headline-form",
+    text: { key: "stable-life.headline.form", text: "Form B-17 Sighted Near Community College; Residents Urged Not to Approach" },
+    minStrangeness: 20,
+    tags: [],
+  },
+  {
+    id: "headline-stairs",
+    text: { key: "stable-life.headline.stairs", text: "Staircase Adds Extra Step, Cites Personal Growth" },
+    minStrangeness: 40,
+    tags: [],
+  },
+  {
+    id: "headline-goose",
+    text: { key: "stable-life.headline.goose", text: "Goose Declines to Comment, Again" },
+    minStrangeness: 40,
+    tags: [],
   },
 ];
 
@@ -2560,7 +2893,7 @@ const scenarios: SimulationCampaignSource["scenarios"] = [
       { definitionId: "item-groceries-poor", quantity: 1 },
       { definitionId: "item-secondhand-coat", quantity: 1 },
     ],
-    goalIds: ["goal-stable-life", "goal-financial-cushion", "goal-career-advancement", "goal-certified-professional"],
+    goalIds: ["goal-stable-life"],
     weekLimit: 52,
     mode: "classic",
     goalFailurePrecedence: "goals_win",
@@ -2713,8 +3046,8 @@ export const stableLifeSource: SimulationCampaignSource = {
   projects: [],
   businesses: [],
   opportunities: [],
-  achievements: [],
-  headlines: [],
+  achievements,
+  headlines,
   employers,
   locations,
   backgrounds,
@@ -2723,6 +3056,15 @@ export const stableLifeSource: SimulationCampaignSource = {
 
   scenarioId: STABLE_LIFE_SCENARIO_ID,
   goalFailurePrecedence: "goals_win",
+
+  emptyPlanPolicy: "permit",
+  attendanceTracking: { windowWeeks: 4 },
+  // `03` §3.3.
+  needDriftPerWeek: { health: 0, energy: -10, happiness: -2, satiety: -25, stress: -5 },
+  // `03` §2.2.
+  actionTimeCosts: { rest: 1, study: 1, search_for_work: 1, apply_for_job: 1, exercise: 1, socialize: 1 },
+  // `eat` is free and no location gates it, so it restores nothing: food is bought.
+  eatNeedDeltas: { satiety: 0 },
 
   sceneTemplate: {
     key: "stable-life.scene",
@@ -2759,7 +3101,7 @@ export const stableLifeCatalog = {
     "Fifty-two weeks to turn two hundred dollars and a rented room into something that survives a bad month.",
   duration: "52 weeks",
   contentNotice:
-    "Seed content. Opportunities, achievements, headlines, projects and businesses are not yet written; the rest of the scenario is authored.",
+    "In development. Opportunities, projects and businesses are not yet written; the rest of the scenario is authored.",
   featured: false,
   hidden: true,
 } as const;
@@ -2775,6 +3117,6 @@ export function buildStableLifeCampaign(): CommandResult<BuiltCampaign> {
   };
   return buildCampaign(
     campaign,
-    [CAMPAIGN_TITLE, DEB_DOUBLE_SHIFT_MEMORY, PRIYA_KNOWN_BEFORE_MEMORY, ...authoredText],
+    [CAMPAIGN_TITLE, DEB_DOUBLE_SHIFT_MEMORY, PRIYA_KNOWN_BEFORE_MEMORY, ...NESTED_TEXT, ...authoredText],
   );
 }

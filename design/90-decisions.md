@@ -775,3 +775,9 @@ Context: the engine cannot express job time and attendance, job change, consumpt
 Chosen: seven changes in GameEngine (E1–E7), built on its `main` at `d8712e7`; new campaign fields default to today's behaviour.
 Rejected: approximating them in content, which CP10 forbids. Deriving costs and forecasts in the client, a second rules engine. `previewAction("end_week")` as the forecast, which reveals the week's random events. Changing defaults outright, which would alter replay for other campaigns.
 Reversibility: expensive
+
+### 2026-12-28 — `eat` restores nothing, and item rewards are not authored
+Context: no location gates `eat`, so it restored satiety for free anywhere. No engine revision applies an `item` event reward.
+Chosen: `eatNeedDeltas: { satiety: 0 }`, so food is bought. The four `item` rewards are removed from events.
+Rejected: leaving `eat` as it is, which makes groceries pointless; keeping rewards that silently do nothing, which shows a player a gift that never arrives.
+Reversibility: cheap

@@ -4,9 +4,9 @@
     {
       "file": "stable-life.json",
       "id": "life-in-the-fast-lane-stable-life",
-      "version": "0.1.0",
-      "digest": "sha-256:e05c663ec7fccebd424aa9bcfc4d23206c874bb444dd5167606deb4d1a7120a1"
+      "version": "0.2.0",
+      "digest": "sha-256:cade95f879332134d1dded40c526768419ced05c592386fa5c9ed3ef56664b94"
     }
   ],
-  "resolution": "sha-256:1be7d3d78b78afeae6ca755b82a3f9bc66ef366ae976db71b51c0e920eb341e8"
+  "resolution": "sha-256:81a9dab88d2a4c1f316ccdf1c511fbf57bfe4bcdb2df21306d7bc3e0a580b8b3"
 }
