@@ -3191,6 +3191,25 @@ const CAMPAIGN_TITLE = {
  * loading. The set of empty collections only ever shrinks, `stable-life.test.ts` already
  * asserts exactly what is in it, and this sentence is checked against that same set.
  */
+/**
+ * Carries a `0.1.0` save into this version. `0.2.0` keeps only `goal-stable-life`; the other three
+ * goals are now achievements. Every other id is unchanged, which the `require` steps hold to.
+ */
+export const stableLifeMigration = {
+  fromVersion: "0.1.0",
+  steps: [
+    {
+      op: "remove" as const,
+      domain: "goal" as const,
+      ids: ["goal-financial-cushion", "goal-career-advancement", "goal-certified-professional"],
+    },
+    ...(["goal", "job", "course", "housing", "item", "event"] as const).map((domain) => ({
+      op: "require" as const,
+      domain,
+    })),
+  ],
+};
+
 export const stableLifeCatalog = {
   title: "Life in the Fast Lane — Stable Life",
   description:
