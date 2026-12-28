@@ -127,7 +127,7 @@ const PLACES: Record<PlaceId, Place> = {
   bank: {
     name: 'Bank', cost: 1, x: 63, y: 14, to: ['market', 'jobs'],
     does: 'Deposit, withdraw, repay, borrow',
-    note: 'The goal is a reserve of $2,000. You have $200.',
+    note: 'The goal is a reserve of $2,000. You have $350.',
   },
   jobs: {
     name: 'Employment Office', cost: 1, x: 85, y: 34, to: ['home', 'bank', 'forms'],

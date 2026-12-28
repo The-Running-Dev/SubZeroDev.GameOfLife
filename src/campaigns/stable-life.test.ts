@@ -103,7 +103,7 @@ describe("Stable Life — the authoring path", () => {
 
   it("starts the scenario where §16.3 says it starts", () => {
     const scenario = stableLifeSource.scenarios.find((s) => s.id === STABLE_LIFE_SCENARIO_ID);
-    expect(scenario?.startingCashCents).toBe(20_000);
+    expect(scenario?.startingCashCents).toBe(35_000);
     expect(scenario?.startingLocationId).toBe("home");
     expect(scenario?.startingHousingId).toBe("housing-rented-room");
     expect(scenario?.weekLimit).toBe(52);
@@ -443,11 +443,11 @@ describe("Stable Life — random events (S16)", () => {
       evaluateTestCondition(jobHeld.conditions, (p) => fieldOf(employed, p), (c) => resolveTestCollection(employed, c)),
     ).toBe(true);
 
-    // The scenario starts at $200 (§16.3) — above the hardship-relief threshold of $50, so
+    // The scenario starts at $350 (§16.3) — above the hardship-relief threshold of $50, so
     // false at the real starting state, and true once cash is mutated below it.
     const cashConditional = stableLifeSource.events.find((e) => e.id === "event-hardship-relief-payment")!;
     const atStartingCash = fixturePlayerState({});
-    expect(fieldOf(atStartingCash, "player.finances.cashCents")).toBe(20_000);
+    expect(fieldOf(atStartingCash, "player.finances.cashCents")).toBe(35_000);
     expect(
       evaluateTestCondition(cashConditional.conditions, (p) => fieldOf(atStartingCash, p), (c) => resolveTestCollection(atStartingCash, c)),
     ).toBe(false);

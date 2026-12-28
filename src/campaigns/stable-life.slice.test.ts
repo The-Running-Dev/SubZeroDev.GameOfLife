@@ -34,8 +34,8 @@ function refused(player: Player, actionType: string, targetId?: string, extra: R
 
 describe("scripted players can win", () => {
   const wins: [string, CareerPath, string[]][] = [
-    ["food service", FOOD_SERVICE, ["six", "seven", "eight", "nine"]],
-    ["clerical", CLERICAL, ["one", "three", "six", "seven"]],
+    ["food service", FOOD_SERVICE, ["one", "three", "five", "six"]],
+    ["clerical", CLERICAL, ["one", "three", "four", "six"]],
   ];
 
   it.each(wins)("by way of %s, on several seeds", (_name, path, seeds) => {
@@ -81,6 +81,15 @@ describe("the year can be lost, and not gamed", () => {
 });
 
 describe("money, goods and the room", () => {
+  it("leaves a player who looks for work at once out of arrears", () => {
+    const player = new Player().goTo("employment-office").plan("search_for_work")
+      .plan("apply_for_job", "job-dishwasher").endWeek();
+    player.answer().goTo("market").plan("shop", "item-groceries-basic").endWeek();
+    expect(player.kind.player.housing.overdueRentCents).toBe(0);
+    player.answer().goTo("workplace").plan("work").endWeek();
+    expect(player.kind.player.housing.overdueRentCents).toBe(0);
+  });
+
   it("consumes one grocery item a week", () => {
     const player = new Player().goTo("market").plan("shop", "item-groceries-basic").plan("shop", "item-groceries-basic");
     player.endWeek();
@@ -120,10 +129,10 @@ describe("money, goods and the room", () => {
     const payer = new Player().goTo("bank").plan("borrow_money", undefined, { amountCents: 100_000 });
     payer.endWeek();
     const idle = new Player();
-    idle.answer().endWeek().answer().endWeek();
+    for (let week = 0; week < 3; week++) idle.answer().endWeek();
     expect(idle.kind.player.housing.overdueRentCents).toBeGreaterThan(0);
 
-    const late = new Player().answer().endWeek().answer().endWeek();
+    const late = new Player().answer().endWeek().answer().endWeek().answer().endWeek();
     late.goTo("bank").plan("borrow_money", undefined, { amountCents: 100_000 }).plan("pay_bills").endWeek();
     expect(late.kind.player.housing.overdueRentCents).toBe(0);
 
@@ -140,7 +149,7 @@ describe("what cannot be done is refused when it is planned", () => {
     expect(refused(player, "eat")).toBe("wrong_location");
     player.goTo("workplace");
     expect(refused(player, "work")).not.toBe("accepted");
-    player.goTo("market");
+    player.goTo("market").plan("shop", "item-basic-computer");
     expect(refused(player, "shop", "item-washing-machine")).toBe("insufficient_funds");
     const rich = new Player().goTo("home");
     for (let i = 0; i < 14; i++) rich.plan("rest");
