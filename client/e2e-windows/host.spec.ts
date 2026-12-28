@@ -19,12 +19,17 @@ let browser: Browser | undefined;
 
 async function launch(data: string): Promise<Page> {
   app = spawn(exe!, [], {
-    env: { ...process.env, FASTLANE_DATA_DIR: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
+    env: { ...process.env, FASTLANE_DATA_DIR: data, FASTLANE_DEBUG_PORT: String(PORT) },
     stdio: "ignore",
   });
-  await expect(async () => {
-    browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
-  }).toPass({ timeout: 60_000 });
+  try {
+    await expect(async () => {
+      browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
+    }).toPass({ timeout: 45_000 });
+  } catch (error) {
+    const log = await readFile(path.join(data, "startup.log"), "utf8").catch(() => "(no startup.log)");
+    throw new Error(`The app never opened its debug port. Exit code: ${app.exitCode}.\n${log}`, { cause: error });
+  }
   let page: Page | undefined;
   await expect(async () => {
     page = browser!.contexts()[0]!.pages().find((p) => p.url().startsWith("https://fastlane.local/"));

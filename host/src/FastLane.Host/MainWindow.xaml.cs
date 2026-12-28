@@ -20,11 +20,26 @@ public partial class MainWindow : Window, IFileDialogs
             try { await StartAsync(); }
             catch (Exception e)
             {
+#if TEST_BUILD
+                // An unattended run has nobody to dismiss a message box.
+                Trace($"failed: {e}");
+                Close();
+                return;
+#else
                 MessageBox.Show(this, $"The game could not start.\n\n{e.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Error);
                 Close();
+#endif
             }
         };
     }
+
+#if TEST_BUILD
+    private static void Trace(string line)
+    {
+        Directory.CreateDirectory(DataDirectory());
+        File.AppendAllText(Path.Combine(DataDirectory(), "startup.log"), line + Environment.NewLine);
+    }
+#endif
 
     private static string DataDirectory()
     {
@@ -42,9 +57,19 @@ public partial class MainWindow : Window, IFileDialogs
 #endif
         var data = DataDirectory();
         var bridge = new Bridge(new SlotStore(Path.Combine(data, "saves")), this, Origin);
-        var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(data, "webview"));
+        var options = new CoreWebView2EnvironmentOptions();
+#if TEST_BUILD
+        if (Environment.GetEnvironmentVariable("FASTLANE_DEBUG_PORT") is { Length: > 0 } port)
+            options.AdditionalBrowserArguments = $"--remote-debugging-port={int.Parse(port)}";
+        Trace("creating WebView2 environment");
+#endif
+        var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(data, "webview"), options: options);
         await View.EnsureCoreWebView2Async(environment);
         var core = View.CoreWebView2;
+#if TEST_BUILD
+        Trace($"WebView2 {environment.BrowserVersionString} ready, debug arguments: {options.AdditionalBrowserArguments}");
+        core.NavigationCompleted += (_, e) => Trace($"navigation completed: {e.IsSuccess} {e.WebErrorStatus}");
+#endif
 
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.Settings.IsStatusBarEnabled = false;
