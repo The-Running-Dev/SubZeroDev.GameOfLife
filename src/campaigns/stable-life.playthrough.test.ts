@@ -96,7 +96,11 @@ describe("playing Stable Life through the engine", () => {
   it("finishes a course on borrowed money and earns its credential", () => {
     const course = "course-high-school-equivalency";
     const player = new Player().goTo("bank").plan("borrow_money", undefined, { amountCents: 150_000 }).endWeek();
-    player.answer().goTo("community-college").plan("enroll_course", course).plan("attend_class", course).plan("study", course).endWeek();
+    player.answer().goTo("community-college").plan("enroll_course", course);
+    // Refused in the enrollment week once a course starts the week after; taken where it is not.
+    player.offer("attend_class", course);
+    player.offer("study", course);
+    player.endWeek();
     for (let week = 0; week < 10 && !player.kind.player.education.completedCourseIds.includes(course); week++) {
       player.answer().plan("attend_class", course).plan("study", course).endWeek();
     }
