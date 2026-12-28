@@ -142,11 +142,11 @@ Out of scope: anything needing a new engine field.
 ## S26 — Work, food, money and risk have consequences
 Delivers: The rules, needs, time, food, jobs and balance of §6.
 Touches: `src/campaigns/`, `content/`, the `engine` pin
-Depends on: S25 and engine E1–E12 and E14–E19
+Depends on: S25 and engine E1–E12 and E14–E22
 Acceptance:
   - S26.1 §7 first-slice checks 1–6 pass as end-to-end tests.
   - S26.2 Each confirmed defect has a test that fails on the old pin and passes on the new.
-  - S26.3 Cases P1–P6, W1–W9 and X1–X5 of `42-acceptance-cases.md` pass through the engine.
+  - S26.3 Cases P1–P6, P8–P11, W1–W11, X1–X5, F1–F3 and RW1–RW2 of `42-acceptance-cases.md` pass through the engine.
 Out of scope: the rival.
 
 ## S27 — The game is playable in a browser
@@ -188,7 +188,7 @@ Touches: `.github/workflows/`, `scripts/`
 Depends on: S27, S28
 Acceptance:
   - S30.1 A clean checkout builds both targets with documented commands.
-  - S30.2 The release rules check of §6 runs in CI, and cases S5 and S7 of `42-acceptance-cases.md` pass.
+  - S30.2 The release rules check of §6 runs in CI, and cases S5, S7 and S8 of `42-acceptance-cases.md` pass.
 Out of scope: publishing a release.
 
 ## S31 — A player races a rival
@@ -196,7 +196,7 @@ Delivers: Classic mode content and the rival's screens.
 Touches: `src/campaigns/`, `content/`, `client/`
 Depends on: first-slice qualification (§7) and engine R1–R5
 Acceptance:
-  - S31.1 The rival tests of §4 pass.
+  - S31.1 The rival tests of §4 pass. The rival is mandatory for the first complete release.
   - S31.2 The solo scenario still passes §7.
 Out of scope: multiplayer.
 

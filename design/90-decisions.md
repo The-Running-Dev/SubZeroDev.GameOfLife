@@ -866,3 +866,34 @@ Chosen: `classic` (standard difficulty, the `steady` personality) and `classic-h
 Measured, 100 fixed seeds against the scripted competent player, alternating career paths: the rival is beaten often on standard and seldom on hard. The exact counts are bounded in `src/campaigns/classic.playthrough.test.ts`. A scripted player is not a person, so these say the race can go either way and nothing about how hard it feels.
 Rejected: choosing personality and difficulty separately, which needs a campaign for every pair or a choice at game creation that the engine does not offer; a rival with extra money or time, which §4's fairness rule excludes.
 Reversibility: cheap
+
+### 2026-12-28 — Engine fixes are opt-in so old logs still replay
+Context: the unconditional fixes in the week rules changed historical outcomes under unchanged versions while saves still claimed to be replayable.
+Chosen: every behaviour change sits behind a campaign field, fixes included, and historical fixtures are not edited.
+Rejected: raising the kind version, which ends replay for every consumer's saves. Keeping the fixes unconditional and updating snapshots, which makes `replayCompatible` false in fact.
+Reversibility: cheap until published
+
+### 2026-12-28 — A commitment is met whole or not at all
+Context: clamping committed time let a job be worked and paid without its hours. This replaces the plain clamp and the energy health cost in the exhaustion entry above.
+Chosen: under a passed threshold keep three units free; a job or course that does not fit is missed, with its pay and attendance.
+Rejected: clamping hours and paying in full, which pays unearned wages. Pro-rata pay, which needs a new rule for attendance too. Keeping the floor at all times, which stops a full-time worker taking any course.
+Reversibility: cheap
+
+### 2026-12-28 — A conditional entry is any entry after a draw
+Context: the review asked for guaranteed, conditional and invalid to be told apart.
+Chosen: conditional when an earlier entry draws.
+Rejected: evaluating every combination of outcomes, which grows with each draw. Accepting actions that need a successful roll, which lets a plan rest on luck.
+Reversibility: cheap
+
+### 2026-12-28 — A 0.1.0 save is migrated
+Context: the earlier design said no `0.1.0` save needed preserving; the owner requires historical saves and progression preserved.
+Chosen: `0.2.0` ships a migration from `0.1.0`.
+Rejected: refusing them because `0.1.0` cannot be played through.
+Reversibility: cheap
+
+### 2026-12-28 — Scripted win rate after the exhaustion floor
+Context: engine `f10d881` adds `minimumFreeTimeUnits` and whole-or-nothing commitments, which change what the same seeds play out to.
+Chosen: record the new figures, 6 of 10 seeds by food service and 7 of 10 by clerical work, and move the named test seeds to ones that win.
+Rejected: tuning the campaign to keep the earlier 7 and 8, which were figures for different rules.
+Reversibility: cheap
+

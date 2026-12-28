@@ -155,8 +155,19 @@ export class Player {
     return this;
   }
 
+  /** A week of work and nothing else, never resting. */
+  shift(): this {
+    this.answer();
+    if (this.reach("workplace")) this.offer("work");
+    return this.endWeek();
+  }
+
   workWeek(): this {
-    return this.answer().goTo("workplace").plan("work").endWeek();
+    this.answer();
+    if (this.kind.player.needs.energy < 45 && this.reach("home", 1)) this.offer("rest");
+    // Work is refused in a week the job's hours did not fit.
+    if (this.reach("workplace")) this.offer("work");
+    return this.endWeek();
   }
 }
 

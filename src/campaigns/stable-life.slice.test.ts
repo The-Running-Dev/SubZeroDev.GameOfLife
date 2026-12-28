@@ -34,8 +34,8 @@ function refused(player: Player, actionType: string, targetId?: string, extra: R
 
 describe("scripted players can win", () => {
   const wins: [string, CareerPath, string[]][] = [
-    ["food service", FOOD_SERVICE, ["one", "three", "five", "six"]],
-    ["clerical", CLERICAL, ["one", "three", "four", "six"]],
+    ["food service", FOOD_SERVICE, ["one", "three", "five", "eight"]],
+    ["clerical", CLERICAL, ["two", "three", "four", "six"]],
   ];
 
   it.each(wins)("by way of %s, on several seeds", (_name, path, seeds) => {
@@ -89,6 +89,19 @@ describe("what the campaign says about itself", () => {
     const { strings } = published();
     expect(new Player().cash).toBe(35_000);
     expect(Object.values(strings).filter((text) => /two hundred/i.test(text))).toEqual([]);
+  });
+});
+
+describe("exhaustion costs a week of work and leaves a way out", () => {
+  it("keeps enough of the week free to get home and rest, for a worker who never has", () => {
+    for (const seed of ["a", "b", "c", "d", "e"]) {
+      const player = new Player(seed).hire("job-dishwasher");
+      while (player.kind.player.needs.energy > 0 && !player.over) player.shift();
+      expect(player.kind.player.needs.energy, seed).toBe(0);
+      player.answer().goTo("home").plan("rest").endWeek();
+      expect(player.kind.player.needs.energy, seed).toBeGreaterThan(0);
+      expect(player.job, seed).toBe("job-dishwasher");
+    }
   });
 });
 
