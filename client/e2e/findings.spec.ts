@@ -91,6 +91,7 @@ test("O17: each locked job says what it asks and where the player stands", async
   await newGame(page);
   const jobs = page.getByRole("region", { name: "Jobs" });
   await jobs.getByText("Jobs and what they ask").click();
+  await expect(jobs.getByText(/Starts at \$[\d,.]+ a week for \d+ time\./).first()).toBeVisible();
   await expect(jobs.getByRole("heading", { name: /Line Cook/i })).toBeVisible();
   await expect(jobs.getByRole("listitem").filter({ hasText: /Cooking/ }).first()).toContainText(/now \d+, needs at least \d+/);
 });
@@ -105,4 +106,12 @@ test("O28: each goal condition shows where the player stands and what is needed"
 test("O30: says there is no rival", async ({ page }) => {
   await newGame(page);
   await expect(page.getByRole("banner").or(page.locator("header"))).toContainText("there is no rival");
+});
+
+test("O2: each plan entry shows what it is expected to change", async ({ page }) => {
+  await newGame(page);
+  await page.getByRole("button", { name: /^Market/ }).click();
+  await page.getByRole("button", { name: /^Buy Basic Groceries/ }).click();
+  const entry = page.getByRole("region", { name: "This week" }).getByRole("listitem").filter({ hasText: "Buy Basic Groceries" });
+  await expect(entry).toContainText(/Expected: .*Cash .*\d+ time left after it\./);
 });

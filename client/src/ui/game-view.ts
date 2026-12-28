@@ -166,7 +166,7 @@ function jobs({ view, names }: Model): string {
         return `<li class="${r.met ? "good" : ""}">${r.met ? "✓" : "○"} ${esc(names.text(r.messageKey, r.type) + figures)}</li>`;
       })
       .join("");
-    return `<h3>${esc(names.name(job.jobId))} <small>${t(job.open ? "jobs.open" : "jobs.closed")}</small></h3>${asks ? `<ul class="checks">${asks}</ul>` : `<p>${t("jobs.none")}</p>`}`;
+    return `<h3>${esc(names.name(job.jobId))} <small>${t(job.open ? "jobs.open" : "jobs.closed")}</small></h3><p>${esc(t("jobs.pay", { pay: money(job.weeklyPayCents), hours: job.weeklyTimeUnits }))}</p>${asks ? `<ul class="checks">${asks}</ul>` : `<p>${t("jobs.none")}</p>`}`;
   });
   return `<section class="card" aria-label="${t("jobs.label")}"><details data-key="jobs"><summary>${t("jobs.title")}</summary>${rows.join("")}</details></section>`;
 }
@@ -180,6 +180,8 @@ function courses({ view, names }: Model): string {
       <li>${esc(t("course.attendance", { attendance: c.attendancePercent, needed: c.minimumAttendancePercent }))}</li>
       <li>${esc(t("course.missed", { missed: c.missedSessions, allowed: c.maximumMissedSessions }))}</li>
       <li>${esc(t("course.study", { done: c.studyUnits, needed: c.requiredStudyUnits }))}</li>
+      <li>${esc(t("course.class", { state: term("class", c.classThisWeek) }))}</li>
+      ${c.studySessionsNeeded ? `<li>${esc(t("course.studyMore", { count: c.studySessionsNeeded }))}</li>` : ""}
       <li class="${c.risk === "none" ? "" : "bad"}">${esc(t(`risk.${c.risk}`) + because)}</li></ul>`;
   });
   return `<section class="card" aria-label="${t("course.label")}"><h2>${t("course.title")}</h2>${rows.join("")}</section>`;
@@ -219,8 +221,13 @@ function plan(model: Model): string {
       preview?.certainty === "conditional" ? t("plan.depends") : "",
     ].filter(Boolean).map((text) => `<p class="why">${esc(text)}</p>`).join("");
     const note = preview && !preview.ok ? `<p class="why">${esc(t("plan.refused", { reason: names.text(preview.messageKey, preview.reasonCode ?? t("plan.notPossible")) }))}</p>` : "";
+    // What the entry itself would change, in the words of the weekly report.
+    const results = (preview?.changes ?? []).flatMap((change) => describeChange(change, names) ?? []).map(({ what, amount }) => `${what} ${amount}`);
+    const result = preview?.ok
+      ? `<p class="result">${esc([results.length ? t("plan.result", { what: results.join(", ") }) + "." : "", t("plan.left", { count: preview.remainingTimeUnits })].filter(Boolean).join(" "))}</p>`
+      : "";
     return `<li><span>${esc(label)}</span><small>${preview ? esc(cost(preview.timeCost, preview.moneyCostCents)) : ""}</small>
-      ${action("remove", { index: String(index), key: `remove:${index}` }, t("plan.remove"), `aria-label="${esc(t("plan.removeLabel", { label }))}"`)}${odds}${note}</li>`;
+      ${action("remove", { index: String(index), key: `remove:${index}` }, t("plan.remove"), `aria-label="${esc(t("plan.removeLabel", { label }))}"`)}${odds}${note}${result}</li>`;
   });
   const forecast = planning.forecast;
   return `<section class="card" aria-label="${t("plan.label")}">
