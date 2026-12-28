@@ -883,3 +883,10 @@ Context: the earlier design said no `0.1.0` save needed preserving; the owner re
 Chosen: `0.2.0` ships a migration from `0.1.0`.
 Rejected: refusing them because `0.1.0` cannot be played through.
 Reversibility: cheap
+
+### 2026-12-28 — Scripted win rate after the exhaustion floor
+Context: engine `f10d881` adds `minimumFreeTimeUnits` and whole-or-nothing commitments, which change what the same seeds play out to.
+Chosen: record the new figures, 6 of 10 seeds by food service and 7 of 10 by clerical work, and move the named test seeds to ones that win.
+Rejected: tuning the campaign to keep the earlier 7 and 8, which were figures for different rules.
+Reversibility: cheap
+
