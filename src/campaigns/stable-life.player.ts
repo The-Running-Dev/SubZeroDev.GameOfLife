@@ -78,6 +78,15 @@ export class Player {
     this.plannedLocation = this.kind.player.currentLocationId;
   }
 
+  /** Takes up a saved game, from the state inside its envelope. */
+  resume(envelope: string): this {
+    const loaded = this.engine.deserialize(JSON.stringify((JSON.parse(envelope) as { state: unknown }).state));
+    if (!loaded.ok || !loaded.value) throw new Error(JSON.stringify(loaded.errors));
+    this.state = loaded.value;
+    this.arrived();
+    return this;
+  }
+
   get kind(): SimulationKindState {
     return this.state.kindState as SimulationKindState;
   }

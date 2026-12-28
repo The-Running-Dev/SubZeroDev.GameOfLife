@@ -1,0 +1,21 @@
+name: Release check
+
+# The gate every publish step runs behind: it fails unless the campaign version has a complete
+# record under releases/. Nothing is published yet; a publish job added here needs `check`.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  check:
+    permissions:
+      contents: read
+    uses: The-Running-Dev/GitHub-ActionTemplates/.github/workflows/node-ci.yml@v1
+    with:
+      node-versions: '["24"]'
+      submodules: recursive
+      setup: setup
+      scripts: release:check

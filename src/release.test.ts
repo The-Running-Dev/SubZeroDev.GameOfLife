@@ -1,55 +1,88 @@
-/**
- * The release rule (`design/40-initial-release.md`, case S5). A build's rules are its engine commit
- * and its exported content, and a published campaign version names exactly one such pair.
- *
- * `releases/<version>.json` records that pair. Add one in the change that publishes a version; from
- * then on a different engine or content under the same version fails here.
- */
+/** The release rule and its kept evidence (`design/42` cases S5 and S7). */
 
-import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  buildValidatedContentRegistry,
+  createCountingIds,
+  createEngine,
+  fromPortable,
+  simulationKind,
+  type KindRegistry,
+} from "@the-running-dev/game-engine";
 import { describe, expect, it } from "vitest";
 
-interface Release {
-  version: string;
-  engineCommit: string;
-  digest: string;
-}
+import { currentBuild, refusals, type Release } from "../scripts/check-release.js";
 
-const path = (relative: string) => fileURLToPath(new URL(`../${relative}`, import.meta.url));
-const read = (relative: string) => JSON.parse(readFileSync(path(relative), "utf8"));
+const releases = fileURLToPath(new URL("../releases", import.meta.url));
+const read = (file: string) => JSON.parse(readFileSync(path.join(releases, file), "utf8"));
 
-/** What differs between a build and the record for its version. Unpublished versions owe nothing. */
-function differences(build: Release, recorded: readonly Release[]): string[] {
-  const release = recorded.find((r) => r.version === build.version);
-  if (!release) return [];
-  return (["engineCommit", "digest"] as const).filter((key) => release[key] !== build[key]);
-}
+/** Written here a second time, so a published record cannot change without this file changing. */
+const PUBLISHED: Release[] = [
+  {
+    version: "0.1.0",
+    engineCommit: "b7f9925f260959ec02fa874555a45482eb63ab49",
+    digest: "sha-256:e05c663ec7fccebd424aa9bcfc4d23206c874bb444dd5167606deb4d1a7120a1",
+  },
+];
 
-const recorded: Release[] = readdirSync(path("releases")).map((file) => read(`releases/${file}`));
-
-const [campaign] = read("content/manifest.json").campaigns as [{ version: string; digest: string }];
-const build: Release = {
-  version: campaign.version,
-  engineCommit: execFileSync("git", ["-C", path("engine"), "rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
-  digest: campaign.digest,
-};
-
-describe("a published campaign version keeps its engine and content (S5)", () => {
-  it("matches the record for its version, where it has been published", () => {
-    expect(differences(build, recorded)).toEqual([]);
+describe("releases", () => {
+  it("keeps every published record as it was", () => {
+    expect(readdirSync(releases).sort()).toEqual(PUBLISHED.map((r) => r.version));
+    for (const release of PUBLISHED) {
+      expect(read(`${release.version}/release.json`)).toEqual(release);
+      expect(refusals(release), release.version).toEqual([]);
+    }
   });
 
-  it("fails a build whose engine commit or content differs under a recorded version", () => {
-    expect(differences(build, [build])).toEqual([]);
-    expect(differences({ ...build, engineCommit: "0".repeat(40) }, [build])).toEqual(["engineCommit"]);
-    expect(differences({ ...build, digest: "sha-256:0" }, [build])).toEqual(["digest"]);
+  it("refuses to publish a version with no record", () => {
+    expect(refusals({ ...PUBLISHED[0]!, version: "9.9.9" })).toHaveLength(3);
   });
 
-  it("keeps a record of every published version under its own name", () => {
-    expect(existsSync(path("releases/0.1.0.json"))).toBe(true);
-    for (const release of recorded) expect(existsSync(path(`releases/${release.version}.json`)), release.version).toBe(true);
+  it("S5: refuses a changed engine or content under a published version", () => {
+    const [published] = PUBLISHED as [Release];
+    expect(refusals({ ...published, engineCommit: "0".repeat(40) })).toEqual(["the engine commit differs from the published one"]);
+    expect(refusals({ ...published, digest: "sha-256:0" })).toEqual(["the content differs from the published content"]);
+  });
+
+  it("refuses a record whose kept campaign was edited, or is missing", () => {
+    const copy = mkdtempSync(path.join(tmpdir(), "releases-"));
+    try {
+      cpSync(releases, copy, { recursive: true });
+      const file = path.join(copy, "0.1.0", "campaign.json");
+      const edited = read("0.1.0/campaign.json");
+      edited.campaign.content.scenarios[0].startingCashCents += 1;
+      writeFileSync(file, JSON.stringify(edited));
+      expect(refusals(PUBLISHED[0]!, copy)).toEqual(["the kept campaign is not the one the record names"]);
+      rmSync(file);
+      expect(refusals(PUBLISHED[0]!, copy)).toEqual(["0.1.0 has no campaign.json"]);
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  });
+
+  it("holds the development version to the record, once it has one", () => {
+    const build = currentBuild();
+    if (PUBLISHED.some((r) => r.version === build.version)) expect(refusals(build)).toEqual([]);
+    else expect(refusals(build)).not.toEqual([]);
+  });
+
+  it("S7: replays each published save's log on the published campaign to the same state", () => {
+    for (const { version } of PUBLISHED) {
+      const { state } = read(`${version}/save.json`);
+      const kinds = { simulation: simulationKind } as unknown as KindRegistry;
+      const registry = buildValidatedContentRegistry([fromPortable(read(`${version}/campaign.json`)).built], kinds);
+      const engine = createEngine({ kinds, registry: registry.value!, ids: createCountingIds() });
+      let replayed = engine.createGame({ campaignId: state.campaignId, seed: state.seed }).value!;
+      for (const { actionId, params } of state.actionLog) {
+        const result = engine.submitAction(replayed, actionId, params);
+        expect(result.ok, `${version} ${actionId}`).toBe(true);
+        replayed = result.value!;
+      }
+      expect(replayed.kindState).toEqual(state.kindState);
+    }
   });
 });
