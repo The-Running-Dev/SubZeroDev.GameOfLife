@@ -12,6 +12,7 @@ import {
   type ActionParams,
   type ContentRegistry,
   type Engine,
+  type GameState,
   type Scene,
   type SessionActionResult,
   type SessionLayer,
@@ -74,6 +75,16 @@ export class SaveBlockedError extends Error {
   }
 }
 
+type Week = { changes: SessionActionResult["changes"]; messages: SessionActionResult["messages"] };
+
+/** The replay behind `history()`, kept so each repaint only replays what is new. */
+interface Replayed {
+  seed: string;
+  log: string[];
+  state: GameState;
+  weeks: Week[];
+}
+
 interface Open {
   sessionId: string;
   slotId: string;
@@ -87,6 +98,7 @@ export class GameSessions {
   private readonly saves = new Map<string, SaveRecord>();
   private readonly layer: SessionLayer;
   private open: Open | undefined;
+  private replayed: Replayed | undefined;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -298,26 +310,34 @@ export class GameSessions {
    * The weekly reports of the open game, rebuilt by replaying its own seed and log, so history
    * needs no second store. Empty for a migrated game, which is no longer replayable.
    */
-  history(): { changes: SessionActionResult["changes"]; messages: SessionActionResult["messages"] }[] {
+  history(): Week[] {
     const { envelope } = this.current();
     const { state, replayCompatible, campaignId } = header(envelope);
     if (!replayCompatible) return [];
     const { engine } = this.options;
-    let replay = engine.createGame({ campaignId, seed: state.seed }).value;
-    const weeks: { changes: SessionActionResult["changes"]; messages: SessionActionResult["messages"] }[] = [];
-    for (const entry of state.actionLog) {
-      if (!replay || entry.actionId === undefined) return [];
-      const result = engine.previewAction(replay, entry.actionId, entry.params);
-      if (!result.ok) return [];
+    const log = state.actionLog.map((entry) => JSON.stringify(entry));
+    let cache = this.replayed;
+    if (!cache || cache.seed !== state.seed || cache.log.some((entry, i) => entry !== log[i])) {
+      const start = engine.createGame({ campaignId, seed: state.seed }).value;
+      if (!start) return [];
+      cache = { seed: state.seed, log: [], state: start, weeks: [] };
+    }
+    for (const [i, entry] of state.actionLog.entries()) {
+      if (i < cache.log.length) continue;
+      if (entry.actionId === undefined) return [];
+      const result = engine.previewAction(cache.state, entry.actionId, entry.params);
+      if (!result.ok || !result.value) return [];
       if (entry.actionId === "end_week") {
-        weeks.push({
+        cache.weeks.push({
           changes: result.changes.filter((change) => change.visible),
           messages: result.messages.filter((message) => message.visible),
         });
       }
-      replay = result.value;
+      cache.state = result.value;
+      cache.log.push(log[i]!);
     }
-    return weeks;
+    this.replayed = cache;
+    return [...cache.weeks];
   }
 }
 

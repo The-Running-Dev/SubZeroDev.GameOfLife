@@ -23,11 +23,23 @@ const action = (name: string, data: Record<string, string>, label: string, extra
 const cost = (timeCost: number, moneyCostCents: number): string =>
   [timeCost ? `${timeCost} time` : "", moneyCostCents ? money(moneyCostCents) : ""].filter(Boolean).join(" · ") || "free";
 
+/** A target may be a definition, or an instance that points at one. */
+function targetName(id: string, model: Model): string {
+  const { inventory, activeOpportunities, pendingEventResponses } = model.view;
+  const definition =
+    inventory.find((i) => i.instanceId === id)?.definitionId ??
+    activeOpportunities.find((o) => o.id === id)?.targetId ??
+    pendingEventResponses.find((r) => r.id === id)?.eventId;
+  return model.names.name(definition ?? id);
+}
+
+/** The actions that move an amount the player chooses. */
+const AMOUNT_ACTIONS = new Set(["borrow_money", "repay_debt", "deposit_savings", "invest"]);
+
 function optionLabel(option: PlanOption, model: Model): string {
   const verb = ACTION_LABELS[option.actionType] ?? humanize(option.actionType);
   if (!option.targetId) return verb;
-  const owned = model.view.inventory.find((i) => i.instanceId === option.targetId);
-  return `${verb} ${model.names.name(owned?.definitionId ?? option.targetId)}`;
+  return `${verb} ${targetName(option.targetId, model)}`;
 }
 
 /** An unavailable option stays visible and focusable, with the engine's reason beside it. */
@@ -40,7 +52,13 @@ function optionButton(option: PlanOption, model: Model, label = optionLabel(opti
   if (option.targetId) data["target"] = option.targetId;
   if (option.choiceId) data["choice"] = option.choiceId;
   const key = `${option.actionType}:${option.targetId ?? ""}:${option.choiceId ?? ""}`;
-  return `<li class="option">${action("plan", { ...data, key }, `<span>${esc(label)}</span><small>${esc(cost(option.timeCost, option.moneyCostCents))}</small>`, option.available ? "" : 'aria-disabled="true"')}${why ? `<p class="why">${esc(why)}</p>` : ""}</li>`;
+  const amount =
+    AMOUNT_ACTIONS.has(option.actionType) && option.available
+      ? `<label class="amount">Amount in dollars <input type="number" min="1" step="1" inputmode="numeric" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="100" /></label>`
+      : "";
+  const price = option.successChance === undefined ? cost(option.timeCost, option.moneyCostCents) : `${cost(option.timeCost, option.moneyCostCents)} · ${option.successChance}% chance`;
+  // A chosen amount is priced once it is in the plan, not on the button.
+  return `<li class="option">${amount}${action("plan", { ...data, key }, `<span>${esc(label)}</span><small>${esc(AMOUNT_ACTIONS.has(option.actionType) ? cost(option.timeCost, 0) : price)}</small>`, option.available ? "" : 'aria-disabled="true"')}${why ? `<p class="why">${esc(why)}</p>` : ""}</li>`;
 }
 
 function events(model: Model): string {
@@ -92,9 +110,8 @@ function plan(model: Model): string {
   const planning = view.planning;
   const entries = view.plan.actions.map((planned, index) => {
     const preview = planning.entries.find((e) => e.index === index);
-    const owned = view.inventory.find((i) => i.instanceId === planned.targetId);
-    const event = view.pendingEventResponses.find((r) => r.id === planned.targetId);
-    const target = planned.targetId ? names.name(owned?.definitionId ?? event?.eventId ?? planned.targetId) : "";
+    const amount = (planned.parameters as { amountCents?: number }).amountCents;
+    const target = planned.targetId ? targetName(planned.targetId, model) : amount ? money(amount) : "";
     const label = `${ACTION_LABELS[planned.type] ?? humanize(planned.type)} ${target}`.trim();
     const note = preview && !preview.ok ? `<p class="why">Will be refused: ${esc(names.text(preview.messageKey, preview.reasonCode ?? "not possible"))}</p>` : "";
     return `<li><span>${esc(label)}</span><small>${preview ? esc(cost(preview.timeCost, preview.moneyCostCents)) : ""}</small>
@@ -146,6 +163,8 @@ function life(model: Model): string {
     <dt>Highest career tier</dt><dd>${esc(humanize(view.career.highestTierAchieved))}</dd>
     <dt>Studying</dt><dd>${list(view.education.enrollments.filter((e) => e.status === "active").map((e) => names.name(e.courseId)))}</dd>
     <dt>Qualifications</dt><dd>${list(view.education.credentials.map((c) => humanize(c.level)))}</dd>
+    <dt>Hours already committed</dt><dd>${view.calendar.committedTimeUnits} of ${view.calendar.totalTimeUnits}</dd>
+    <dt>Eviction notice</dt><dd>${esc(humanize((view.housing as { evictionStage?: string }).evictionStage ?? "none"))}</dd>
     <dt>Home</dt><dd>${esc(names.name(view.housing.definitionId))}${view.housing.overdueRentCents ? `, <span class="bad">${money(view.housing.overdueRentCents)} overdue</span>` : ""}</dd>
     <dt>Debt</dt><dd>${money(view.finances.debtCents)}</dd>
     <dt>Belongings</dt><dd>${list(view.inventory.map((i) => `${names.name(i.definitionId)}${i.broken ? " (broken)" : ""}`))}</dd>

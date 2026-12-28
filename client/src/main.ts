@@ -156,9 +156,15 @@ async function handle(button: HTMLElement): Promise<void> {
       return showGame();
     case "plan": {
       if (button.getAttribute("aria-disabled") === "true") return;
-      const params: Record<string, string> = { actionType: data["type"]! };
+      const params: Record<string, string | number> = { actionType: data["type"]! };
       if (data["target"]) params["targetId"] = data["target"];
       if (data["choice"]) params["choiceId"] = data["choice"];
+      const amount = app.querySelector<HTMLInputElement>(`input[data-amount="${CSS.escape(data["type"]!)}"]`);
+      if (amount) {
+        const cents = Math.round(Number(amount.value) * 100);
+        if (!(cents > 0)) return showDialog("Not possible", "<p>Enter an amount above zero.</p>", closeButton());
+        Object.assign(params, { amountCents: cents });
+      }
       if (await submit("plan.add", params)) announce("Added to the plan.");
       return showGame();
     }
