@@ -64,7 +64,7 @@ for (const game of games) {
         }),
     );
     // The screens reached the very state the engine reaches when driven directly.
-    expect(JSON.stringify(JSON.parse(envelope).state).replace(/"gameId":"[^"]+"/, '"gameId":"x"')).toBe(game.state);
+    expect({ ...JSON.parse(envelope).state, gameId: "x" }).toEqual(JSON.parse(game.state));
     await page.screenshot({ path: info.outputPath("ending.png") });
     console.log(`${info.project.name} ${game.name}: ${game.actions.length} actions, envelope ${envelope.length} chars, slowest action ${worst} ms`);
     expect(errors).toEqual([]);

@@ -24,8 +24,8 @@ import { SlotConflictError, type SaveStorage } from "./storage.js";
 type SaveRecord = Parameters<SessionPersistence["saves"]["put"]>[0];
 type SessionRecordValue = Parameters<SessionPersistence["sessions"]["put"]>[0];
 
-/** A size check before parsing. Provisional until week-52 envelopes are measured. */
-export const MAX_ENVELOPE_CHARS = 8 * 1024 * 1024;
+/** A size check before parsing, about 50 times the largest measured year (client/README.md). */
+export const MAX_ENVELOPE_CHARS = 2 * 1024 * 1024;
 
 export type LoadProblem = "damaged" | "unreadable_version" | "other_game" | "too_large" | "missing";
 

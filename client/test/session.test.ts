@@ -100,7 +100,7 @@ describe("saves (CL5, CL8, CL9, CL10)", () => {
 
   it.each([
     ["damaged", (s: string) => s.slice(0, 40)],
-    ["damaged", (s: string) => s.replace('"cashCents":20000', '"cashCents":99999999')],
+    ["damaged", (s: string) => s.replace(/"cashCents":\d+/, '"cashCents":99999999')],
     ["unreadable_version", (s: string) => s.replace('"saveFormatVersion":1', '"saveFormatVersion":9')],
   ])("CL5/CL10: reports a %s save and leaves its bytes alone", async (problem, spoil) => {
     const { storage, game, record } = await started();

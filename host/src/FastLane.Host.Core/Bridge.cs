@@ -18,8 +18,8 @@ public interface IFileDialogs
 public sealed class Bridge(SlotStore store, IFileDialogs dialogs, string origin)
 {
     public const int Version = 1;
-    /// <summary>The client's envelope limit. Provisional until week-52 saves are measured.</summary>
-    public const int MaxEnvelopeChars = 8 * 1024 * 1024;
+    /// <summary>The client's envelope limit; the measurement behind it is in client/README.md.</summary>
+    public const int MaxEnvelopeChars = 2 * 1024 * 1024;
     /// <summary>An envelope escaped inside a JSON string can grow, so the message limit is higher.</summary>
     public const int MaxMessageChars = 2 * MaxEnvelopeChars;
 

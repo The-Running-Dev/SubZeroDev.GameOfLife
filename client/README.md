@@ -14,3 +14,11 @@ One TypeScript and Vite web app, served to browsers as static files and bundled 
 
 `src/platform/` has no game specifics (session, save storage, host bridge), so it can be extracted if a
 second game needs it. `src/ui/` is this game's presentation.
+
+## Save size
+
+Measured 2026-12-28 on engine 6f3d653, whole years clicked through in Chromium: the largest envelope was
+40,070 characters (won at week 48, 358 actions), a year lost at week 52 was 36,269, and the slowest single
+action, including the save, took under 300 ms. The limit is 2 Mi characters, about 50 times the largest,
+because the action log also grows each time a plan is changed. The host enforces the same number. Windows
+write time has not been measured.

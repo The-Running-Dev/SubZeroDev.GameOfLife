@@ -177,3 +177,13 @@ test("reports a damaged save, leaves it, and offers the previous copy", async ({
   await page.getByRole("button", { name: /^Load the previous copy/ }).click();
   await expect(plan(page)).toContainText("Nothing planned yet.");
 });
+
+test("plans a loan with an amount the player types", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
+  await page.locator('[data-type="travel"][data-target="market"]').click();
+  await page.locator('[data-type="travel"][data-target="bank"]').click();
+  await page.locator('[data-amount="borrow_money"]').fill("150");
+  await page.locator('[data-do="plan"][data-type="borrow_money"]').click();
+  await expect(page.locator(".plan")).toContainText("$150");
+});
