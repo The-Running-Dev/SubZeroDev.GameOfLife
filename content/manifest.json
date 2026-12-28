@@ -11,14 +11,14 @@
       "file": "classic.json",
       "id": "life-in-the-fast-lane-classic",
       "version": "0.2.0",
-      "digest": "sha-256:75d2b25d6dae0f3d939add2ea2c56e9250b3037d29469a400a2e1b14d41381bd"
+      "digest": "sha-256:7f09c67a1ea03518ecdfc64d417f5eeed3db7cd3e2727c79409c8970ddc82826"
     },
     {
       "file": "classic-hard.json",
       "id": "life-in-the-fast-lane-classic-hard",
       "version": "0.2.0",
-      "digest": "sha-256:77984d18f5003cc4485abfcdfae4f2ffae86fb233dae8b932ece5bd6c7b02763"
+      "digest": "sha-256:729b5f0243ae358f7b5ade7f11485185688ee4fdf5131bcdbda90b2993c993e1"
     }
   ],
-  "resolution": "sha-256:092a6b22cf969a582b7ef54b615fbd7cb7387bfad754d0b7766b6b4ab57fc609"
+  "resolution": "sha-256:5907b1e732d6c9e53f43efe609d9b6932af224cf1e14aeb335f7837c2febdab5"
 }

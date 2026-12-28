@@ -63,6 +63,8 @@ function sourceFor(variant: Variant): SimulationCampaignSource {
     rivalRules: "full",
     scenarios: stableLifeSource.scenarios.map((scenario) => ({
       ...scenario,
+      // Only a classic scenario can be ended by a rival.
+      mode: "classic",
       rivals: [{
         agentId: RIVAL_ID,
         strategyId: variant.strategyId,

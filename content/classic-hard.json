@@ -3462,7 +3462,7 @@
             "goal-stable-life"
           ],
           "weekLimit": 52,
-          "mode": "challenge",
+          "mode": "classic",
           "goalFailurePrecedence": "goals_win",
           "rivals": [
             {
