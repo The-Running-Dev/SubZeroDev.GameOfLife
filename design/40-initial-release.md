@@ -1,16 +1,21 @@
 # Initial release — the reconciled design
 
-What the first playable Life in the Fast Lane contains, what has to change to get there, and the order the
+What the initial release of Life in the Fast Lane contains, what has to change to get there, and the order the
 work goes in. It reconciles the specs in `docs/docs/games/` with what the engine does today. Where this file
 and `03-game-design.md` differ, this file describes the initial release only; `03` stays the full design.
+
+It is delivered in two stages. The **first slice** is a solo playable game on web and Windows. The **initial
+release** is that plus the AI rival and the rest of §5's release list. The first slice is not the release, and
+it is not Classic mode.
 
 ## Inputs
 
 | Input | Revision |
 |---|---|
 | GameOfLife `main` | `63efd08a1fed414a42ca4a40729fed105cfdfcba` |
-| Engine pin today | `b7f9925f260959ec02fa874555a45482eb63ab49` (`v0.14.0`) |
-| GameEngine `main`, the base for engine work | `d8712e724ba07dfdf928a9c859084d297906c77f` (0.21.0) |
+| Engine pin today | `b7f9925f260959ec02fa874555a45482eb63ab49` (`v0.14.0`), outdated and not to be fixed |
+| GameEngine `main`, the new baseline | `d8712e724ba07dfdf928a9c859084d297906c77f` (0.21.0) |
+| Latest GameEngine release | `v0.21.0` = `4a29aa53a51f6a00309c739f0768dfb65b93e60b`, three commits behind `main`, without S208 content adoption |
 | Ogre snapshot | SHA-256 `489344c1…3ae990`, source commit `cea77e440f0ead4dff30b3bee59fb6620c456bb9` |
 | Hollow Moon (reference for §5, private repository) | `625be0e692ba612a5b092818a74523b03d74364e` |
 
@@ -18,18 +23,17 @@ The published campaign cannot be played today: no location lists `travel`, `care
 never written so the scenario goal cannot complete, and a hired player is paid without working. All checks
 pass regardless, because no test plays the campaign through the engine.
 
+The pin moves first, in its own commit: submodule to the `main` SHA above, `package-lock.json` corrected (it
+still says 0.12.0), content regenerated, `npm run check` run. It moves again to each merged engine fix.
+
 ## 1. Scope
 
 **One scenario, "Stable Life":** 52 weeks, 14 time units a week, the §16.2 map, two career paths that each
 reach `skilled` or better (food service and clerical), courses, four housing tiers, items, events with
 choices, save and load, on the web and on Windows. All content and art is new.
 
-**Not in it:** rival, investments and savings accounts, salary negotiation, weekly economy movement,
-layoffs, skill checks, businesses, projects, opportunities, the Bulgaria pack, accounts, cloud sync,
-translation, sound, offline PWA.
-
-The specs' own definition of done (`life-in-the-fast-lane.md`) also asks for a text client, MCP play, all
-twenty acceptance criteria of `04` §19 and a culture pack. This release does not claim that milestone.
+**Initial release adds:** the AI rival and Classic mode, a savings account with withdrawal, and the items
+marked *Release* in §5.
 
 ## 2. Mechanics against Ogre
 
@@ -40,7 +44,7 @@ the per-item reasoning and acceptance tests. Its calls stand except where this t
 |---|---|---|
 | O1, O3, O4, O10, O11, O23, O29 | Keep the spec | engine today, E6, content |
 | O2 immediate actions | **Changed:** keep the weekly plan. Feedback comes from a per-entry preview | E7, client |
-| O5, O6, O8, O9, O17, O21, O28 (visible costs, reasons, forecast, ledger, progress) | Adopt | E7, client |
+| O5, O6, O8, O9, O17, O21, O28 (visible costs, reasons, forecast, ledger, progress) | Adopt | E7, E10, client |
 | O7 three meters, O12 lottery, O14 mugging everything, O16 newspaper, O18 single ladder | Reject | |
 | O13 investments, O15 economy trend | Defer | |
 | O19 layoffs and raises | **Changed:** defer both. Job risk comes from missed work | E2 |
@@ -48,29 +52,39 @@ the per-item reasoning and acceptance tests. Its calls stand except where this t
 | O22, O24, O31, O36, O39 | Defer | |
 | O25 purchases trigger events, O26 every event has a free choice, O38 first-step hint | Adopt | content, client |
 | O27, O33, O34, O37, O40 (Ogre writing and art, client-side save repair, online play, page-text translation) | Reject | |
-| O30 rival goose | Defer; the scenario mode becomes `challenge` | content |
+| O30 rival | **Required for the release**, deferred from the first slice; the first slice's mode is `challenge` | §4 |
 | O32 autosave, O35 keyboard and phone layout | Adopt | client |
 
 ## 3. Engine changes (GameEngine)
 
 Owned and contracted by GameEngine (`design/20-contract.md`); this is the request. Every new campaign field
-is optional and absent means today's behaviour, except E1 and E7. No saved-state shape changes, so
-`kindVersion` stays. Each new field passes through the builder, Tier 1 validation and the portable format.
-Every state change is visible and carries a reason.
+is optional and absent means today's behaviour; E1, E7 and the defect fixes noted are unconditional. E1–E7 change
+no saved-state shape. Every state change is visible and carries a reason. New fields pass through the builder,
+Tier 1 validation and the portable format. Each defect gets a regression test that fails before the fix.
 
 | Id | Change | Why |
 |---|---|---|
-| E1 | Hire and promotion set `career.highestTierAchieved` (defect fix) | tier goals cannot complete |
+| E1 | Hire and promotion set `career.highestTierAchieved`; a promotion emits a change and a message (defect fix) | tier goals cannot complete; promotion is silent |
 | E2 | `employmentRules { commitsTime, payRequiresAttendance, allowJobChange, enforceTermination }` | jobs reserve no time, pay without work, cannot be left for another, never end |
 | E3 | `ItemDefinition.consumable { group, needDeltas }`; the oldest of each group is used up each week | one grocery purchase feeds the player forever |
 | E4 | `needThresholds[] { need, atOrBelow \| atOrAbove, needDeltas?, committedTimeUnits? }` | an empty need has no consequence |
 | E5 | `eventEffects: "once"`: need effects change base needs once; `money` and `relationship` rewards apply | event effects are permanent and event money does nothing |
-| E6 | `rentShortfall: "arrears"`: cash stops at 0, only the unpaid part is overdue | missed rent is taken from cash and also owed |
-| E7 | `SimulationView.planning`: per-entry preview, post-plan totals, options with reasons, week forecast | a client would have to re-derive rules; `previewAction("end_week")` reveals the week's random events |
+| E6 | `rentShortfall: "arrears"`: cash stops at 0, only the unpaid part is overdue. `finances.overdueBalanceCents` tracks the total (defect fix) | missed rent is charged twice; the field is never written |
+| E7 | `SimulationView.planning`: per-entry preview, totals, options with reasons, week forecast | a client would have to re-derive rules; `previewAction("end_week")` reveals the week's random events |
+| E8 | `checks: "roll"`: event, maintenance and hiring checks and `promotionPaths.baseChance` are rolled | declared checks never run |
+| E9 | `rewards: "all"`: every reward type applies wherever declared; accepting a job offer or promotion changes the job | only skill rewards apply; accepting an opportunity only removes it |
+| E10 | `planValidation: "strict"`: `plan.add` refuses what the post-plan state would refuse, with that reason | invalid and unaffordable actions are accepted until the week ends |
+| E11 | `housingEffects: "weekly"`: the home's recovery, happiness and health modifiers apply | better housing only costs more |
+| E12 | `debtInterestBasisPointsPerWeek` | borrowing is free |
+| E14 | `traitEffects: "apply"` | backgrounds grant traits that do nothing |
 
-E2: with `commitsTime` the job's weekly hours are committed at the start of the week, and `work` becomes a
-free once-a-week attendance mark at the workplace, the pattern courses already use. A termination rule that
-holds adds a warning; more than `warningsBeforeTermination` ends the job; a clean week resets the count.
+There is no E13. E2: with `commitsTime` the job's weekly hours are committed at the start of the week, and `work`
+becomes a free once-a-week attendance mark at the workplace, the pattern courses already use. A termination rule
+that holds adds a warning; more than `warningsBeforeTermination` ends the job; a clean week resets the count.
+
+E8: chance = 50 + skill or attribute value − difficulty + weighted modifiers, clamped to the definition's bounds
+(5 and 95 by default). Planning shows the chance, never the roll, and a planned action's random result never makes
+a later planned action invalid.
 
 E7's shape:
 
@@ -79,16 +93,69 @@ planning: {
   entries: { index; actionType; targetId?; ok; reasonCode?; messageKey?; timeCost; moneyCostCents }[];
   plannedTimeUnits; remainingTimeUnits; locationId; cashCents;          // after the plan
   options: { actionType; targetId?; choiceId?; available; reasonCode?; messageKey?; unmet?: LocKey[];
-             timeCost; moneyCostCents }[];                              // at the post-plan state
+             successChance?; timeCost; moneyCostCents }[];              // at the post-plan state
   forecast: { wageCents; housingChargeCents; shortfallCents;
               consumption: { group; definitionId? }[] };
 }
 ```
 
 It runs the same resolvers on a copy, skips a refused entry, never runs end-of-week, exposes no hidden value
-and no random outcome.
+and no random outcome. E10 and E7 together answer the planning defect: E10 refuses the bad action when it is
+added, and E7 reports an entry that a later `plan.remove` invalidated, which `end_week` still refuses.
 
-## 4. Campaign changes (GameOfLife)
+E1–E7 are also written so the rival can follow: rules take an actor, planning is computed for an `actorId`, new
+per-person state sits on `ActorState`, and random streams are keyed per actor.
+
+## 4. The AI rival
+
+Required for the initial release, in its own engine and content slices. What exists today is a seam: rival actors
+are created, one strategy applies for the first job, only `apply_for_job` is actor-aware, and most end-of-week
+systems serve the player alone. A rival cannot work, pay rent, study or win.
+
+| Id | Engine capability |
+|---|---|
+| R1 | Every resolver and end-of-week system runs for any actor, with its own time budget, needs, effects, pending events and goals. This moves player-only state onto the actor: a `kindVersion` bump with a `Kind.migrateState` for solo saves |
+| R2 | Strategies decide from the public view, their own actor and E7's options for that actor, within `planningDepth`. At least two personalities |
+| R3 | Contested jobs, promotion slots, course seats and housing (`03` §14.3). `unlockedBy` gating |
+| R4 | `classic` mode: a rival's completion ends the game with its own resolution and terminal id; the view shows the rival's public progress |
+| R5 | Explicit difficulty selection, the only source of rival advantage |
+
+**Rules of fairness.** The rival uses the same resolvers, costs and checks, and receives only what a client of
+that actor would. Its draws use its own agent streams, so adding a rival does not change the player's rolls
+where nothing is contested. It gets no money, promotion or immunity that difficulty does not declare.
+
+**Two choices made here.** A contested position goes to the larger success margin, with a tie broken by a seeded
+roll from the world stream, as `03` §14.3 says. The engine's current `resolveContest` breaks ties on actor id,
+which would settle every tie the same way, so its contract needs amending. If player and rival complete their
+goals in the same week, the player wins, in the spirit of `03` §13.2.
+
+**Tests.** Over at least 100 seeds: the rival progresses through work, study and promotion; an idle player
+loses to it; a competent scripted player can beat it; every rival action passes the same validation; it never
+spends consecutive weeks doing nothing while its goals are unmet; and the same seed and log replay identically.
+
+## 5. Declared but unimplemented mechanics
+
+*Slice* is the first slice, *Release* the initial release, *Later* explicitly deferred beyond it.
+
+| Mechanic | Class | Note |
+|---|---|---|
+| Checks, all rewards, opportunity acceptance, termination, promotion feedback | Slice | E2, E8, E9 |
+| Trait effects, housing modifiers, debt interest | Slice | E14, E11, E12 |
+| Contested positions, seats, housing units; `unlockedBy`; difficulties; more rival strategies | Release | R2–R5 |
+| Job performance factors (`03` §6.3) | Release | until then performance follows attendance only |
+| Savings and withdrawal (vision §4.1 lists savings) | Release | needs a `withdraw_savings` action |
+| Negotiation, limited so raises cannot compound weekly | Release | content omits it until limited |
+| Text client and MCP play of this campaign; Bulgaria culture pack | Release | required by `life-in-the-fast-lane.md` |
+| Investment returns, performance bonus and commission | Later | no content uses them |
+| Economy movement and layoffs (`03` §15) | Later | job risk comes from missed work |
+| Skill decay; commute modifiers; damage and maintenance risk; random item breakage | Later | condition still decays and needs maintenance |
+| Homelessness after eviction | Later | eviction ends Stable Life |
+| More than one random event a week | Later | |
+| Projects and businesses content | Later | the engine systems exist |
+
+## 6. Campaign and clients
+
+### Campaign changes
 
 Version `0.2.0`. No saves of `0.1.0` need preserving, since it cannot be played.
 
@@ -96,7 +163,8 @@ Version `0.2.0`. No saves of `0.1.0` need preserving, since it cannot be played.
    `maintain_item`, `repair_item` at Home. No location lists `eat`, `invest`, `deposit_savings` or
    `negotiate_job_terms` (`deposit_savings` has no withdrawal, so it is a one-way trap).
 2. **Rules.** All four `employmentRules`, `attendanceTracking`, `eventEffects: "once"`,
-   `rentShortfall: "arrears"`, `emptyPlanPolicy: "permit"`.
+   `rentShortfall: "arrears"`, `checks: "roll"`, `rewards: "all"`, `planValidation: "strict"`,
+   `housingEffects: "weekly"`, `traitEffects: "apply"`, debt interest, `emptyPlanPolicy: "permit"`.
 3. **Needs.** `needDriftPerWeek` starts from `03` §3.3 (health 0, energy −10, happiness −2, satiety −25,
    stress −5). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week; stress 80 or more
    costs 4 health and 4 happiness; happiness 19 or less adds 5 stress.
@@ -111,29 +179,27 @@ Version `0.2.0`. No saves of `0.1.0` need preserving, since it cannot be played.
    Failure: eviction stage `evicted`, or health 0.
 8. **Events.** At least 12 of the 30 offer a choice (6 today), each with a free, zero-time option. Repeatable
    events have `cooldownWeeks`, without which an event fires once per game. At least 3 are gated on owning an
-   item. No `check` fields, which are never rolled.
-9. **Headlines.** At least 12, in the voice of `02`.
+   item. Checks where a choice should be risky.
+9. **Headlines and opportunities.** At least 12 headlines in the voice of `02`, and at least 4 opportunities.
 10. **Balance.** §16.4's prices and wages are the starting point. They stay provisional until the scripted
-    players of §6 show the scenario is winnable and losable.
+    players of §7 show the scenario is winnable and losable.
 
-## 5. Client and Windows host
+### Ownership (decided by the owner, 2026-12-28)
 
-### Placement — needs the owner's decision
+This repository owns game content and presentation, the shared client and UI, the web application, the Windows
+host, and the game's builds, packaging and distribution. GameEngine owns reusable simulation, runtime, authoring
+and client integration. Platform owns shared hosting infrastructure where applicable. No game UI goes into the
+engine, the game takes no dependency on Hollow Moon, and the clients get no separate repository. Existing
+reusable infrastructure is consumed; anything new and reusable is extracted deliberately.
 
-`00-brief.md` puts clients in GameEngine and hosting in Platform, permanently out of scope here.
+| Layout | Holds |
+|---|---|
+| `client/` | game screens and presentation |
+| `client/src/platform/` | session, the `persist`/`recover` interface and the host bridge, with no game specifics, so it can be extracted |
+| web build | static files; where they are served is a later, separately approved step |
+| `host/` | the Windows host |
 
-| Option | For | Against |
-|---|---|---|
-| **A. `client/` and `host/` in GameOfLife** (recommended) | game presentation sits with its content; one PR can change both; no new repository | amends the brief; a content repository gains a web app and a .NET host; reuse by another simulation game means extracting it later |
-| B. A simulation client in GameEngine | no change to this brief | game-specific screens and art in a game-agnostic engine |
-| C. A new client repository | cleanest boundaries; this brief barely changes | the owner has to create and add it; every change spans three repositories |
-| D. SubZeroDev.Platform | it owns hosting | nothing here needs a server; not part of this project |
-
-Amendment for A: replace "the core, the kinds, and the clients live in SubZeroDev.GameEngine" with "the core
-and the kinds live in SubZeroDev.GameEngine; this game's own client and local desktop host live here", and
-keep server hosting with Platform. The Environment section then names the two added toolchains.
-
-### What the client does (any placement)
+### What the client does
 
 - One plain TypeScript, Vite and DOM app, no game framework, running the engine in the browser over
   `content/stable-life.json`. Engine `main` and this campaign bundle for a browser and run in Chromium. No server.
@@ -145,48 +211,168 @@ keep server hosting with Platform. The Environment section then names the two ad
   results, end-week confirmation from the forecast, weekly report built from state changes and messages,
   events, status and goals, ending.
 - A multi-hop destination is several `travel` entries.
-- Saves: one `persist`/`recover` interface with a browser and a Windows implementation, over engine
-  `serialize`/`deserialize` and `migrate`. Autosave after every accepted action; write first, adopt on
-  success; keep the previous copy; manual slots; file export and import. A save that fails to load is reported
-  and never overwritten. A save records the engine and campaign versions, and a later content update ships a
-  migration for it.
+- Saves follow the save contract below.
 - Playable by keyboard alone and at 390 px width.
+
+### Save contract
+
+**What is saved.** The engine's `SaveEnvelope` string, exactly as `saveGame` produced it. It already carries the
+save format and serialization versions, the engine version, kind and campaign identity and versions,
+`replayCompatible`, a checksum and the `GameState` with its action log. A client never edits or re-serializes
+it, adds no field to it, and holds no other mutable copy of gameplay state. An exported file is that string.
+
+**How the engine is driven.** The client runs `createSessionLayer` with an in-memory `SessionPersistence`. After
+every accepted command it calls `saveGame` and writes the resulting envelope. Restoring puts an envelope into
+the in-memory save records and calls `loadGame`. The engine's session records are **not** the durable save: they
+hold bare state, and `deserialize` neither migrates nor checks the kind version.
+
+**What is stored.** One record per slot, owned by the client:
+
+```ts
+interface SlotRecord {
+  slotFormat: 1;
+  slotId: string;
+  generation: number;   // 1 on the first write, +1 on each later one
+  current: string;      // SaveEnvelope
+  previous?: string;    // the envelope `current` replaced
+  savedAt: string;
+}
+
+interface SaveStorage {
+  list(): Promise<readonly SlotSummary[]>;
+  read(slotId: string): Promise<SlotRecord | undefined>;
+  write(slotId: string, envelope: string, expectedGeneration: number): Promise<number>; // 0 creates
+  remove(slotId: string, expectedGeneration: number): Promise<void>;
+}
+```
+
+- Each game has its own autosave slot, and Continue opens the newest. Manual saves are separate slots.
+- `write` is atomic. It refuses with a conflict when the stored generation is not the expected one, and otherwise
+  moves `current` to `previous` in the same step.
+- Commands and writes run one at a time. No further command is accepted until the last write succeeds. A failed
+  write shows "not saved", offers a retry and an export of the unsaved envelope.
+- On a conflict (another tab or process wrote the slot) the client stops and offers to reload the stored game or
+  to keep its own as a new slot. It never merges and never overwrites.
+
+**Loading.** Every envelope, stored or imported, passes a size check and then `loadGame`, which validates shape,
+checksum, identities and kind state, and migrates.
+
+| Engine code | The player is told |
+|---|---|
+| `invalid_state` | the save is damaged |
+| `save_requires_migration`, `migration_failed` | the save is from a version this build cannot read |
+| `unknown_campaign`, `unknown_kind` | the save is not for this game |
+
+- Bytes that failed to load are never overwritten, moved or deleted unless the player asks. That slot accepts no
+  writes. If `previous` loads, the client offers it and continues in a new slot.
+- If loading migrated the save, the game continues in a new slot and the original stays. `replayCompatible`
+  becomes `false` and stays so.
+- A content or engine change that alters ids or state shape raises the campaign or kind version and ships a
+  migration from the previous published version. The repository keeps one envelope from each published version,
+  and CI loads them all. `0.1.0` cannot be played and needs no migration.
+- A migration accepts one predecessor version only. A save two published versions old is refused until the engine
+  supports a chain, which has to land before a third version is published.
+
+**Determinism.** A restored game gives the same `serialize()` output as the one saved, and replaying its seed and
+log gives the same state.
+
+**Browser storage.** IndexedDB, with the generation check and the write in one `readwrite` transaction, so two
+tabs cannot both succeed. The client asks for persistent storage and says that export is the backup.
+
+**Windows storage.** One file per slot under `%LOCALAPPDATA%`, written to a temporary file in the same folder,
+flushed, then atomically replaced, keeping a `.bak`. The generation check and replace happen under an exclusive
+per-slot lock, which also covers a second instance. A damaged main file is read from `.bak` and kept. A leftover
+temporary file is ignored.
+
+**Sizes.** Envelope size and write time are measured at week 52 over several complete playthroughs on different
+paths, including the busiest plans. Storage and bridge limits are set from those numbers, with their headroom
+stated, after the measurement. Hollow Moon's 256 KB is not carried over.
+
+Not stored in the first release: a `ProfileStore`, so achievements are not carried between games.
 
 ### Windows host
 
 A trimmed WPF and WebView2 host (.NET 10) serving the same built web app offline, with no game logic. It
-follows the patterns Hollow Moon uses: a virtual host name; external requests, navigation, downloads and
-permissions blocked; a versioned message bridge with request ids, acknowledgements and size checks; saves
-under `%LOCALAPPDATA%` written to a temporary file, flushed, atomically replaced, with a `.bak`. Licensing,
-updater, installer framework and native panels are left out.
+follows the patterns Hollow Moon uses. Licensing, updater, installer framework and native panels are left out.
+
+- The app loads only its bundled files, from a virtual host name. No development server.
+- Navigation and resource requests outside that origin, new windows, downloads and permission requests are
+  blocked. Developer tools and remote debugging are off outside test builds.
+- The message bridge accepts messages from that origin only. Each has a protocol version, a request id and a
+  known type, and each gets one acknowledgement or typed error. Unknown, malformed or oversized messages are
+  refused. The page never supplies a path: slot ids are checked against a fixed pattern.
+- The bridge carries `SaveStorage` and nothing else that writes. Envelopes are opaque strings to the host.
+- Export and import go through native file dialogs.
 
 Hollow Moon is private and this repository is public, so the host is **written for this game, not copied**.
-Copying its code would publish it, which only the owner can allow. A single-file HTML build would be a much
-cheaper local target, but loses file-backed saves, backups and an application window.
+Copying its code would publish it, which only the owner can allow.
 
-A save exported from one client loads in the other, and the same seed and actions give byte-identical
-`serialize()` output. Hollow Moon's host was read and not run, and Windows acceptance for this game cannot run
-in a Linux cloud session; it needs a written host procedure or a Windows runner.
+A save exported from one client loads in the other. Hollow Moon's host was read and not run.
 
-## 6. Acceptance for the release
+## 7. Acceptance
 
-1. Scripted players using only public engine calls on the exported JSON: a win by food service, a win by
-   clerical, a loss by eviction, a loss at week 52. No run is won by borrowing or by repeating one action.
-2. Every state change in a week's report has a reason, and cash and need differences equal their sum.
-3. A mid-week save and reload gives byte-identical `serialize()` output; replaying seed and log does too.
-4. A full game played by hand in the built web client, with screenshots.
-5. The same seed and log in web and Windows clients give identical state.
-6. `npm run check` and `tools/Test-SpecSet.ps1` pass.
+End-to-end tests drive only public engine operations on the exported JSON, or the built clients. Passing unit
+tests are not playthrough evidence, and nothing unchecked counts as verified.
 
-## 7. Work order
+**First slice**
+
+1. A new game travels between locations; takes a job, works, is paid; studies and earns a credential; is promoted.
+2. Buys, consumes and maintains; pays rent, borrows, repays, misses rent and is evicted.
+3. Invalid and unaffordable actions are refused when planned, and previewed costs equal charged costs.
+4. Events with choices and their rewards, and accepted opportunities, change state as stated.
+5. Scripted players win by food service and by clerical work, lose by eviction and lose at week 52, over several
+   seeds. No win comes from borrowing or from repeating one action.
+6. Every state change in a week's report has a reason, and cash and need differences equal their sum.
+7. A mid-week save and reload, and a replay of seed and log, give byte-identical `serialize()` output.
+8. A full game played by hand in the web client, with screenshots; keyboard only and at 390 px.
+9. The same seed and log give identical state in web and Windows.
+10. `npm run check` and `tools/Test-SpecSet.ps1` pass.
+
+**Initial release** adds: the rival tests of §4; the game playable through the text client and MCP with the same
+results; the Bulgaria pack loading with no engine change; and the criteria of `04` §19, checked one by one against
+the engine as built, with any that no longer apply named for the owner.
+
+### Browser verification
+
+In the built web client, on top of the checks above: a complete winning game and a losing one; every pending
+event and choice flow; save, reload and replay; a phone and a desktop viewport; keyboard only, with visible focus,
+named controls and an automated accessibility scan with no serious finding; a save exported here and loaded on
+Windows; the save contract's conflict, damaged-save and failed-write cases; recorded load time, command time and
+save size.
+
+### Windows acceptance
+
+Runs on real Windows with the WebView2 runtime, on a Windows CI runner where possible (a test build may be driven
+over remote debugging). A Linux build or cross-compile is not evidence.
+
+1. The application builds and launches.
+2. It loads its bundled client with no development server.
+3. A new game starts and can be played.
+4. Save, close and reopen.
+5. The reopened game is byte-identical to the saved one.
+6. Damaged, unsupported and interrupted-write cases behave as the save contract says.
+7. The same seed and actions match the web client, and saves load both ways.
+8. It plays with networking off.
+9. Outside navigation and requests are blocked, and bad bridge messages are refused.
+
+Anything that cannot run is reported **unverified**, with a written procedure and a checklist of the evidence to
+capture for each item, and Windows acceptance is not called complete.
+
+## 8. Work order
 
 | Step | Repository | Owns | Waits for |
 |---|---|---|---|
-| Engine E1–E7 | GameEngine | `src/engine/`, its `design/` and docs | nothing |
-| Content | GameOfLife | `src/`, `content/`, `engine` pin, root package files | §4 items 1, 7 (conditions), 8, 9 can start now; the rest need the engine head SHA |
-| Web client | by §5 | `client/` | placement decision; E7 for real data |
-| Windows host | by §5 | `host/` | web client shell |
-| Independent verification | both | nothing; reports only | the three above |
+| Pin to engine `main` | GameOfLife | `engine` pin, lockfile, `content/` | nothing |
+| Engine E1–E14 | GameEngine | `src/engine/`, its `design/` | nothing |
+| Content | GameOfLife | `src/`, `content/` | map, goals, events, headlines can start; the rest needs engine heads |
+| Web client | GameOfLife | `client/` | E7 types |
+| Windows host | GameOfLife | `host/` | web client shell |
+| First-slice verification | both | reports only | the four above |
+| Rival: R1–R5, then content and UI | GameEngine, GameOfLife | | first slice merged, so R1 migrates settled state |
+| Remaining release items (§5) | both | | rival |
+| Release verification | both | reports only | everything |
 
-Merge order: this document; engine; GameOfLife re-pinned to the merged engine commit, with content; web
-client; Windows host. A pin to an unmerged engine branch is for development only.
+Merge order: this document; engine; GameOfLife re-pinned to the merged engine commit, with content; web client;
+Windows host; rival engine; rival content and UI. A pin to an unmerged engine branch is for development only.
+Nothing is merged, deployed or released without the owner's approval. The ledger of GameOfLife slices is
+`30-slices.md`.

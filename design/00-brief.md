@@ -7,10 +7,11 @@
 Why the game exists is stated in [`docs/docs/games/01-vision.md`](../docs/docs/games/01-vision.md)
 §1–§2 and is not repeated here.
 
-This repository owns **the game** — both halves of it. The spec set under `docs/docs/games/`
-says what Life in the Fast Lane is, and the campaign sources under `src/campaigns/` are it,
-published as portable JSON under `content/`. The engine that runs them is a dependency, not a
-co-owner: it lives in SubZeroDev.GameEngine and is consumed here as a pinned submodule.
+This repository owns **the game**. The spec set under `docs/docs/games/` says what Life in the
+Fast Lane is, the campaign sources under `src/campaigns/` are its content, published as portable
+JSON under `content/`, and the game's own client and desktop host are how it is played. The engine
+that runs it is a dependency, not a co-owner: it lives in SubZeroDev.GameEngine and is consumed
+here as a pinned submodule.
 
 Two problems follow from that, and the second is downstream of the first.
 
@@ -46,16 +47,23 @@ at all. Players are the game's audience, not this document set's.
 The game's non-goals are [`docs/docs/games/01-vision.md`](../docs/docs/games/01-vision.md) §5
 and are binding here by reference, not restated.
 
+In scope, and owned here: game-specific content and presentation, the game's shared client and
+UI, its web application and Windows desktop host, and its builds, packaging and distribution.
+Reusable client or hosting infrastructure that already exists is consumed, and new reusable
+infrastructure is extracted deliberately rather than copied between games. The game does not depend
+on Hollow Moon, and its clients do not get a repository of their own.
+
 Additionally, out of scope for this repository permanently:
 
-- **Engine source code** — the core, the kinds, and the clients live in SubZeroDev.GameEngine
-  and are consumed here through the published authoring and runtime surfaces
+- **Engine source code** — reusable simulation, runtime, authoring and client integration
+  capabilities live in SubZeroDev.GameEngine and are consumed here through the published authoring and runtime surfaces
   (`@the-running-dev/game-engine` and its `/authoring` subpath). A change this game needs in
   the engine is raised there, never worked around here. **Campaign content is not engine source
   code and is in scope** — see the decision of 2026-08-30 in
   [`90-decisions.md`](90-decisions.md).
-- Hosting, deployment, and NEaaS concerns — they live in SubZeroDev.Platform. Publishing the
-  campaign JSON is this repository's job; serving it is not.
+- Shared hosting infrastructure, deployment of it, and NEaaS concerns — they live in
+  SubZeroDev.Platform. Building this game's web application and publishing the campaign JSON is this
+  repository's job; running servers for them is not.
 - Any change to the Docusaurus base image or template beyond the local overrides already in `docs/`.
 
 ## Definition of done
@@ -70,6 +78,9 @@ Additionally, out of scope for this repository permanently:
 - No concept in the set lacks a stated lifecycle — for each, what creates it and what retires it
   is written down.
 
+- The game plays start to finish in a browser and in the Windows host, on the same campaign and
+  engine, with the acceptance checks in [`40-initial-release.md`](40-initial-release.md) §7 passing.
+
 And for the game itself, `docs/docs/games/life-in-the-fast-lane.md` § *Definition of Done* is
 authoritative and is not restated here. One line is this repository's rather than the engine's:
 the campaign JSON under `content/` is built from `src/campaigns/`, matches it on every run, and
@@ -77,7 +88,7 @@ is what a host fetches.
 
 ## Environment
 
-Single author, Windows host under `D:\Dropbox\Projects\`. Two toolchains, deliberately
+Single author, Windows host under `D:\Dropbox\Projects\`. Toolchains, deliberately
 separate:
 
 - **The spec set and its checker** — PowerShell Core, gated by `tools/Test-SpecSet.ps1`. The reader-facing deliverable is a Docusaurus site built from
@@ -87,9 +98,11 @@ separate:
   source rather than installed from a registry. `npm run check` is its gate. The published
   artifact is the JSON under `content/`.
 
-No runtime, no concurrency, no data volume, no users at rest — this repository builds content,
-it does not serve it. A network is needed to clone the submodule and install dependencies, and
-for nothing else.
+- **The clients** — a TypeScript web application, and a .NET WPF and WebView2 host that serves the
+  same build.
+
+No server and no hosted data: the game runs on the player's machine and keeps its saves there. A
+network is needed to clone the submodule and install dependencies, and the built game needs none.
 
 ## Lifespan
 
