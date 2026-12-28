@@ -2,19 +2,33 @@
 
 Synthetic cases: each builds the smallest campaign or stored file that shows the situation, so the numbers here
 are test fixtures and not game balance. Every case is required for first-slice qualification
-(`40-initial-release.md` §7) except where marked **R**. Rules under test are in §3 and §6 of that file.
+(`40-initial-release.md` §7) except where marked **(R)**. Rules under test are in §3 and §6 of that file.
 
 ## Planning and chance
 
 | Id | Given | When | Then |
 |---|---|---|---|
-| **P1** | A broken item, a plan of `maintain_item` (checked) then `repair_item` on it, and a seed whose check succeeds | `end_week` | Maintenance restores it; the repair is skipped with its reason, costs no time or money; the week resolves |
-| **P2** | An entry that is valid only if the earlier checked maintenance succeeds | `plan.add` | Refused with the resolver's reason; the plan is unchanged |
+| **P1** | A salary negotiation (checked), then an entry whose requirement holds only at the old pay, and a seed where the raise succeeds | `end_week` | The raise applies; the later entry is skipped with its reason, costs no time or money; the week resolves |
+| **P2** | An entry that is valid only if the earlier negotiation succeeds | `plan.add` | Refused with the resolver's reason; the plan is unchanged |
 | **P3** | A plan that `plan.remove` has left with an `ok: false` entry | `end_week` | Refused naming the entry; state is byte-identical; after fixing the plan, the same seed gives the same draws as never having tried |
-| **P4** | A checked maintenance and a seed whose check fails | `end_week` | Time, money and condition equal the preview exactly |
+| **P4** | A checked maintenance and a seed whose check fails | `end_week` | Time, money and the maintenance clock equal the preview exactly |
 | **P5** | The P1 fixture with a seed whose check fails | `end_week` | Both entries run; nothing is skipped |
 | **P6** | Any plan accepted entry by entry under `strict` | `end_week`, over 100 seeds | No seed gets a refused week |
 | **P7** | A plan with a checked entry, in the client | The player looks at the plan and confirmation | Both show the chance and say the preview shows the failed case |
+| **P8** | A drawing entry followed by two others | Planning | The first is `guaranteed`, the two after it `conditional` |
+| **P9** | A `shop` entry planned first | `plan.add` an action on the item it buys | Offered and accepted; after `plan.remove` of the purchase it shows `ok: false` |
+| **P10** | An id that exists neither now nor in the preview | `plan.add` | Refused `unknown_target` |
+| **P11** | An answered event with a checked choice, then other entries | `end_week`, over seeds | No entry is ever skipped because of the event's roll |
+
+## Forecast and rewards
+
+| Id | Given | When | Then |
+|---|---|---|---|
+| **F1** | Items with running costs, a consumable, a vehicle due to break, rent, debt | Forecast, then `end_week` with no draws or events in play | Every forecast line equals what the week did |
+| **F2** | A job one warning from dismissal and no `work` planned | Forecast | Shows the dismissal and severance |
+| **F3** | Anything the week draws | Forecast | Listed as uncertain; no value shown |
+| **RW1** | Each reward type with one bad value, from each source | Tier 1 | Rejected, naming source and reward; the valid form passes |
+| **RW2** | One source granting two modifiers in a week | Week end | Two effects with distinct ids, the same on replay |
 
 ## The employment week
 
@@ -36,11 +50,15 @@ Job A pays 200, job B pays 300, B's hours differ from A's, and attendance is req
 
 | Id | Given | When | Then |
 |---|---|---|---|
-| **X1** | A 10-unit job, energy 0, an energy threshold committing 7, floor 3, the player at the farthest location | Week start | 11 units committed, 3 free; travel home and `rest` fit in them |
+| **X1** | A 10-unit job, energy 0, an energy threshold committing 7, floor 3, the player at the farthest location | Week start | 7 units committed, the job not committed, 7 free; travel home and `rest` fit |
 | **X2** | X1 after that rest | Next week start | The energy threshold no longer applies |
-| **X3** | A 10-unit job, a 5-unit course, floor 3, no need past a threshold | Week start | 11 committed, 3 free |
+| **X3** | A 10-unit job, a 5-unit course, floor 3, no need past a threshold | Week start | Job committed, course not (15 over 14), 4 free; `attend_class` refused |
 | **X4** | Cash 0, an owned item costing 200 a week, `rentShortfall: "arrears"` | Week end | Cash stays 0; debt rises by 200 with its own reason |
 | **X5** | X4 with cash 50 | Week end | Cash 0; debt rises by 150 |
+
+Commitments (X cases are in the next section): **W10** holds A, attendance-only pay, A's hours do not fit this
+week: `work` is refused `commitment_unmet`, no wage, counted as missed. **W11** works overtime at A, changes to B
+at week end: the overtime is paid at A's rate and nothing of it carries to B.
 
 ## Saves across builds
 
@@ -52,7 +70,9 @@ Job A pays 200, job B pays 300, B's hours differ from A's, and attendance is req
 | **S4** | A save from a newer version | Load | Refused likewise; bytes unchanged |
 | **S5** | A build whose engine commit or content digest differs from the manifest for its campaign version | CI | Fails |
 | **S6** | A `replayCompatible` save whose replay does not reproduce it | Open the journal | "History unavailable"; play continues |
-| **S7** | Each published version's kept envelope | CI | Loads, or the build fails (trivially passes before the first publication) |
+| **S7** | Each published version's kept envelope, and the `0.1.0` one | CI | Loads, or the build fails |
+| **S8** | A `0.1.0` Stable Life envelope | Load under `0.2.0`, play a week, save | Loads with `replayCompatible` false; progress kept; the game can still be won or lost; the resave loads |
+| **S9** | Historical engine fixtures and snapshots, unedited | Engine CI on a candidate | All replay identically |
 
 ## Recovery
 
@@ -74,3 +94,4 @@ Checked by review of the verification report.
 | **Q1** | One required check reported unverified | Not qualified |
 | **Q2** | Q1, waived by the owner by name and recorded | Qualified, with the waiver listed |
 | **Q3 (R)** | A Release row of §5 is absent and unwaived | Release not qualified, whatever else passed |
+| **Q4 (R)** | The AI rival is absent | Release not qualified; the report does not list it as optional or deferred |

@@ -32,7 +32,8 @@ still says 0.12.0), content regenerated, `npm run check` run. It moves again to 
 reach `skilled` or better (food service and clerical), courses, four housing tiers, items, events with
 choices, save and load, on the web and on Windows. All content and art is new.
 
-**Initial release adds:** the AI rival and Classic mode, a savings account with withdrawal, and the items
+**The first complete release requires the AI rival.** It is deferred only from the first slice; it is not an
+optional enhancement, and only the owner can change that. **Initial release adds:** the AI rival and Classic mode, a savings account with withdrawal, and the items
 marked *Release* in §5.
 
 ## 2. Mechanics against Ogre
@@ -58,18 +59,22 @@ Item numbers are those of the Ogre analysis, kept with its per-item reasoning an
 ## 3. Engine changes (GameEngine)
 
 Owned and contracted by GameEngine (`design/20-contract.md`); this is the request. Every new campaign field
-is optional and absent means today's behaviour; E1, E7 and the defect fixes noted are unconditional. E1–E7 change
-no saved-state shape. Every state change is visible and carries a reason. New fields pass through the builder,
-Tier 1 validation and the portable format. Each defect gets a regression test that fails before the fix.
+is optional and absent means today's behaviour, **including the defect fixes**. Every state change is visible and
+carries a reason. New fields pass through the builder, Tier 1 validation and the portable format, whose canonical
+schema is ServiceContract's. Each defect gets a regression test that fails before the fix.
+
+**An engine change never alters the outcome of an unchanged campaign and action log.** Historical fixtures and
+snapshots are not edited to make a change pass. A change that cannot sit behind a campaign field raises the kind
+version with a migration.
 
 | Id | Change | Why |
 |---|---|---|
-| E1 | Hire and promotion set `career.highestTierAchieved`; a promotion emits a change and a message (defect fix) | tier goals cannot complete; promotion is silent |
+| E1 | Under `corrections: "apply"`, hire and promotion set `career.highestTierAchieved`; a promotion emits a change and a message (defect fix). Also gated by it: the overdue total below, and a skill or reputation never gained reading as 0 | tier goals cannot complete; promotion is silent |
 | E2 | `employmentRules { commitsTime, payRequiresAttendance, allowJobChange, enforceTermination }` | jobs reserve no time, pay without work, cannot be left for another, never end |
 | E3 | `ItemDefinition.consumable { group, needDeltas }`; the oldest of each group is used up each week | one grocery purchase feeds the player forever |
 | E4 | `needThresholds[] { need, atOrBelow \| atOrAbove, needDeltas?, committedTimeUnits? }` | an empty need has no consequence |
 | E5 | `eventEffects: "once"`: need effects change base needs once; `money`, `skill` and `relationship` rewards apply | event effects are permanent and no event reward applies |
-| E6 | `rentShortfall: "arrears"`: cash stops at 0, only the unpaid part is overdue. `finances.overdueBalanceCents` tracks the total (defect fix) | missed rent is charged twice; the field is never written |
+| E6 | `rentShortfall: "arrears"`: cash stops at 0, only the unpaid part is overdue. `finances.overdueBalanceCents` tracks the total under `corrections: "apply"` | missed rent is charged twice; the field is never written |
 | E7 | `SimulationView.planning`: per-entry preview, totals, options with reasons, week forecast | a client would have to re-derive rules; `previewAction("end_week")` reveals the week's random events |
 | E8 | `checks: "roll"`: event, maintenance and hiring checks and `promotionPaths.baseChance` are rolled | declared checks never run |
 | E9 | `rewards: "all"`: every reward type applies wherever declared; accepting a job offer or promotion changes the job | most reward types never apply; accepting an opportunity only removes it |
@@ -87,8 +92,11 @@ that holds adds a warning; more than `warningsBeforeTermination` ends the job; a
 |---|---|---|
 | E16 | Planning and chance, below | a preview that hides the roll cannot also promise what the roll will allow |
 | E17 | The employment week, below | a change of job mid-week paid one job's work at another's rate |
-| E18 | `minimumFreeTimeUnits?`: at week start, committed units from job, courses, thresholds and modifiers together are clamped to the week's total less this floor | a full-time job plus exhaustion took all 14 units, so the player could never rest |
+| E18 | `minimumFreeTimeUnits?` and whole commitments, below | a full-time job plus exhaustion took all 14 units, so the player could never rest |
 | E19 | under `rentShortfall: "arrears"`, a week-end item running cost takes cash only to 0 and adds the rest to `finances.debtCents`, as its own change | running costs took cash below zero |
+| E20 | The forecast runs the week's own end, below | it left out running costs, deterioration and breakage |
+| E21 | Under `planValidation: "strict"`, `plan.add` authorises a target that exists now or in the post-plan preview | an offered option for something an earlier entry creates was refused |
+| E22 | Under `rewards: "all"`, every reward is checked by type, below | invalid quantities, levels and modifiers were accepted |
 
 E8: chance = 50 + skill or attribute value − difficulty + weighted modifiers, clamped to the definition's bounds
 (5 and 95 by default). Planning shows the chance, never the roll.
@@ -108,6 +116,9 @@ Event, hiring and promotion checks roll after the plan, at week end.
    the preview can cause, is skipped: no time, no money, a visible reason. The week still resolves.
 5. So whether a week is refused never depends on a roll. A performed entry costs what was previewed unless an
    earlier roll changed what it is priced from, and the week report shows what was charged.
+6. **Each valid entry says how sure it is.** `certainty` is `conditional` when an earlier entry draws, and
+   `guaranteed` otherwise. An entry the preview refuses is `ok: false`. This errs toward `conditional`. Event,
+   hiring and promotion outcomes arrive at week end and cannot change a plan's validity.
 
 ### The employment week (E17)
 
@@ -130,9 +141,50 @@ Order at week end:
 - A dismissal and a change in the same week both happen: the old job ends as dismissed, then the new one starts.
 - A chosen change outranks a promotion, and no promotion is rolled. An accepted offer outranks an application
   resolving the same week, and the player is told the application lapsed.
+- The flags that record work and overtime are cleared at every week end, employed or not, so nothing carries to
+  another job.
 
 How the engine holds a pending change is its choice. If it adds saved state, it raises the kind version and
 migrates.
+
+### Commitments and exhaustion (E18)
+
+At week start, **only when a need is past a threshold**, the week keeps `minimumFreeTimeUnits` free. Units are
+allocated in this order, each commitment **whole or not at all**:
+
+1. Threshold units and effects that commit time, capped at the total less the floor.
+2. The job's hours.
+3. Each course, in enrollment order.
+
+A job or course that does not fit is not committed: `work`, overtime and `attend_class` for it are refused that
+week (`commitment_unmet`), and it counts as missed for pay and attendance. So nobody is paid or credited for
+hours they did not have. With no threshold passed, the same whole-or-nothing rule applies to the full total.
+
+### Forecast (E20)
+
+The forecast is produced by **the same functions that end the week**, run on the previewed state with no draws:
+wage, severance on a dismissal, running costs, item deterioration and breakage, transport (charged again when a
+vehicle breaks), housing, late fee, interest, debt added, resulting cash, consumption, and next week's commitments
+with any that will not fit. It names what it cannot include (`uncertain`): events, hiring, promotion, business
+results and any plan draw. No client or second code path computes a cost.
+
+### Reward values (E22)
+
+| Reward | Required |
+|---|---|
+| `money` | integer cents |
+| `skill` | a named skill, integer 0–100 |
+| `attribute`, `reputation` | a known name, integer change |
+| `relationship` | an existing NPC, integer change |
+| `item` | an existing item, integer quantity of at least 1 |
+| `credential` | an existing course, a level other than `none` |
+| `opportunity`, `unlock_location`, `unlock_course` | an existing definition |
+| `flag`, `counter` | a name; boolean, or integer |
+| `modifier` | a writable target, a known operation, a finite value, a positive duration if given |
+
+This covers every source: event outcomes, accepted offers, courses, projects and goals. Effects created by
+rewards get unique, deterministic ids, also when one source grants two in a week.
+
 
 E7's shape:
 
@@ -142,7 +194,7 @@ planning: {
   plannedTimeUnits; remainingTimeUnits; locationId; cashCents;          // after the plan
   options: { actionType; targetId?; choiceId?; available; reasonCode?; messageKey?; unmet?: LocKey[];
              successChance?; timeCost; moneyCostCents }[];              // at the post-plan state
-  forecast: { wageCents; housingChargeCents; shortfallCents;
+  forecast: { wageCents; housingChargeCents; shortfallCents;            // plus the E20 lines
               consumption: { group; definitionId? }[] };
 }
 ```
@@ -205,20 +257,22 @@ spends consecutive weeks doing nothing while its goals are unmet; and the same s
 
 ### Campaign changes
 
-Version `0.2.0`. No saves of `0.1.0` need preserving, since it cannot be played.
+Version `0.2.0`. **A `0.1.0` save is preserved:** `0.2.0` carries a migration from it, and a kept `0.1.0`
+envelope loads, plays on and saves again, with `replayCompatible` false. If the engine's migration steps cannot
+express what that needs (goals are not a migration domain), the engine adds it.
 
 1. **Map.** `travel` on every location. `rest`, `study`, `respond_to_event`, `move_housing`,
    `maintain_item`, `repair_item` at Home. No location lists `eat`, `invest`, `deposit_savings` or
    `negotiate_job_terms` (`deposit_savings` has no withdrawal, so it is a one-way trap).
 2. **Rules.** All four `employmentRules`, `attendanceTracking`, `eventEffects: "once"`,
-   `rentShortfall: "arrears"`, `checks: "roll"`, `rewards: "all"`, `planValidation: "strict"`,
+   `rentShortfall: "arrears"`, `corrections: "apply"`, `checks: "roll"`, `rewards: "all"`, `planValidation: "strict"`,
    `housingEffects: "weekly"`, `traitEffects: "apply"`, `locationGatedActions: ["eat", "rest"]`, debt interest, `emptyPlanPolicy: "permit"`.
 3. **Needs.** `needDriftPerWeek` starts from `03` §3.3 (health 0, energy −10, happiness −2, satiety −25,
-   stress −5). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week and costs 4 health; stress 80 or more
+   stress −5). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week; stress 80 or more
    costs 4 health and 4 happiness; happiness 19 or less adds 5 stress.
    **Exhaustion has a cost and a way out:** `minimumFreeTimeUnits: 3`, enough to reach Home from anywhere on the
-   map (at most 2) and rest (1). One rest lifts energy above 0 through that week's drift. The health cost is
-   provisional, like the other balance values.
+   map (at most 2) and rest (1). A full-time job does not fit beside the 7 units, so that week's work and wage
+   are lost. One rest lifts energy above 0 through that week's drift.
 4. **Time.** `actionTimeCosts` of 1 for rest, study, job search, application, exercise and socialising (`03` §2.2).
 5. **Food.** Both grocery items become `consumable` in group `food`.
 6. **Jobs.** A part-time job on each of the two paths (55% pay, 5 units). Attendance termination rules on every
@@ -327,8 +381,11 @@ checksum, identities and kind state, and migrates.
   writes. If `previous` loads, the client offers it and continues in a new slot.
 - If loading migrated the save, the game continues in a new slot and the original stays. `replayCompatible`
   becomes `false` and stays so.
-**Compatibility.** The engine detects a changed kind or campaign version. It does **not** check
-`engineVersion`, so it cannot tell that rules changed under an unchanged version.
+**Compatibility.** Two different things: whether a saved state can be read (schema), and whether its log still
+reproduces it (behaviour). The engine detects a changed kind or campaign version and does **not** check
+`engineVersion`. `replayCompatible: true` means no migration was ever applied. It is truthful only because the
+engine keeps unchanged campaigns behaving unchanged (§3) and content changes take a new version (below); it is
+not itself a proof, which is why history is also checked by replay.
 
 | Save and build | Loads | Replay and history |
 |---|---|---|
@@ -341,7 +398,7 @@ checksum, identities and kind state, and migrates.
   release on, a change to either takes a new campaign version with a migration from the previous one, which may
   have no steps. CI compares the build with the manifest recorded for that version and fails on a difference.
 - The repository keeps, for each published version, its manifest, one envelope and one replay log, and CI runs
-  them. Before the first publication no save is owed compatibility, and `0.1.0` cannot be played.
+  them, and `0.1.0`'s envelope. Before the first publication no other save is owed compatibility.
 - A migration accepts one predecessor only, so the engine has to support a chain before a third version is
   published.
 - **History** (the journal and ledger) is rebuilt by replay only when `replayCompatible` is true, and shown only
@@ -457,7 +514,7 @@ merge, deploy or release.
 | Step | Repository | Owns | Waits for |
 |---|---|---|---|
 | Pin to engine `main` | GameOfLife | `engine` pin, lockfile, `content/` | nothing |
-| Engine E1–E12, E14–E19 | GameEngine | `src/engine/`, its `design/` | nothing |
+| Engine E1–E12, E14–E22 | GameEngine | `src/engine/`, its `design/` | nothing |
 | Content | GameOfLife | `src/`, `content/` | map, goals, events, headlines can start; the rest needs engine heads |
 | Web client | GameOfLife | `client/` | E7 types |
 | Windows host | GameOfLife | `host/` | web client shell |

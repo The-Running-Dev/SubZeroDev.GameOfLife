@@ -822,7 +822,7 @@ const courses: SimulationCampaignSource["courses"] = [
     ...EDUCATION_COST_TABLE.short,
     difficulty: 25,
     requirements: [],
-    rewards: [{ type: "attribute", target: "player.attributes.intelligence", value: 5 }],
+    rewards: [{ type: "attribute", target: "intelligence", value: 5 }],
     awardsCredential: "school",
     failureRules: {
       minimumAttendanceRatio: 70,
@@ -960,7 +960,7 @@ const courses: SimulationCampaignSource["courses"] = [
     ...EDUCATION_COST_TABLE.degree,
     difficulty: 10,
     requirements: [],
-    rewards: [{ type: "attribute", target: "player.attributes.charisma", value: 5 }],
+    rewards: [{ type: "attribute", target: "charisma", value: 5 }],
     failureRules: {
       minimumAttendanceRatio: 50,
       minimumStudyUnitsPerWeek: 1,
@@ -3149,6 +3149,9 @@ export const stableLifeSource: SimulationCampaignSource = {
   employmentRules: { commitsTime: true, payRequiresAttendance: true, allowJobChange: true, enforceTermination: true },
   eventEffects: "once",
   rentShortfall: "arrears",
+  corrections: "apply",
+  // Enough to reach Home from anywhere and rest.
+  minimumFreeTimeUnits: 3,
   checks: "roll",
   rewards: "all",
   planValidation: "strict",

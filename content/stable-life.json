@@ -634,7 +634,7 @@
           "rewards": [
             {
               "type": "attribute",
-              "target": "player.attributes.intelligence",
+              "target": "intelligence",
               "value": 5
             }
           ],
@@ -782,7 +782,7 @@
           "rewards": [
             {
               "type": "attribute",
-              "target": "player.attributes.charisma",
+              "target": "charisma",
               "value": 5
             }
           ],
@@ -4128,6 +4128,8 @@
         "eat",
         "rest"
       ],
+      "corrections": "apply",
+      "minimumFreeTimeUnits": 3,
       "sceneTemplateKey": "stable-life.scene",
       "actionLabelKeys": {
         "planAdd": "stable-life.action.plan-add",
