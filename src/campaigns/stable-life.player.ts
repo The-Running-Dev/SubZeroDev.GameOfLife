@@ -25,8 +25,17 @@ export function published(build = buildStableLifeCampaign) {
   return JSON.parse(JSON.stringify(toPortable(result.value, stableLifeCatalog, stableLifeMigration))) as ReturnType<typeof toPortable>;
 }
 
-export function newEngine(build = buildStableLifeCampaign) {
-  const registry = buildValidatedContentRegistry([fromPortable(published(build)).built], kinds);
+/** The published campaign, or a copy of it that a test has cut down to the situation it needs. */
+export type Published = ReturnType<typeof published>;
+
+export function register(portable: Published) {
+  return buildValidatedContentRegistry([fromPortable(portable).built], kinds);
+}
+
+export function newEngine(change?: (portable: Published) => void, build = buildStableLifeCampaign) {
+  const portable = published(build);
+  change?.(portable);
+  const registry = register(portable);
   if (!registry.ok || !registry.value) throw new Error(JSON.stringify(registry.errors));
   return createEngine({ kinds, registry: registry.value, ids: createCountingIds() });
 }
@@ -57,12 +66,14 @@ function route(from: string, to: string): string[] {
 }
 
 export class Player {
-  readonly engine;
+  readonly engine: ReturnType<typeof newEngine>;
   state: GameState;
   private plannedLocation: string;
 
-  constructor(seed = "playthrough", campaign = { id: STABLE_LIFE_CAMPAIGN_ID, build: buildStableLifeCampaign }) {
-    this.engine = newEngine(campaign.build);
+  /** `setup` cuts the published campaign down, or names another campaign to play. */
+  constructor(seed = "playthrough", setup?: ((portable: Published) => void) | { id: string; build: typeof buildStableLifeCampaign }) {
+    const campaign = typeof setup === "object" ? setup : { id: STABLE_LIFE_CAMPAIGN_ID, build: buildStableLifeCampaign };
+    this.engine = newEngine(typeof setup === "function" ? setup : undefined, campaign.build);
     const created = this.engine.createGame({ campaignId: campaign.id, seed });
     if (!created.ok || !created.value) throw new Error(JSON.stringify(created.errors));
     this.state = created.value;

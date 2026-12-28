@@ -2222,11 +2222,11 @@
           "id": "event-boiler-gives-up",
           "category": "housing",
           "weight": 8,
-          "cooldownWeeks": 12,
+          "cooldownWeeks": 40,
           "conditions": {
-            "field": "player.housing.damage",
+            "field": "calendar.currentWeek",
             "operator": "greater_than",
-            "value": 30
+            "value": 8
           },
           "choices": [
             {
@@ -2299,16 +2299,20 @@
           "id": "event-landlord-inspection",
           "category": "housing",
           "weight": 7,
-          "cooldownWeeks": 6,
+          "cooldownWeeks": 40,
           "conditions": {
-            "exists": {
-              "collection": "player.relationships",
-              "where": {
-                "field": "resentment",
+            "all": [
+              {
+                "field": "player.housing.definitionId",
+                "operator": "equals",
+                "value": "housing-rented-room"
+              },
+              {
+                "field": "calendar.currentWeek",
                 "operator": "greater_than",
-                "value": 50
+                "value": 4
               }
-            }
+            ]
           },
           "choices": [
             {
@@ -2683,16 +2687,11 @@
           "id": "event-neighbor-borrows-again",
           "category": "relationships",
           "weight": 8,
-          "cooldownWeeks": 4,
+          "cooldownWeeks": 40,
           "conditions": {
-            "exists": {
-              "collection": "player.relationships",
-              "where": {
-                "field": "resentment",
-                "operator": "greater_than",
-                "value": 50
-              }
-            }
+            "field": "calendar.currentWeek",
+            "operator": "greater_than",
+            "value": 6
           },
           "choices": [
             {

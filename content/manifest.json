@@ -5,20 +5,20 @@
       "file": "stable-life.json",
       "id": "life-in-the-fast-lane-stable-life",
       "version": "0.2.0",
-      "digest": "sha-256:6db9a240b7b0f1dd400a6cb6ae5c5be4a56273462db7560f7322987dc27d3deb"
+      "digest": "sha-256:ed09fb15a6db1e27221b230030b5a6ab9dfb4a509a3d0aaf8a4c9b99ee0f79fc"
     },
     {
       "file": "classic.json",
       "id": "life-in-the-fast-lane-classic",
       "version": "0.2.0",
-      "digest": "sha-256:1d78ee92a05eeee8782d08b4abe03956c998b2b23612d4db0cc3d569ea176363"
+      "digest": "sha-256:91f7ba9c29a4b75369f10dfbb1183132ecd105b372e6078eccb730e36cdd75a2"
     },
     {
       "file": "classic-hard.json",
       "id": "life-in-the-fast-lane-classic-hard",
       "version": "0.2.0",
-      "digest": "sha-256:8c5ea62c841065cfb53556aaf04bf943c33cea1bd5b73c2390e1852125d05dc9"
+      "digest": "sha-256:936188f25412430898a10e0d19fc0545fdbc46e1ee3f29e696a9130066c5e589"
     }
   ],
-  "resolution": "sha-256:e28e0c68528f58beca8dfe7786d2eecb54085dd87091a9fe68925d68c776053f"
+  "resolution": "sha-256:256cdbb0808b1eb157d2ae561dadb9b7db2a8d3fd840230b822b4d51f81d5485"
 }

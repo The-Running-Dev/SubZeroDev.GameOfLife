@@ -897,3 +897,10 @@ Chosen: record the new figures, 6 of 10 seeds by food service and 7 of 10 by cle
 Rejected: tuning the campaign to keep the earlier 7 and 8, which were figures for different rules.
 Reversibility: cheap
 
+
+### 2026-12-28 — Three events are gated on the week, not on values nothing raises
+
+Context: the boiler event needed `player.housing.damage > 30` and the inspection and neighbour events needed resentment above 50. Nothing raises either, so six choices were unreachable.
+Chosen: gate them on the week (the inspection also on living in the rented room), and lengthen their cooldown to 40 weeks. Scripted wins were 6/10 by food service and 6/10 clerical, against 6/10 and 7/10 before; the winning seeds in the slice tests changed.
+Rejected: a resentment drift rule, which would raise every relationship's resentment and change other events that read it; keeping the old cooldowns, which took food service to 3/10.
+Reversibility: cheap
