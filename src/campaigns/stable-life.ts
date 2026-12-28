@@ -848,7 +848,7 @@ const courses: SimulationCampaignSource["courses"] = [
     ...EDUCATION_COST_TABLE.short,
     difficulty: 20,
     requirements: [],
-    rewards: [{ type: "skill", target: "player.skills.management", value: 10 }],
+    rewards: [{ type: "skill", target: "management", value: 10 }],
     awardsCredential: "certificate",
     failureRules: {
       minimumAttendanceRatio: 70,
@@ -875,7 +875,7 @@ const courses: SimulationCampaignSource["courses"] = [
     ...EDUCATION_COST_TABLE.vocational,
     difficulty: 45,
     requirements: [],
-    rewards: [{ type: "skill", target: "player.skills.cooking", value: 30 }],
+    rewards: [{ type: "skill", target: "cooking", value: 30 }],
     awardsCredential: "certificate",
     failureRules: {
       minimumAttendanceRatio: 75,
@@ -903,7 +903,7 @@ const courses: SimulationCampaignSource["courses"] = [
     ...EDUCATION_COST_TABLE.vocational,
     difficulty: 50,
     requirements: [],
-    rewards: [{ type: "skill", target: "player.skills.programming", value: 30 }],
+    rewards: [{ type: "skill", target: "programming", value: 30 }],
     awardsCredential: "certificate",
     failureRules: {
       minimumAttendanceRatio: 75,
@@ -931,7 +931,7 @@ const courses: SimulationCampaignSource["courses"] = [
     ...EDUCATION_COST_TABLE.degree,
     difficulty: 65,
     requirements: [],
-    rewards: [{ type: "skill", target: "player.skills.management", value: 45 }],
+    rewards: [{ type: "skill", target: "management", value: 45 }],
     awardsCredential: "degree",
     failureRules: {
       minimumAttendanceRatio: 80,

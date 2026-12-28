@@ -22,9 +22,8 @@ function negotiable(portable: Published): void {
 }
 
 describe("planning and chance", () => {
-  // The plan entry carries no chance for a hiring or event check yet: that half of P7 is the engine's.
   it.each(["job-line-cook", "job-systems-administrator", "job-infrastructure-engineer"])(
-    "P7: carries the chance of %s to its option, for the client to show",
+    "P7: carries the chance of %s to its option and plan entry, for the client to show",
     (jobId) => {
       const player = new Player("a", (portable) => {
         for (const job of content(portable).jobs) job.requirements = [];
@@ -33,6 +32,8 @@ describe("planning and chance", () => {
       const option = player.view.planning.options.find((o) => o.actionType === "apply_for_job" && o.targetId === jobId)!;
       expect(option.successChance).toBeGreaterThan(0);
       expect(option.successChance).toBeLessThan(100);
+      player.plan("apply_for_job", jobId);
+      expect(player.view.planning.entries.at(-1)!.successChance).toBe(option.successChance);
     },
   );
 
@@ -149,7 +150,7 @@ describe("reward values", () => {
   /** One valid and one bad form of each reward type. */
   const rewards: [string, Json, Json][] = [
     ["money", { value: 100 }, { value: 1.5 }],
-    ["skill", { target: "player.skills.cooking", value: 30 }, { target: "player.skills.cooking", value: 101 }],
+    ["skill", { target: "cooking", value: 30 }, { target: "player.skills.cooking", value: 30 }],
     ["attribute", { target: "intelligence", value: 5 }, { target: "cunning", value: 5 }],
     ["reputation", { target: "employability", value: 3 }, { target: "employability", value: 0.5 }],
     ["relationship", { target: "npc-old-friend", value: 2 }, { target: "npc-nobody", value: 2 }],
