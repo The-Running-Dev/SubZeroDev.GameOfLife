@@ -115,7 +115,8 @@ still pins its own criteria.
 The initial release, designed in [`40-initial-release.md`](40-initial-release.md). Section numbers below
 are that document's. S24–S30, S34 and S35 are the first slice;
 S31–S33 complete the release. Engine work is sliced in
-GameEngine.
+GameEngine; E1–E12 and E14–E22 merged there in `e04e9c8`. The solo slice and the initial release qualify
+separately, and the rival blocks only the second.
 
 **A verification slice (S29, S33) is complete when its report is complete. That is not acceptance.** Acceptance
 is the separate gate in `40-initial-release.md` §7, *Release qualification*.
@@ -146,7 +147,7 @@ Depends on: S25 and engine E1–E12 and E14–E22
 Acceptance:
   - S26.1 §7 first-slice checks 1–6 pass as end-to-end tests.
   - S26.2 Each confirmed defect has a test that fails on the old pin and passes on the new.
-  - S26.3 Cases P1–P6, P8–P11, W1–W11, X1–X6, C1–C4, F1–F3 and RW1–RW2 of `42-acceptance-cases.md` pass through the engine.
+  - S26.3 Cases P1–P6, P8–P11, W1–W11, X1–X6, C1–C5, F1–F5 and RW1–RW2 of `42-acceptance-cases.md` pass through the engine.
 Out of scope: the rival.
 
 ## S27 — The game is playable in a browser

@@ -865,3 +865,9 @@ Context: a second engine review found a class could be attended in the week of e
 Chosen: the enrollment week is not a course week, as a new job does not pay in the week it is taken.
 Rejected: committing the hours at once, which can exceed the week's remaining time and needs a second allocation rule. Allowing the class without commitment, which is progress for hours never set aside.
 Reversibility: cheap until published
+
+### 2026-12-28 — The design follows the merged engine, and the two qualification gates are separate
+Context: the engine changes merged as `e04e9c8`, with its own reason code, forecast and planning types, and the single qualification list made the rival a condition of the solo slice.
+Chosen: use `time_not_committed` (the entries above that say `commitment_unmet` mean this), take the planning and forecast types from the engine, and qualify the solo slice and the initial release as separate gates.
+Rejected: asking the engine to rename the code or add forecast fields to match the request. One gate, which would keep the solo slice unqualified until the rival exists.
+Reversibility: cheap

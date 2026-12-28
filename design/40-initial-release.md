@@ -14,7 +14,9 @@ it is not Classic mode.
 |---|---|
 | GameOfLife `main` | `63efd08a1fed414a42ca4a40729fed105cfdfcba` |
 | Engine pin today | `b7f9925f260959ec02fa874555a45482eb63ab49` (`v0.14.0`), outdated and not to be fixed |
-| GameEngine `main`, the new baseline | `d8712e724ba07dfdf928a9c859084d297906c77f` (0.21.0) |
+| GameEngine `main` when the design was written | `d8712e724ba07dfdf928a9c859084d297906c77f` (0.21.0) |
+| GameEngine `main` with E1–E12 and E14–E22 (PR 837, merged), the implementation baseline | `e04e9c883f604feaea0bddaf35fb5f4eee40247a` (package version 0.21.0) |
+| ServiceContract `main` with the matching campaign schema (PR 37, merged) | `0a7199c3403b122fdd3877894fd5c2de52eab3bb` |
 | Latest GameEngine release | `v0.21.0` = `4a29aa53a51f6a00309c739f0768dfb65b93e60b`, three commits behind `main`, without S208 content adoption |
 | Ogre snapshot | SHA-256 `489344c1…3ae990`, source commit `cea77e440f0ead4dff30b3bee59fb6620c456bb9` |
 | Hollow Moon (reference for §5, private repository) | `625be0e692ba612a5b092818a74523b03d74364e` |
@@ -23,8 +25,10 @@ The published campaign cannot be played today: no location lists `travel`, `care
 never written so the scenario goal cannot complete, and a hired player is paid without working. All checks
 pass regardless, because no test plays the campaign through the engine.
 
-The pin moves first, in its own commit: submodule to the `main` SHA above, `package-lock.json` corrected (it
-still says 0.12.0), content regenerated, `npm run check` run. It moves again to each merged engine fix.
+The pin moves first, in its own commit: submodule to the implementation baseline above or a later qualified
+`main` commit, `package-lock.json` corrected (it still says 0.12.0), content regenerated, `npm run check` run. It
+moves again to each merged engine fix. Both upstream pull requests have merged and their portable campaign schemas
+were verified as identical. Smaller engine fixes follow in a separate pull request.
 
 ## 1. Scope
 
@@ -58,7 +62,8 @@ Item numbers are those of the Ogre analysis, kept with its per-item reasoning an
 
 ## 3. Engine changes (GameEngine)
 
-Owned and contracted by GameEngine (`design/20-contract.md`); this is the request. Every new campaign field
+Owned and contracted by GameEngine (`design/20-contract.md` §7.15, §7.16 and §9), which decides exact behaviour
+and types. These changes merged in `e04e9c8`; the tables record what was asked for and why. Every new campaign field
 is optional and absent means today's behaviour, **including the defect fixes**. Every state change is visible and
 carries a reason. New fields pass through the builder, Tier 1 validation and the portable format, whose canonical
 schema is ServiceContract's. Each defect gets a regression test that fails before the fix.
@@ -117,8 +122,11 @@ Event, hiring and promotion checks roll after the plan, at week end.
 5. So whether a week is refused never depends on a roll. A performed entry costs what was previewed unless an
    earlier roll changed what it is priced from, and the week report shows what was charged.
 6. **Each valid entry says how sure it is.** `certainty` is `conditional` when an earlier entry draws, and
-   `guaranteed` otherwise. An entry the preview refuses is `ok: false`. This errs toward `conditional`. Event,
-   hiring and promotion outcomes arrive at week end and cannot change a plan's validity.
+   `guaranteed` otherwise. An entry the preview refuses is `ok: false` and has no `certainty`. This errs toward
+   `conditional`. Event, hiring and promotion outcomes arrive at week end and cannot change a plan's validity.
+7. **A certain check is not a draw.** The preview's roll is the worst one, so a check shown at 100 succeeds in the
+   preview and the forecast, and a plan entry at 100 or 0 makes nothing after it `conditional`. `certainty` is
+   about whether an entry will run as previewed, not about whether its check succeeds: that is `successChance`.
 
 ### The employment week (E17)
 
@@ -158,13 +166,14 @@ allocated in this order, each commitment **whole or not at all**:
 2. The job's hours.
 3. Each course, in enrollment order.
 
-A job or course that does not fit is not committed: `work`, overtime and `attend_class` for it are refused that
-week (`commitment_unmet`), and it counts as missed for pay and attendance. So nobody is paid or credited for
+A job or course that does not fit is not committed: `work`, overtime, `attend_class` and `study` for it are refused
+that week (`time_not_committed`), and it counts as missed for pay and attendance. (`e04e9c8` still accepts `study`
+then, without progress; the follow-up engine fix refuses it.) So nobody is paid or credited for
 hours they did not have. With no threshold passed, the same whole-or-nothing rule applies to the full total.
 
 **Courses start committing next week**, as jobs do (under `corrections: "apply"`; without it, as before).
 
-- In the week of enrolling, `attend_class` and `study` for that course are refused `commitment_unmet`. The week is
+- In the week of enrolling, `attend_class` and `study` for that course are refused `time_not_committed`. The week is
   not a course week: no progress, no missed session, no failure check. Duration counts from the first committed
   week.
 - Withdrawing keeps this week's committed hours and ends credit at once. Enrolling again is a new enrollment with
@@ -172,11 +181,20 @@ hours they did not have. With no threshold passed, the same whole-or-nothing rul
 
 ### Forecast (E20)
 
-The forecast is produced by **the same functions that end the week**, run on the previewed state with no draws:
-wage, severance on a dismissal, running costs, item deterioration and breakage, transport (charged again when a
-vehicle breaks), housing, late fee, interest, debt added, resulting cash, consumption, and next week's commitments
-with any that will not fit. It names what it cannot include (`uncertain`): events, hiring, promotion, business
-results and any plan draw. No client or second code path computes a cost.
+The forecast is a **deterministic baseline**, not a prediction of the week's draws. It runs **the same functions
+that end the week** on the previewed state, with every check taking the worst roll (so only a certain one
+succeeds) and no random event, opportunity or rival. No client or second code path computes a cost.
+
+It gives wage, severance and whether the player is dismissed, running costs, consumption, housing charge and the
+part cash will not cover, late fee, interest, resulting cash, debt and overdue rent, and next week's committed
+units. `uncertain` names what the figures cannot anticipate, from `events`, `opportunities`, `checks` and
+`rivals`. `events` and `opportunities` appear whenever the campaign has any. The client says the figures assume
+none of these, and never presents one as a known result. In `e04e9c8`, `checks` can be listed even when the only
+check that ran was certain.
+
+The follow-up engine fix adds two fields, which the client shows once the pin has them: `nextUncommitted`
+(`"job"` and `"course:<id>"` entries that will not fit next week) and `wear` (`instanceId`, `condition`,
+`broken`).
 
 ### Reward values (E22)
 
@@ -196,22 +214,44 @@ This covers every source: event outcomes, accepted offers, courses, projects and
 rewards get unique, deterministic ids, also when one source grants two in a week.
 
 
-E7's shape:
+E7's shape, as exported by the engine (`SimulationView.planning`, types `SimulationPlanning`, `PlannedEntry`,
+`PlanningOption` and `WeekForecast`):
 
 ```typescript
-planning: {
-  entries: { index; actionType; targetId?; ok; reasonCode?; messageKey?; timeCost; moneyCostCents }[];
-  plannedTimeUnits; remainingTimeUnits; locationId; cashCents;          // after the plan
-  options: { actionType; targetId?; choiceId?; available; reasonCode?; messageKey?; unmet?: LocKey[];
-             successChance?; timeCost; moneyCostCents }[];              // at the post-plan state
-  forecast: { wageCents; housingChargeCents; shortfallCents;            // plus the E20 lines
-              consumption: { group; definitionId? }[] };
+interface SimulationPlanning {
+  entries: PlannedEntry[];
+  plannedTimeUnits: number;
+  remainingTimeUnits: number;
+  locationId: string;            // after the plan, as is cashCents
+  cashCents: number;
+  options: PlanningOption[];     // at the post-plan state
+  forecast?: WeekForecast;       // absent only when content holds a condition the week's end cannot read
+}
+interface PlannedEntry {
+  index: number; actionType: ActionType; targetId?: string;
+  ok: boolean; reasonCode?: string; messageKey?: LocKey;
+  timeCost: number; moneyCostCents: number;
+  successChance?: number;                       // where the entry has a check
+  certainty?: "guaranteed" | "conditional";     // set where ok
+}
+interface PlanningOption {
+  actionType: ActionType; targetId?: string; choiceId?: string;
+  available: boolean; reasonCode?: string; messageKey?: LocKey; unmet?: LocKey[];
+  successChance?: number;
+  timeCost: number; moneyCostCents: number;     // no certainty on an option
+}
+interface WeekForecast {
+  wageCents; housingChargeCents; shortfallCents; interestCents; severanceCents; runningCostCents; lateFeeCents;
+  cashCents; debtCents; overdueRentCents; nextCommittedTimeUnits: number;
+  consumption: { group: string; definitionId?: string }[];
+  dismissed: boolean;
+  uncertain: ("events" | "opportunities" | "checks" | "rivals")[];
 }
 ```
 
-It runs the same resolvers on a copy, skips a refused entry, never runs end-of-week, exposes no hidden value
-and no random outcome. `entries` also carries `successChance` where an entry draws. The forecast is of the
-previewed plan, so it too shows the failed case.
+It runs the same resolvers on a copy, skips a refused entry, never changes the game, and exposes no hidden value
+and no random outcome. The forecast is of the previewed plan, so it too shows the failed case. A client handles an
+absent `forecast` by saying none is available.
 
 E1–E7 are also written so the rival can follow: rules take an actor, planning is computed for an `actorId`, new
 per-person state sits on `ActorState`, and random streams are keyed per actor.
@@ -511,30 +551,39 @@ capture for each item, and Windows acceptance is not called complete.
 
 ### Release qualification
 
-A finished verification report says what was checked. **It does not accept anything.** The first slice, and then
-the release, qualify only when every mandatory item is present and every required check has **passed**: the lists
-in this section, the Windows items, the rival tests of §4, the Release rows of §5, the Ogre criteria marked
-for that stage in `41-ogre-analysis.md`, and the cases in `42-acceptance-cases.md`.
+A finished verification report says what was checked. **It does not accept anything.** There are two separate
+gates, and passing the first does not pass the second.
 
-Anything missing, failed, not run or unverified blocks qualification. Only the owner can waive an item, by name,
-and the waiver is recorded in `90-decisions.md` with what is left unproven. Qualification is not approval to
+| Gate | Requires |
+|---|---|
+| **Solo slice qualified** | the first-slice checks, browser verification and Windows items in this section; the cases in `42-acceptance-cases.md` not marked **(R)**; the *Slice* rows of §5; the Ogre criteria marked for the slice in `41-ogre-analysis.md` |
+| **Initial release qualified** | everything above still passing, plus the AI rival and its tests (§4), the *Release* rows of §5, the initial-release checks above, the Ogre criteria marked for release, and the **(R)** cases |
+
+The AI rival blocks the initial release and not the solo slice. A qualified solo slice is never called the
+complete release or complete Classic mode.
+
+Within a gate, anything missing, failed, not run or unverified blocks it. Only the owner can waive an item, by
+name, and the waiver is recorded in `90-decisions.md` with what is left unproven. Qualification is not approval to
 merge, deploy or release.
+
+The stages, in order: design accepted; engine dependencies qualified; solo slice implemented; solo slice verified;
+rival and release requirements implemented; initial release verified; owner approval.
 
 ## 8. Work order
 
 | Step | Repository | Owns | Waits for |
 |---|---|---|---|
 | Pin to engine `main` | GameOfLife | `engine` pin, lockfile, `content/` | nothing |
-| Engine E1–E12, E14–E22 | GameEngine | `src/engine/`, its `design/` | nothing |
-| Content | GameOfLife | `src/`, `content/` | map, goals, events, headlines can start; the rest needs engine heads |
-| Web client | GameOfLife | `client/` | E7 types |
+| Engine E1–E12, E14–E22 | GameEngine | `src/engine/`, its `design/` | merged, `e04e9c8` |
+| Content | GameOfLife | `src/`, `content/` | the pin |
+| Web client | GameOfLife | `client/` | the pin |
 | Windows host | GameOfLife | `host/` | web client shell |
 | First-slice verification | both | reports only | the four above |
 | Rival: R1–R5, then content and UI | GameEngine, GameOfLife | | first-slice qualification, so the rival builds on settled rules |
 | Remaining release items (§5) | both | | rival |
 | Release verification | both | reports only | everything |
 
-Merge order: this document; engine; GameOfLife re-pinned to the merged engine commit, with content; web client;
+Merge order: this document; engine (merged); GameOfLife re-pinned to the merged engine commit, with content; web client;
 Windows host; rival engine; rival content and UI. A pin to an unmerged engine branch is for development only.
 Nothing is merged, deployed or released without the owner's approval. The ledger of GameOfLife slices is
 `30-slices.md`.
