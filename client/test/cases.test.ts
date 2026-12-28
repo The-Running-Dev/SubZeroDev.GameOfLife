@@ -106,7 +106,7 @@ it("shows what wears out and what will not fit next week", async () => {
   const snapshot = await game.snapshot();
   const view = snapshot.scene.view.kindView as SimulationView;
   view.inventory.push({ ...view.inventory[0]!, instanceId: "bike-1", definitionId: content.content.items[0]!.id, condition: 0 } as (typeof view.inventory)[number]);
-  Object.assign(view.planning.forecast!, { wear: [{ instanceId: "bike-1", condition: 0, broken: false }], nextUncommitted: ["job"] });
+  Object.assign(view.planning.forecast!, { wear: [{ instanceId: "bike-1", condition: 0, unusable: true, broken: false }], nextUncommitted: ["job"] });
   const names = naming(content.content, snapshot.strings);
 
   const html = gameView({ snapshot, view, status: "saved", history: [], content: content.content, names });

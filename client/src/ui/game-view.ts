@@ -168,12 +168,12 @@ function forecastList({ view, names }: Model): string {
   }
   const used = forecast.consumption.map((c) => (c.definitionId ? names.name(c.definitionId) : `no ${c.group}`)).join(", ");
   const wontFit = forecast.nextUncommitted.map((c) => (c === "job" ? "your job" : names.name(c.replace(/^course:/, "")))).join(", ");
-  // Condition 0 is what stops an item working; `broken` is a stored flag that wear does not set.
+  // `unusable` is what stops an item working; `broken` is a stored flag that wear does not set.
   const wear = forecast.wear
     .map((w) => {
       const item = view.inventory.find((i) => i.instanceId === w.instanceId);
       const name = item ? names.name(item.definitionId) : "An item";
-      return w.condition === 0 ? `${name} stops working` : `${name} down to condition ${w.condition}`;
+      return w.unusable ? `${name} stops working` : `${name} down to condition ${w.condition}`;
     })
     .join(", ");
   const unknown = forecast.uncertain.map((u) => UNCERTAIN[u] ?? humanize(u).toLowerCase()).join(", ");
