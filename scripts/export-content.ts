@@ -36,6 +36,7 @@ import {
 import {
   buildStableLifeCampaign,
   stableLifeCatalog,
+  stableLifeMigration,
 } from "../src/campaigns/stable-life.js";
 import {
   buildClassicCampaign,
@@ -48,6 +49,8 @@ export interface Entry {
   readonly file: string;
   readonly build: () => CommandResult<BuiltCampaign>;
   readonly catalog: PortableCatalog;
+  /** Carries saves of the previous published version into this one. */
+  readonly migration?: Parameters<typeof toPortable>[2];
 }
 
 /** The publication catalog, in the order a host should present it. */
@@ -56,6 +59,7 @@ export const entries: readonly Entry[] = [
     file: "stable-life.json",
     build: buildStableLifeCampaign,
     catalog: stableLifeCatalog,
+    migration: stableLifeMigration,
   },
   { file: "classic.json", build: buildClassicCampaign, catalog: classicCatalog },
   { file: "classic-hard.json", build: buildClassicHardCampaign, catalog: classicHardCatalog },
@@ -124,7 +128,7 @@ export async function exportContent(
   const files = new Map<string, string>();
 
   for (const { entry, campaign } of built) {
-    const portable = toPortable(campaign, entry.catalog);
+    const portable = toPortable(campaign, entry.catalog, entry.migration);
     files.set(entry.file, serialize(portable));
     manifestEntries.push({
       file: entry.file,

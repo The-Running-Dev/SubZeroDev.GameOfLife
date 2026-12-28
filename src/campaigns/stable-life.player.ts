@@ -14,7 +14,7 @@ import {
 } from "@the-running-dev/game-engine";
 import { toPortable } from "@the-running-dev/game-engine/authoring";
 
-import { buildStableLifeCampaign, stableLifeCatalog, STABLE_LIFE_CAMPAIGN_ID } from "./stable-life.js";
+import { buildStableLifeCampaign, stableLifeCatalog, stableLifeMigration, STABLE_LIFE_CAMPAIGN_ID } from "./stable-life.js";
 
 export const kinds = { simulation: simulationKind } as unknown as KindRegistry;
 
@@ -22,7 +22,7 @@ export const kinds = { simulation: simulationKind } as unknown as KindRegistry;
 export function published(build = buildStableLifeCampaign) {
   const result = build();
   if (!result.ok || !result.value) throw new Error(JSON.stringify(result.errors));
-  return JSON.parse(JSON.stringify(toPortable(result.value, stableLifeCatalog))) as ReturnType<typeof toPortable>;
+  return JSON.parse(JSON.stringify(toPortable(result.value, stableLifeCatalog, stableLifeMigration))) as ReturnType<typeof toPortable>;
 }
 
 export function newEngine(build = buildStableLifeCampaign) {
