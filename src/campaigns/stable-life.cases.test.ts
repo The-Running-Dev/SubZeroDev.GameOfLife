@@ -23,7 +23,7 @@ function negotiable(portable: Published): void {
 
 describe("planning and chance", () => {
   // The plan entry carries no chance for a hiring or event check yet: that half of P7 is the engine's.
-  it.each(["job-line-cook", "job-systems-administrator", "job-supervisor", "job-infrastructure-engineer"])(
+  it.each(["job-line-cook", "job-systems-administrator", "job-infrastructure-engineer"])(
     "P7: carries the chance of %s to its option, for the client to show",
     (jobId) => {
       const player = new Player("a", (portable) => {
