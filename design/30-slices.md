@@ -142,11 +142,11 @@ Out of scope: anything needing a new engine field.
 ## S26 — Work, food, money and risk have consequences
 Delivers: The rules, needs, time, food, jobs and balance of §6.
 Touches: `src/campaigns/`, `content/`, the `engine` pin
-Depends on: S25 and engine E1–E12 and E14–E17
+Depends on: S25 and engine E1–E12 and E14–E19
 Acceptance:
   - S26.1 §7 first-slice checks 1–6 pass as end-to-end tests.
   - S26.2 Each confirmed defect has a test that fails on the old pin and passes on the new.
-  - S26.3 Cases P1–P6 and W1–W9 of `42-acceptance-cases.md` pass through the engine.
+  - S26.3 Cases P1–P6, W1–W9 and X1–X5 of `42-acceptance-cases.md` pass through the engine.
 Out of scope: the rival.
 
 ## S27 — The game is playable in a browser

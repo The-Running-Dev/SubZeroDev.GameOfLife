@@ -13,7 +13,7 @@ function Hero(): ReactNode {
       <div className={styles.heroText}>
         <h1>Life in the Fast Lane</h1>
         <p className={styles.lead}>
-          A satirical life simulator about money, work, housing and paperwork. You have two hundred
+          A satirical life simulator about money, work, housing and paperwork. You have three hundred and fifty
           dollars, a cheap rented room and fifty-two weeks to become a stable adult.
         </p>
         <p className={styles.lineage}>
