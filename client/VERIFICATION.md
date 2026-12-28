@@ -2,8 +2,9 @@
 
 Items are those of `design/40-initial-release.md` §7. This says what was checked; it accepts nothing.
 
-**Checked:** commit `b1d1b6c`, engine `ff55af7` (on GameEngine `main`), CI run
-[52373170963](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52373170963).
+**Checked:** commit `5c37197`, engine `a2eaeb4`, a development pin on GameEngine PR 842 which is **not merged**, CI run
+[52386243114](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52386243114). The measurements
+below are from commit `b1d1b6c` and were not taken again.
 Browser tests run in Chromium on Linux at a desktop and a phone (390 px) viewport. Windows tests run the built
 application on a GitHub Windows runner, driven over remote debugging. Nothing below was done by a person.
 
@@ -53,3 +54,10 @@ acceptance is **not complete**.
 
 Screenshots from the Windows job are in its `windows-acceptance` artifact; the browser
 job keeps its own as `browser-acceptance`.
+
+## First independent pass, client findings
+
+C-1 to C-4 and criteria O2, O5, O6, O8, O17, O21, O28, O30 have browser tests in `e2e/findings.spec.ts` or
+`e2e/full-game.spec.ts`. O37 is held by a source check in `test/boundaries.test.ts`, not a browser test; values such
+as career tiers and qualification levels are still worded from their identifiers. Event choices show time, money
+and chance only, and a loss caused by an event does not name the event.
