@@ -80,6 +80,18 @@ describe("the week's commitments", () => {
     expect(refusal(player.goTo("community-college"), "attend_class", NIGHT)).toBe(NOT_COMMITTED);
   });
 
+  it("C5: refuses the class of a course whose hours did not fit, with no progress", () => {
+    // `study` is refused the same way once the engine's follow-up fix is pinned.
+    const player = new Player("a", (p) => {
+      quiet(p);
+      course(p, NIGHT).weeklyTimeCost = 5;
+    }).hire(DISHWASHER);
+    enrol(player, NIGHT).endWeek();
+    expect(refusal(player.goTo("community-college"), "attend_class", NIGHT)).toBe(NOT_COMMITTED);
+    player.endWeek();
+    expect(enrolment(player, NIGHT)).toMatchObject({ weeksCompleted: 0, attendedUnits: 0, missedSessions: 1 });
+  });
+
   it("X6: nets what frees time against the block before fitting the job and course", () => {
     const player = new Player("a", (p) => {
       quiet(p);
@@ -205,12 +217,44 @@ describe("the forecast", () => {
     expect(player.job).toBeUndefined();
   });
 
-  it("F3: names what the week draws as uncertain", () => {
-    const player = new Player();
-    expect(player.view.planning.forecast!.uncertain).toEqual(expect.arrayContaining(["events", "opportunities"]));
+  it("F4: keeps what follows a certain check guaranteed", () => {
+    const player = new Player("a", (p) => {
+      quiet(p);
+      const bicycle = content(p).items.find((i: Json) => i.id === "item-used-bicycle");
+      bicycle.maintenanceRules[0].skillCheck = { attribute: "intelligence", difficulty: 0, minimumChance: 100, maximumChance: 100 };
+      scenario(p).startingInventory.push({ definitionId: "item-used-bicycle", quantity: 1 });
+    });
+    const bicycle = player.kind.player.inventory.find((i) => i.definitionId === "item-used-bicycle")!;
+    player.endWeek().plan("maintain_item", bicycle.instanceId).plan("rest");
+    const [check, after] = player.view.planning.entries.slice(-2);
+    expect([check!.successChance, check!.certainty, after!.certainty]).toEqual([100, "guaranteed", "guaranteed"]);
+    const result = player.submit("end_week");
+    expect(result.changes.filter((c) => c.reason === "action_skipped")).toEqual([]);
+    expect(player.kind.player.inventory.find((i) => i.instanceId === bicycle.instanceId)!.weeksSinceMaintenance).toBeLessThan(2);
+  });
+
+  it("F5: shows a certain hire's effect on next week before the week ends", () => {
+    const player = new Player("a", (p) => {
+      quiet(p);
+      job(p, DISHWASHER).hiringCheck = { skill: "cooking", difficulty: 0, minimumChance: 100, maximumChance: 100 };
+    });
     player.goTo("employment-office").plan("search_for_work").plan("apply_for_job", DISHWASHER);
-    player.goTo("home");
-    expect(player.view.planning.forecast!.uncertain).toContain("events");
+    let forecast = player.view.planning.forecast!;
+    while (!player.job) {
+      forecast = player.view.planning.forecast!;
+      player.endWeek();
+      expect(player.kind.calendar.currentWeek).toBeLessThan(6);
+    }
+    expect(forecast.nextCommittedTimeUnits).toBe(10);
+    expect(committed(player)).toBe(10);
+  });
+
+  it("F3: names each kind of draw as uncertain", () => {
+    const player = new Player("a", (p) => {
+      job(p, DISHWASHER).hiringCheck = { skill: "cooking", difficulty: 30 };
+    });
+    player.goTo("employment-office").plan("search_for_work").plan("apply_for_job", DISHWASHER);
+    expect(player.view.planning.forecast!.uncertain).toEqual(expect.arrayContaining(["events", "opportunities", "checks"]));
   });
 });
 
