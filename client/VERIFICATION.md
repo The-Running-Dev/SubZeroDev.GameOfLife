@@ -16,11 +16,11 @@ application on a GitHub Windows runner, driven over remote debugging. Nothing be
 | Save, reload and replay | Passed | `e2e/game.spec.ts` (reload); `test/session.test.ts` (history replayed from seed and log) |
 | Phone and desktop viewport | Passed | both Playwright projects |
 | Keyboard only | Passed | a won year by Tab and Enter (`e2e/full-game.spec.ts`, desktop) |
-| Visible focus | Not checked by a test | `src/styles.css` sets a `:focus-visible` outline; nobody has looked at each control |
+| Visible focus | Passed | `e2e/game.spec.ts` tabs through the title, the week with every section open and the end-week dialog, and requires an outline on each control (desktop). Other dialogs are not walked |
 | Named controls and accessibility scan | Passed | axe, no serious or critical finding, on the screens `e2e/game.spec.ts` scans |
 | Save exported here and loaded on Windows | Passed, without the file dialogs | CL4 |
 | Conflict and damaged save | Passed | second tab, damaged record and backup cases in `e2e/game.spec.ts` |
-| Failed write | Passed below the UI only | `test/session.test.ts`; not provoked in the built client |
+| Failed write | Passed | `e2e/game.spec.ts` makes IndexedDB refuse the write: the player is told, the previous save is unchanged, nothing else is accepted, and a retry saves |
 | Load time, command time, save size | Recorded | see *Measurements* |
 | §7 check 8: a full game played **by hand**, with screenshots | **Not run** | automated play is not this |
 

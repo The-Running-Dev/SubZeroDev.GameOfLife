@@ -275,3 +275,74 @@ test("S34.1: IndexedDB keeps the storage contract", async ({ page }) => {
   const script = await suiteScript('suite.storageSuite(await suite.IndexedDbSaveStorage.open("storage-suite"))');
   expect(await page.evaluate(script)).toEqual([]);
 });
+
+test("tells the player when a save fails, keeps the previous one, and saves on retry", async ({ page }) => {
+  await newGame(page);
+  const before = await envelope(page);
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    Object.assign(window, { restorePut: () => void (IDBObjectStore.prototype.put = put) });
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    };
+  });
+
+  await option(page, /^Market/).click();
+  await expect(page.getByRole("alert")).toContainText("Not saved");
+  expect(await envelope(page)).toBe(before);
+  // Nothing else is accepted, so nothing can pile up on top of an unsaved game.
+  await option(page, /^Home/).click();
+  await expect(plan(page)).not.toContainText("Travel to Home");
+  expect(await envelope(page)).toBe(before);
+
+  await page.evaluate(() => (window as unknown as { restorePut(): void }).restorePut());
+  await page.getByRole("button", { name: "Try saving again" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(await envelope(page)).not.toBe(before);
+  await page.reload();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(plan(page)).toContainText("Travel to Market");
+});
+
+/** Tabs once round the page and names every control that shows no outline when focused. */
+async function withoutVisibleFocus(page: Page): Promise<{ reached: number; unmarked: string[] }> {
+  const unmarked: string[] = [];
+  let reached = 0;
+  // A dialog opens with a control already focused, so look before the first Tab.
+  if (await page.evaluate(() => document.activeElement === document.body)) await page.keyboard.press("Tab");
+  for (; reached < 300; reached++) {
+    const focused = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement | null;
+      if (!element || element === document.body || element.dataset["seen"]) return undefined;
+      element.dataset["seen"] = "1";
+      const style = getComputedStyle(element);
+      const box = element.getBoundingClientRect();
+      const inView = box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight;
+      const outlined = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2 && style.outlineColor !== "rgba(0, 0, 0, 0)";
+      return { ok: inView && outlined, name: `${element.tagName} ${element.textContent?.trim().slice(0, 40)}` };
+    });
+    if (!focused) break;
+    if (!focused.ok) unmarked.push(focused.name);
+    await page.keyboard.press("Tab");
+  }
+  await page.evaluate(() => document.querySelectorAll("[data-seen]").forEach((e) => delete (e as HTMLElement).dataset["seen"]));
+  return { reached, unmarked };
+}
+
+test("shows where the keyboard focus is on every control", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a phone has no keyboard to speak of");
+  const check = async (screen: string, atLeast: number) => {
+    const { reached, unmarked } = await withoutVisibleFocus(page);
+    expect(unmarked, screen).toEqual([]);
+    expect(reached, screen).toBeGreaterThanOrEqual(atLeast);
+  };
+  await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
+  await check("title", 3);
+  await newGame(page);
+  for (const summary of await page.locator("summary").all()) await summary.click();
+  await page.locator("h1").first().click();
+  await check("week", 10);
+  await plan(page).getByRole("button", { name: "End week" }).focus();
+  await page.keyboard.press("Enter");
+  await check("end-week dialog", 2);
+});
