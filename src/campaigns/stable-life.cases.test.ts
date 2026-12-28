@@ -22,6 +22,20 @@ function negotiable(portable: Published): void {
 }
 
 describe("planning and chance", () => {
+  // The plan entry carries no chance for a hiring or event check yet: that half of P7 is the engine's.
+  it.each(["job-line-cook", "job-systems-administrator", "job-infrastructure-engineer"])(
+    "P7: carries the chance of %s to its option, for the client to show",
+    (jobId) => {
+      const player = new Player("a", (portable) => {
+        for (const job of content(portable).jobs) job.requirements = [];
+      });
+      player.goTo("employment-office").plan("search_for_work");
+      const option = player.view.planning.options.find((o) => o.actionType === "apply_for_job" && o.targetId === jobId)!;
+      expect(option.successChance).toBeGreaterThan(0);
+      expect(option.successChance).toBeLessThan(100);
+    },
+  );
+
   it("P8: marks what follows a drawing entry conditional", () => {
     const player = new Player("a", negotiable).hire("job-dishwasher").answer();
     player.goTo("workplace").plan("negotiate_job_terms").plan("work").plan("travel", "home");
@@ -112,6 +126,23 @@ describe("overtime and a change of job", () => {
     const next = player.goTo("workplace").plan("work").submit("end_week");
     expect(next.changes.filter((c) => c.reason === "wage_payment").map((c) => c.value)).toEqual([newPay]);
   });
+});
+
+describe("event reachability", () => {
+  it.each(["event-boiler-gives-up", "event-landlord-inspection", "event-neighbor-borrows-again"])(
+    "offers both choices of %s in play",
+    (id) => {
+      const player = new Player("a", (portable) => {
+        content(portable).events = content(portable).events.filter((e: Json) => e.id === id);
+        content(portable).eventChains = [];
+        scenario(portable).startingCashCents = 1_000_000;
+      });
+      for (let week = 0; week < 20 && player.kind.pendingEventResponses.length === 0; week++) player.endWeek();
+      const [pending] = player.kind.pendingEventResponses;
+      expect(pending?.eventId).toBe(id);
+      expect(pending?.availableChoiceIds).toHaveLength(2);
+    },
+  );
 });
 
 describe("reward values", () => {

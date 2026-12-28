@@ -1095,17 +1095,18 @@ describe("Stable Life — the rest of the week's events (S21)", () => {
    * conditions (issue #107) can be exercised per item, not just by array length.
    */
   function fixtureState(overrides: {
-    damage?: number;
+    week?: number;
     completedCourseIds?: string[];
     relationships?: readonly Record<string, unknown>[];
     enrollments?: readonly Record<string, unknown>[];
   }): Record<string, unknown> {
     const room = stableLifeSource.housing.find((h) => h.id === "housing-rented-room")!;
     return {
+      calendar: { currentWeek: overrides.week ?? 1 },
       player: {
         housing: {
           definitionId: room.id,
-          damage: overrides.damage ?? 0,
+          damage: 0,
         },
         relationships: overrides.relationships ?? [],
         education: {
@@ -1120,13 +1121,18 @@ describe("Stable Life — the rest of the week's events (S21)", () => {
     return evaluateTestCondition(condition, (p) => fieldOf(state, p), (c) => resolveTestCollection(state, c));
   }
 
-  it("evaluates a housing-condition event against a built campaign's real state (S21.3)", () => {
-    // `player.housing.damage` is `03` §9.1's accumulated disrepair, `0–100`. A tier the
-    // player has just moved into carries no damage, so the boiler event is false at the
-    // real starting state and true once disrepair passes its threshold.
-    const boiler = events.find((e) => e.id === "event-boiler-gives-up")!;
-    expect(evaluateFixture(boiler.conditions, fixtureState({}))).toBe(false);
-    expect(evaluateFixture(boiler.conditions, fixtureState({ damage: 60 }))).toBe(true);
+  it("gates the events that nothing else could ever reach on the week (S21.3, S21.5)", () => {
+    // Neither housing damage nor resentment is raised by anything, so a threshold on either
+    // left its event and both its choices unreachable.
+    for (const [id, week] of [
+      ["event-boiler-gives-up", 9],
+      ["event-landlord-inspection", 5],
+      ["event-neighbor-borrows-again", 7],
+    ] as const) {
+      const event = events.find((e) => e.id === id)!;
+      expect(evaluateFixture(event.conditions, fixtureState({ week: week - 1 })), id).toBe(false);
+      expect(evaluateFixture(event.conditions, fixtureState({ week })), id).toBe(true);
+    }
   });
 
   it("evaluates the NPC-affinity and course-in-progress quantifier conditions against a built campaign's real state (S21.3/S21.5)", () => {
@@ -1161,26 +1167,7 @@ describe("Stable Life — the rest of the week's events (S21)", () => {
     ).toBe(true);
   });
 
-  it("evaluates the two conditions naming §11.3's relationship-resentment example, and the unrelated credential condition (S21.5)", () => {
-    // event-landlord-inspection and event-neighbor-borrows-again both now use §11.3's own
-    // worked example verbatim: an `exists` over `player.relationships` for any NPC with
-    // resentment above 50 — false with no qualifying NPC, true once one exists, regardless
-    // of which NPC it is (the reward target is a separate, unchanged concern).
-    const inspection = events.find((e) => e.id === "event-landlord-inspection")!;
-    expect(evaluateFixture(inspection.conditions, fixtureState({}))).toBe(false);
-    expect(
-      evaluateFixture(inspection.conditions, fixtureState({ relationships: [{ npcId: "npc-someone", resentment: 30 }] })),
-    ).toBe(false);
-    expect(
-      evaluateFixture(inspection.conditions, fixtureState({ relationships: [{ npcId: "npc-someone", resentment: 51 }] })),
-    ).toBe(true);
-
-    const neighbor = events.find((e) => e.id === "event-neighbor-borrows-again")!;
-    expect(evaluateFixture(neighbor.conditions, fixtureState({}))).toBe(false);
-    expect(
-      evaluateFixture(neighbor.conditions, fixtureState({ relationships: [{ npcId: "npc-someone", resentment: 51 }] })),
-    ).toBe(true);
-
+  it("evaluates the credential condition (S21.5)", () => {
     // event-credential-recognized is unrelated (see the source's file header): it tests a
     // *completed* course via `contains` on `completedCourseIds`, not an in-progress one.
     const credential = events.find((e) => e.id === "event-credential-recognized")!;

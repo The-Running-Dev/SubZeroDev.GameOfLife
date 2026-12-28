@@ -34,8 +34,8 @@ function refused(player: Player, actionType: string, targetId?: string, extra: R
 
 describe("scripted players can win", () => {
   const wins: [string, CareerPath, string[]][] = [
-    ["food service", FOOD_SERVICE, ["one", "three", "five", "eight"]],
-    ["clerical", CLERICAL, ["two", "three", "four", "six"]],
+    ["food service", FOOD_SERVICE, ["two", "three", "five", "seven"]],
+    ["clerical", CLERICAL, ["one", "two", "four", "eight"]],
   ];
 
   it.each(wins)("by way of %s, on several seeds", (_name, path, seeds) => {

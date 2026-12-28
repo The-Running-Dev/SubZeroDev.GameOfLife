@@ -2053,11 +2053,10 @@ const events: SimulationCampaignSource["events"] = [
       text: "It had been making the noise for weeks. The noise has stopped, which is worse.",
     },
     weight: 8,
-    cooldownWeeks: 12,
-    // S21.3 — the housing-condition event. `player.housing.damage` is §9.1's accumulated
-    // disrepair, `0–100`, a stored scalar on `HousingState` (`actor.ts`), so this is a
-    // plain field comparison with no collection anywhere in it.
-    conditions: { field: "player.housing.damage", operator: "greater_than", value: 30 },
+    cooldownWeeks: 40,
+    // Gated on the week: nothing in the engine or this campaign raises `player.housing.damage`,
+    // so a damage threshold could never pass.
+    conditions: { field: "calendar.currentWeek", operator: "greater_than", value: 8 },
     choices: [
       {
         id: "call-a-plumber",
@@ -2098,12 +2097,14 @@ const events: SimulationCampaignSource["events"] = [
       text: "Two days' notice, delivered one day ago. Everything you own is now visible.",
     },
     weight: 7,
-    cooldownWeeks: 6,
-    // Re-authored under issue #107 (S21.5): `03` §11.3's own worked example, "any NPC with
-    // resentment above 50", as an `exists` over `player.relationships`, now that engine W111
-    // makes the quantifier expressible. Replaces the NPC-identity stand-in this predates.
+    cooldownWeeks: 40,
+    // Gated on where and when: nothing raises resentment, so §11.3's "resentment above 50"
+    // could never pass. It is the rented room's landlord who inspects.
     conditions: {
-      exists: { collection: "player.relationships", where: { field: "resentment", operator: "greater_than", value: 50 } },
+      all: [
+        { field: "player.housing.definitionId", operator: "equals", value: "housing-rented-room" },
+        { field: "calendar.currentWeek", operator: "greater_than", value: 4 },
+      ],
     },
     choices: [
       {
@@ -2350,13 +2351,10 @@ const events: SimulationCampaignSource["events"] = [
       text: "Tomasz needs the toolkit. Tomasz has needed the toolkit since March.",
     },
     weight: 8,
-    cooldownWeeks: 4,
-    // Re-authored under issue #107 (S21.5): §11.3's literal example, "any NPC with
-    // resentment above 50", as an `exists` over `player.relationships`, now that engine
-    // W111 makes the quantifier expressible. Replaces the omitted gate this predates.
-    conditions: {
-      exists: { collection: "player.relationships", where: { field: "resentment", operator: "greater_than", value: 50 } },
-    },
+    cooldownWeeks: 40,
+    // Gated on the week: nothing raises resentment, so §11.3's "resentment above 50" could
+    // never pass.
+    conditions: { field: "calendar.currentWeek", operator: "greater_than", value: 6 },
     choices: [
       {
         id: "lend-it",
