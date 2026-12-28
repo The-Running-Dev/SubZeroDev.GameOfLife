@@ -83,3 +83,15 @@ it("P7: shows a checked entry's chance in the plan and in the confirmation", asy
   expect(gameView({ snapshot, view, status: "saved", history: [], content: content.content, names })).toContain(note);
   expect(endWeekLines(view, names).join("\n")).toContain(note);
 });
+
+it("shows the week without a forecast when the engine sends none", async () => {
+  const game = sessions(new MemorySaveStorage());
+  await game.newGame("no-forecast");
+  const snapshot = await game.snapshot();
+  const view = snapshot.scene.view.kindView as SimulationView;
+  delete (view.planning as { forecast?: unknown }).forecast;
+  const names = naming(content.content, snapshot.strings);
+
+  expect(gameView({ snapshot, view, status: "saved", history: [], content: content.content, names })).toContain("No forecast is available");
+  expect(() => endWeekLines(view, names)).not.toThrow();
+});

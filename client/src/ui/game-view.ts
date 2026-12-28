@@ -112,8 +112,8 @@ export function endWeekLines({ planning }: View, names: Naming): string[] {
   const refused = planning.entries.filter((e) => !e.ok).length;
   return [
     planning.remainingTimeUnits ? `${planning.remainingTimeUnits} time units are unused.` : "",
-    planning.forecast.shortfallCents ? "You will not be able to cover your housing." : "",
-    planning.forecast.dismissed ? "You will lose your job." : "",
+    planning.forecast?.shortfallCents ? "You will not be able to cover your housing." : "",
+    planning.forecast?.dismissed ? "You will lose your job." : "",
     refused ? `${refused} planned item(s) will be refused; remove them first.` : "",
     ...planning.entries.flatMap((e) =>
       e.successChance === undefined ? [] : [`${ACTION_LABELS[e.actionType] ?? humanize(e.actionType)}${e.targetId ? ` ${names.name(e.targetId)}` : ""}: ${chanceNote(e.successChance)}`],
@@ -155,9 +155,14 @@ const UNCERTAIN: Record<string, string> = {
 
 /** The engine's forecast, line by line. A charge of nothing is left out. */
 function forecastList({ view, names }: Model): string {
-  const { plannedTimeUnits, remainingTimeUnits, forecast } = view.planning;
+  const { plannedTimeUnits, remainingTimeUnits } = view.planning;
+  // The engine leaves the forecast out when it cannot work out how the week would end.
+  const forecast = view.planning.forecast as typeof view.planning.forecast | undefined;
   const row = (label: string, value: string, bad = false) => `<dt>${label}</dt><dd${bad ? ' class="bad"' : ""}>${esc(value)}</dd>`;
   const charge = (label: string, cents: number, bad = false) => (cents ? row(label, money(cents), bad) : "");
+  if (!forecast) {
+    return `<dl>${row("Time used", `${plannedTimeUnits}, ${remainingTimeUnits} left`)}</dl><p class="why">No forecast is available for this week.</p>`;
+  }
   const used = forecast.consumption.map((c) => (c.definitionId ? names.name(c.definitionId) : `no ${c.group}`)).join(", ");
   const unknown = forecast.uncertain.map((u) => UNCERTAIN[u] ?? humanize(u).toLowerCase()).join(", ");
   return `<dl>
