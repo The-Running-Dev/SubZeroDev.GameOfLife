@@ -3462,7 +3462,7 @@
             "goal-stable-life"
           ],
           "weekLimit": 52,
-          "mode": "classic",
+          "mode": "challenge",
           "goalFailurePrecedence": "goals_win",
           "rivals": [
             {
@@ -4192,7 +4192,7 @@
     "stable-life.background.office-temp.name": "Office Temp",
     "stable-life.background.overqualified-graduate.description": "A certificate, a stack of debt to match it, and a job market that has not read either.",
     "stable-life.background.overqualified-graduate.name": "Overqualified Graduate",
-    "stable-life.campaign.description": "Life in the Fast Lane — the Stable Life scenario. Fifty-two weeks to turn two hundred dollars and a rented room into something that survives a bad month.",
+    "stable-life.campaign.description": "Life in the Fast Lane — the Stable Life scenario. Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
     "stable-life.classic-hard.title": "Life in the Fast Lane — Classic (Hard)",
     "stable-life.course.high-school-equivalency.description": "Eight weeks to a piece of paper the last one should have already provided.",
     "stable-life.course.high-school-equivalency.name": "High-School Equivalency",
@@ -4486,7 +4486,7 @@
     "stable-life.opportunity.systems-wanted.description": "The Civic Data Office has lost the person who knew where the switch was.",
     "stable-life.opportunity.systems-wanted.name": "Someone Must Restart It",
     "stable-life.rival.climber.name": "Vivian Stahl, Already Early",
-    "stable-life.scenario.description": "Two hundred dollars, no job, basic education, a rented room, one week of food, and fifty-two weeks.",
+    "stable-life.scenario.description": "Three hundred and fifty dollars, no job, basic education, a rented room, one week of food, and fifty-two weeks.",
     "stable-life.scenario.name": "Stable Life",
     "stable-life.scene": "Week {week}. {location}.",
     "stable-life.skill.cooking.name": "Cooking",

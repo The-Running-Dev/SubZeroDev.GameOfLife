@@ -2892,7 +2892,7 @@ const scenarios: SimulationCampaignSource["scenarios"] = [
     name: { key: "stable-life.scenario.name", text: "Stable Life" },
     description: {
       key: "stable-life.scenario.description",
-      text: "Two hundred dollars, no job, basic education, a rented room, one week of food, and fifty-two weeks.",
+      text: "Three hundred and fifty dollars, no job, basic education, a rented room, one week of food, and fifty-two weeks.",
     },
     startingBackgroundIds: ["background-kitchen-hand"],
     startingCashCents: DOLLARS(350),
@@ -2904,7 +2904,7 @@ const scenarios: SimulationCampaignSource["scenarios"] = [
     ],
     goalIds: ["goal-stable-life"],
     weekLimit: 52,
-    mode: "classic",
+    mode: "challenge",
     goalFailurePrecedence: "goals_win",
   },
 ];
@@ -3099,7 +3099,7 @@ const opportunities: SimulationCampaignSource["opportunities"] = [
 export const stableLifeSource: SimulationCampaignSource = {
   description: {
     key: "stable-life.campaign.description",
-    text: "Life in the Fast Lane — the Stable Life scenario. Fifty-two weeks to turn two hundred dollars and a rented room into something that survives a bad month.",
+    text: "Life in the Fast Lane — the Stable Life scenario. Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
   },
 
   jobs,
@@ -3191,7 +3191,7 @@ const CAMPAIGN_TITLE = {
 export const stableLifeCatalog = {
   title: "Life in the Fast Lane — Stable Life",
   description:
-    "Fifty-two weeks to turn two hundred dollars and a rented room into something that survives a bad month.",
+    "Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
   duration: "52 weeks",
   contentNotice:
     "In development. Projects and businesses are not yet written; the rest of the scenario is authored.",

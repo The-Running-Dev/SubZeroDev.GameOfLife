@@ -808,13 +808,16 @@ exists yet, so no row is enforced; the slice that lands a client fills its `Evid
 | **CL2** | No client computes a cost, a requirement, an outcome or whether a goal is met; it displays what the engine reports | Web client, Windows host | Code | — |
 | **CL3** | The web and Windows targets ship the same client build; the host holds no game logic | Windows host | Code | — |
 | **CL4** | A save exported by one target loads in the other, and the same seed and actions give byte-identical `serialize()` output | Both | Code | — |
-| **CL5** | A save that fails to load is reported to the player with its cause | Both | Code | — |
+| **CL5** | A save that fails to load, or is recovered from a backup, is reported to the player with its cause | Both | Code | — |
 | **CL6** | Client and host sources import the engine only through its published entry points | Both | Code | — |
 | **CL7** | The game depends on nothing from Hollow Moon | Both | Code | — |
 | **CL8** | The durable save is the engine's `SaveEnvelope`, unmodified; no other mutable gameplay state is kept | Both | Code | — |
 | **CL9** | A slot write succeeds only against the generation it expects, atomically, keeping the previous envelope | Both | Code | — |
-| **CL10** | Bytes that failed to load, or that loading migrated, are not overwritten by the client | Both | Code | — |
+| **CL10** | Damaged bytes, and bytes that loading migrated, are never overwritten or deleted by the client | Both | Code | — |
 | **CL11** | The host serves only the bundled origin and refuses bridge messages that are not a valid, sized request from it | Windows host | Code | — |
+| **CL12** | Storage never substitutes a backup without saying so, and a damaged slot stays damaged across restarts | Both | Code | — |
+| **CL13** | A published build whose engine commit or content differs carries a new campaign version with a migration | Release build | Code | — |
+| **CL14** | A verification report never counts as acceptance; an unpassed required item blocks qualification unless the owner waives it | Release | Review | — |
 
 ## Unresolved
 

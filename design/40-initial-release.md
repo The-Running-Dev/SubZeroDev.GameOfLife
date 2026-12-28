@@ -37,8 +37,8 @@ marked *Release* in §5.
 
 ## 2. Mechanics against Ogre
 
-Item numbers are those of the [Ogre analysis](https://claude.ai/artifact/8WmPXAmzkG1JURxYVTkbgR), which holds
-the per-item reasoning and acceptance tests. Its calls stand except where this table says otherwise.
+Item numbers are those of the Ogre analysis, kept with its per-item reasoning and acceptance criteria in
+[`41-ogre-analysis.md`](41-ogre-analysis.md). Its calls stand except where this table says otherwise.
 
 | Items | Call | Where it lands |
 |---|---|---|
@@ -83,9 +83,56 @@ There is no E13. E2: with `commitsTime` the job's weekly hours are committed at 
 becomes a free once-a-week attendance mark at the workplace, the pattern courses already use. A termination rule
 that holds adds a warning; more than `warningsBeforeTermination` ends the job; a clean week resets the count.
 
+| Id | Change | Why |
+|---|---|---|
+| E16 | Planning and chance, below | a preview that hides the roll cannot also promise what the roll will allow |
+| E17 | The employment week, below | a change of job mid-week paid one job's work at another's rate |
+| E18 | `minimumFreeTimeUnits?`: at week start, committed units from job, courses, thresholds and modifiers together are clamped to the week's total less this floor | a full-time job plus exhaustion took all 14 units, so the player could never rest |
+| E19 | under `rentShortfall: "arrears"`, a week-end item running cost takes cash only to 0 and adds the rest to `finances.debtCents`, as its own change | running costs took cash below zero |
+
 E8: chance = 50 + skill or attribute value − difficulty + weighted modifiers, clamped to the definition's bounds
-(5 and 95 by default). Planning shows the chance, never the roll, and a planned action's random result never makes
-a later planned action invalid.
+(5 and 95 by default). Planning shows the chance, never the roll.
+
+### Planning and chance (E16)
+
+Two planned actions draw while the plan runs: `maintain_item` with a skill check, and `negotiate_job_terms`.
+Event, hiring and promotion checks roll after the plan, at week end.
+
+1. **The preview assumes every draw in the plan fails.** It is deterministic and reveals no roll. An entry that
+   draws carries `successChance`, and the client says that the preview shows the failed case.
+2. **`plan.add` under `planValidation: "strict"` validates against that preview.** An action that only a lucky
+   roll would make possible is refused.
+3. **`end_week` first checks the whole plan against the preview.** If an entry is `ok: false` (a `plan.remove`
+   broke it), the week is refused, naming the entry. No draw is made and nothing changes.
+4. **Then the plan runs with real draws.** An entry that no longer validates, which only a draw differing from
+   the preview can cause, is skipped: no time, no money, a visible reason. The week still resolves.
+5. So whether a week is refused never depends on a roll. A performed entry costs what was previewed unless an
+   earlier roll changed what it is priced from, and the week report shows what was charged.
+
+### The employment week (E17)
+
+**A week is paid by the job held when it started, at that job's rate then.** Every change of job takes effect
+after that week's pay. This covers a hire from an application, a promotion, an accepted `job_offer` or
+`promotion` opportunity, and it applies to every actor.
+
+Order at week end:
+
+1. Attendance, performance, warnings and termination are judged on the held job.
+2. The held job is paid at its rate for the week, if attendance allows. A dismissal for cause also pays
+   `severanceWeeks` times that rate.
+3. Job changes take effect. The new job starts with no warnings and full attendance, is not judged this week, and
+   raises `highestTierAchieved` now.
+
+- Committed hours are set at week start from the job then held. A change never alters the current week's hours.
+- `work` and overtime count for the held job only. Accepting an offer does not change what `work` means, or
+  where, until next week.
+- Unemployed at week start means no wage that week, whatever happens in it.
+- A dismissal and a change in the same week both happen: the old job ends as dismissed, then the new one starts.
+- A chosen change outranks a promotion, and no promotion is rolled. An accepted offer outranks an application
+  resolving the same week, and the player is told the application lapsed.
+
+How the engine holds a pending change is its choice. If it adds saved state, it raises the kind version and
+migrates.
 
 E7's shape:
 
@@ -101,8 +148,8 @@ planning: {
 ```
 
 It runs the same resolvers on a copy, skips a refused entry, never runs end-of-week, exposes no hidden value
-and no random outcome. E10 and E7 together answer the planning defect: E10 refuses the bad action when it is
-added, and E7 reports an entry that a later `plan.remove` invalidated, which `end_week` still refuses.
+and no random outcome. `entries` also carries `successChance` where an entry draws. The forecast is of the
+previewed plan, so it too shows the failed case.
 
 E1–E7 are also written so the rival can follow: rules take an actor, planning is computed for an `actorId`, new
 per-person state sits on `ActorState`, and random streams are keyed per actor.
@@ -115,7 +162,7 @@ systems serve the player alone. A rival cannot work, pay rent, study or win.
 
 | Id | Engine capability |
 |---|---|
-| R1 | Every resolver and end-of-week system runs for any actor, with its own time budget, needs, effects, pending events and goals. This moves player-only state onto the actor: a `kindVersion` bump with a `Kind.migrateState` for solo saves |
+| R1 | Every resolver and end-of-week system runs for any actor, with its own time budget, needs, effects, pending events and goals. State the rival needs sits on the actor. If a solo save's shape changes, the kind version rises with a `Kind.migrateState` |
 | R2 | Strategies decide from the public view, their own actor and E7's options for that actor, within `planningDepth`. At least two personalities |
 | R3 | Contested jobs, promotion slots, course seats and housing (`03` §14.3). `unlockedBy` gating |
 | R4 | `classic` mode: a rival's completion ends the game with its own resolution and terminal id; the view shows the rival's public progress |
@@ -167,8 +214,11 @@ Version `0.2.0`. No saves of `0.1.0` need preserving, since it cannot be played.
    `rentShortfall: "arrears"`, `checks: "roll"`, `rewards: "all"`, `planValidation: "strict"`,
    `housingEffects: "weekly"`, `traitEffects: "apply"`, `locationGatedActions: ["eat", "rest"]`, debt interest, `emptyPlanPolicy: "permit"`.
 3. **Needs.** `needDriftPerWeek` starts from `03` §3.3 (health 0, energy −10, happiness −2, satiety −25,
-   stress −5). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week; stress 80 or more
+   stress −5). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week and costs 4 health; stress 80 or more
    costs 4 health and 4 happiness; happiness 19 or less adds 5 stress.
+   **Exhaustion has a cost and a way out:** `minimumFreeTimeUnits: 3`, enough to reach Home from anywhere on the
+   map (at most 2) and rest (1). One rest lifts energy above 0 through that week's drift. The health cost is
+   provisional, like the other balance values.
 4. **Time.** `actionTimeCosts` of 1 for rest, study, job search, application, exercise and socialising (`03` §2.2).
 5. **Food.** Both grocery items become `consumable` in group `food`.
 6. **Jobs.** A part-time job on each of the two paths (55% pay, 5 units). Attendance termination rules on every
@@ -184,6 +234,8 @@ Version `0.2.0`. No saves of `0.1.0` need preserving, since it cannot be played.
 9. **Headlines and opportunities.** At least 12 headlines in the voice of `02`, and at least 4 opportunities.
 10. **Balance.** §16.4's prices and wages are the starting point. They stay provisional until the scripted
     players of §7 show the scenario is winnable and losable.
+
+The scenario's mode is `challenge`, not `classic`, until the rival is in it.
 
 ### Ownership (decided by the owner, 2026-12-28)
 
@@ -240,10 +292,17 @@ interface SlotRecord {
 }
 
 interface SaveStorage {
-  list(): Promise<readonly SlotSummary[]>;
-  read(slotId: string): Promise<SlotRecord | undefined>;
+  list(): Promise<readonly SlotSummary[]>;   // each with its status
+  read(slotId: string): Promise<ReadResult>;
   write(slotId: string, envelope: string, expectedGeneration: number): Promise<number>; // 0 creates
-  remove(slotId: string, expectedGeneration: number): Promise<void>;
+  remove(slotId: string, expectedGeneration: number | "damaged"): Promise<void>;
+}
+
+type ReadResult =
+  | { status: "ok"; record: SlotRecord }
+  | { status: "recovered"; record: SlotRecord; cause: string }  // from the backup; the slot is damaged
+  | { status: "damaged"; cause: string }                        // nothing usable
+  | { status: "absent" };
 }
 ```
 
@@ -268,24 +327,46 @@ checksum, identities and kind state, and migrates.
   writes. If `previous` loads, the client offers it and continues in a new slot.
 - If loading migrated the save, the game continues in a new slot and the original stays. `replayCompatible`
   becomes `false` and stays so.
-- A content or engine change that alters ids or state shape raises the campaign or kind version and ships a
-  migration from the previous published version. The repository keeps one envelope from each published version,
-  and CI loads them all. `0.1.0` cannot be played and needs no migration.
-- A migration accepts one predecessor version only. A save two published versions old is refused until the engine
-  supports a chain, which has to land before a third version is published.
+**Compatibility.** The engine detects a changed kind or campaign version. It does **not** check
+`engineVersion`, so it cannot tell that rules changed under an unchanged version.
 
-**Determinism.** A restored game gives the same `serialize()` output as the one saved, and replaying its seed and
-log gives the same state.
+| Save and build | Loads | Replay and history |
+|---|---|---|
+| Same campaign version and same rules | byte-identical `serialize()` | replaying seed and log gives the saved state |
+| Previous published campaign version, with a migration | migrated, then played by the new rules | not promised; `replayCompatible` is `false` |
+| Older than that, newer, or no migration | refused, untouched | none |
+| Different rules under the same campaign version | cannot be detected | not supported for published builds; forbidden by the rule below |
+
+- **Release rule.** A build's rules are its engine commit and its exported content. From the first published
+  release on, a change to either takes a new campaign version with a migration from the previous one, which may
+  have no steps. CI compares the build with the manifest recorded for that version and fails on a difference.
+- The repository keeps, for each published version, its manifest, one envelope and one replay log, and CI runs
+  them. Before the first publication no save is owed compatibility, and `0.1.0` cannot be played.
+- A migration accepts one predecessor only, so the engine has to support a chain before a third version is
+  published.
+- **History** (the journal and ledger) is rebuilt by replay only when `replayCompatible` is true, and shown only
+  if the replayed state equals the loaded one apart from `gameId`. Otherwise the client says history is
+  unavailable, and play is unaffected.
+- The cost: every release that changes rules ends replayable history for older saves.
+
+**Recovery is never silent.** A slot is **damaged** when its main record cannot be read or parsed, is not a
+valid `SlotRecord`, or is missing while a backup exists. Storage leaves the damaged bytes where they are, refuses
+writes to that slot, and reports `recovered` or `damaged` on every later read, across restarts. The player is
+told, and told the backup is one write older. Continuing creates a new slot. An envelope rejected inside a
+readable record is handled the same way by the client, using `previous`. Removing a damaged slot needs
+confirmation and moves its bytes to a quarantine the app never deletes.
+
+**Determinism.** Restoring without migration gives the same `serialize()` output as the state saved.
 
 **Browser storage.** IndexedDB, with the generation check and the write in one `readwrite` transaction, so two
 tabs cannot both succeed. The client asks for persistent storage and says that export is the backup.
 
 **Windows storage.** One file per slot under `%LOCALAPPDATA%`, written to a temporary file in the same folder,
 flushed, then atomically replaced, keeping a `.bak`. The generation check and replace happen under an exclusive
-per-slot lock, which also covers a second instance. A damaged main file is read from `.bak` and kept. A leftover
-temporary file is ignored.
+per-slot lock, which also covers a second instance. A damaged or missing main file with a `.bak` is
+reported as `recovered`, and nothing is renamed or rewritten. A leftover temporary file is ignored.
 
-**Sizes.** Envelope size and write time are measured at week 52 over several complete playthroughs on different
+**Sizes.** Envelope size and write time are measured (S35) at week 52 over several complete playthroughs on different
 paths, including the busiest plans. Storage and bridge limits are set from those numbers, with their headroom
 stated, after the measurement. Hollow Moon's 256 KB is not carried over.
 
@@ -319,7 +400,8 @@ tests are not playthrough evidence, and nothing unchecked counts as verified.
 
 1. A new game travels between locations; takes a job, works, is paid; studies and earns a credential; is promoted.
 2. Buys, consumes and maintains; pays rent, borrows, repays, misses rent and is evicted.
-3. Invalid and unaffordable actions are refused when planned, and previewed costs equal charged costs.
+3. Invalid and unaffordable actions are refused when planned, and a performed entry is charged what was previewed unless an earlier roll
+   changed what it is priced from.
 4. Events with choices and their rewards, and accepted opportunities, change state as stated.
 5. Scripted players win by food service and by clerical work, lose by eviction and lose at week 52, over several
    seeds. No win comes from borrowing or from repeating one action.
@@ -359,17 +441,28 @@ over remote debugging). A Linux build or cross-compile is not evidence.
 Anything that cannot run is reported **unverified**, with a written procedure and a checklist of the evidence to
 capture for each item, and Windows acceptance is not called complete.
 
+### Release qualification
+
+A finished verification report says what was checked. **It does not accept anything.** The first slice, and then
+the release, qualify only when every mandatory item is present and every required check has **passed**: the lists
+in this section, the Windows items, the rival tests of §4, the Release rows of §5, the Ogre criteria marked
+for that stage in `41-ogre-analysis.md`, and the cases in `42-acceptance-cases.md`.
+
+Anything missing, failed, not run or unverified blocks qualification. Only the owner can waive an item, by name,
+and the waiver is recorded in `90-decisions.md` with what is left unproven. Qualification is not approval to
+merge, deploy or release.
+
 ## 8. Work order
 
 | Step | Repository | Owns | Waits for |
 |---|---|---|---|
 | Pin to engine `main` | GameOfLife | `engine` pin, lockfile, `content/` | nothing |
-| Engine E1–E12, E14, E15 | GameEngine | `src/engine/`, its `design/` | nothing |
+| Engine E1–E12, E14–E19 | GameEngine | `src/engine/`, its `design/` | nothing |
 | Content | GameOfLife | `src/`, `content/` | map, goals, events, headlines can start; the rest needs engine heads |
 | Web client | GameOfLife | `client/` | E7 types |
 | Windows host | GameOfLife | `host/` | web client shell |
 | First-slice verification | both | reports only | the four above |
-| Rival: R1–R5, then content and UI | GameEngine, GameOfLife | | first slice merged, so R1 migrates settled state |
+| Rival: R1–R5, then content and UI | GameEngine, GameOfLife | | first-slice qualification, so the rival builds on settled rules |
 | Remaining release items (§5) | both | | rival |
 | Release verification | both | reports only | everything |
 
