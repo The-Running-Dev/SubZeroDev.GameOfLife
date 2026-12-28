@@ -309,18 +309,16 @@ export function contentReadsIn(text: string, fileDir: string): string[] {
 }
 
 describe("no production source reads content/ (CP3)", () => {
-  it("has no production file under src/ or scripts/ that reads a file under content/", () => {
+  it("has no production file but the release check that reads a file under content/", () => {
     // Scoped to production sources, as CP2 above is: a test may read a published file to
     // perturb and restore it, which is how the clean check is proven to fire against the
     // directory it actually guards. What is forbidden is a source that ships.
-    const violations: string[] = [];
-    for (const file of files.filter((f) => !f.endsWith(".test.ts"))) {
-      const text = readFileSync(file, "utf8");
-      for (const target of contentReadsIn(text, path.dirname(file))) {
-        violations.push(`${relativePosix(file)} reads "${target}"`);
-      }
-    }
-    expect(violations).toEqual([]);
+    // The one exception CP3 names: the release check compares the export with its manifest.
+    // Asserted as the whole list, so a second reader fails and so does a stale exception.
+    const readers = files
+      .filter((f) => !f.endsWith(".test.ts"))
+      .filter((f) => contentReadsIn(readFileSync(f, "utf8"), path.dirname(f)).length > 0);
+    expect(readers.map(relativePosix)).toEqual(["scripts/check-release.ts"]);
   });
 
   it("catches a read one hop from the path, which is the form that slipped through before", () => {

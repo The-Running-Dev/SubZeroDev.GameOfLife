@@ -42,8 +42,10 @@ const isText = (value: unknown): value is string => typeof value === "string" &&
  * itself, and `manifest.json` must agree with it in every field. Anything else throws. A release
  * record names one campaign, so a manifest with another number of entries is refused too.
  */
-export function currentBuild(content = path.join(root, "content")): Release {
-  const manifest = readJson(path.join(content, "manifest.json"));
+export function currentBuild(contentDir = path.join(root, "content")): Release {
+  // Read in place rather than through `readJson`, so the CP3 test sees these reads and holds them
+  // to the one exception the contract names.
+  const manifest = JSON.parse(readFileSync(path.join(contentDir, "manifest.json"), "utf8"));
   const refuse = (why: string): never => {
     throw new Error(`manifest.json ${why}`);
   };
@@ -53,10 +55,10 @@ export function currentBuild(content = path.join(root, "content")): Release {
   for (const field of ["file", "id", "version", "digest"]) {
     if (!isText(entry?.[field])) refuse(`has an entry without its ${field}`);
   }
-  const published = readdirSync(content).filter((file) => file.endsWith(".json") && file !== "manifest.json");
+  const published = readdirSync(contentDir).filter((file) => file.endsWith(".json") && file !== "manifest.json");
   if (published.length !== 1 || published[0] !== entry.file) refuse("does not list exactly the exported campaign files");
 
-  const campaign = readJson(path.join(content, entry.file));
+  const campaign = JSON.parse(readFileSync(path.join(contentDir, entry.file), "utf8"));
   const digest = digestPortableCampaign(campaign);
   if (campaign.campaign.id !== entry.id) refuse(`names another campaign than ${entry.file} holds`);
   if (campaign.campaign.version !== entry.version) refuse(`names another version than ${entry.file} holds`);
