@@ -1,7 +1,8 @@
 import type { PlanningOption as PlanOption, SimulationView } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
 import type { GameSessions, SaveStatus, Snapshot } from "../platform/session.js";
-import { ACTION_LABELS, describeChange, describeMessage, esc, humanize, money, type Naming } from "./text.js";
+import { t, term, type Key } from "./strings.js";
+import { describeChange, describeMessage, esc, humanize, money, type Naming } from "./text.js";
 
 export type View = SimulationView;
 export type Week = NonNullable<ReturnType<GameSessions["history"]>>[number];
@@ -23,14 +24,26 @@ const action = (name: string, data: Record<string, string>, label: string, extra
     .join(" ")} ${extra}>${label}</button>`;
 
 const cost = (timeCost: number, moneyCostCents: number): string =>
-  [timeCost ? `${timeCost} time` : "", moneyCostCents ? money(moneyCostCents) : ""].filter(Boolean).join(" · ") || "free";
+  [timeCost ? t("cost.time", { count: timeCost }) : "", moneyCostCents ? money(moneyCostCents) : ""].filter(Boolean).join(" · ") || t("cost.free");
+
+const actionWord = (type: string): string => term("action", type);
+
+/** An offer is named for what is offered, "Tomasz Needs a Hand", not for who is asking. */
+function opportunityName(id: string, model: Model): string | undefined {
+  const offer = model.view.activeOpportunities.find((o) => o.id === id);
+  if (!offer) return undefined;
+  const offers = model.content.opportunities as unknown as { kind: string; targetId: string; nameKey: string }[];
+  const definition = offers.find((o) => o.kind === offer.kind && o.targetId === offer.targetId);
+  return definition ? model.names.text(definition.nameKey, offer.targetId) : model.names.name(offer.targetId);
+}
 
 /** A target may be a definition, or an instance that points at one. */
 function targetName(id: string, model: Model): string {
-  const { inventory, activeOpportunities, pendingEventResponses } = model.view;
+  const { inventory, pendingEventResponses } = model.view;
+  const offered = opportunityName(id, model);
+  if (offered) return offered;
   const definition =
     inventory.find((i) => i.instanceId === id)?.definitionId ??
-    activeOpportunities.find((o) => o.id === id)?.targetId ??
     pendingEventResponses.find((r) => r.id === id)?.eventId;
   return model.names.name(definition ?? id);
 }
@@ -39,26 +52,28 @@ function targetName(id: string, model: Model): string {
 const AMOUNT_ACTIONS = new Set(["borrow_money", "repay_debt", "deposit_savings", "invest"]);
 
 function optionLabel(option: PlanOption, model: Model): string {
-  const verb = ACTION_LABELS[option.actionType] ?? humanize(option.actionType);
+  const verb = actionWord(option.actionType);
   if (!option.targetId) return verb;
   return `${verb} ${targetName(option.targetId, model)}`;
 }
 
 /** An unavailable option stays visible and focusable, with the engine's reason beside it. */
 function optionButton(option: PlanOption, model: Model, label = optionLabel(option, model)): string {
-  const why = option.available
-    ? ""
-    : [option.messageKey || option.reasonCode ? model.names.text(option.messageKey, option.reasonCode ?? "") : "Not available",
-        ...(option.unmet ?? []).map((key) => model.names.text(key, key.split(".").at(-1)!))].join(". ");
+  // The reason is often also the first unmet requirement, so each is said once, as a sentence.
+  const reasons = [
+    option.messageKey || option.reasonCode ? model.names.text(option.messageKey, option.reasonCode ?? "") : t("option.unavailable"),
+    ...(option.unmet ?? []).map((key) => model.names.text(key, key.split(".").at(-1)!)),
+  ];
+  const why = option.available ? "" : [...new Set(reasons)].map((r) => (/[.!?]$/.test(r) ? r : `${r}.`)).join(" ");
   const data: Record<string, string> = { type: option.actionType };
   if (option.targetId) data["target"] = option.targetId;
   if (option.choiceId) data["choice"] = option.choiceId;
   const key = `${option.actionType}:${option.targetId ?? ""}:${option.choiceId ?? ""}`;
   const amount =
     AMOUNT_ACTIONS.has(option.actionType) && option.available
-      ? `<label class="amount">Amount in dollars <input type="number" min="1" step="1" inputmode="numeric" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="100" /></label>`
+      ? `<label class="amount">${t("option.amount")} <input type="number" min="1" step="1" inputmode="numeric" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="100" /></label>`
       : "";
-  const price = option.successChance === undefined ? cost(option.timeCost, option.moneyCostCents) : `${cost(option.timeCost, option.moneyCostCents)} · ${option.successChance}% chance`;
+  const price = option.successChance === undefined ? cost(option.timeCost, option.moneyCostCents) : `${cost(option.timeCost, option.moneyCostCents)} · ${t("option.chance", { chance: option.successChance })}`;
   // A chosen amount is priced once it is in the plan, not on the button.
   return `<li class="option">${amount}${action("plan", { ...data, key }, `<span>${esc(label)}</span><small>${esc(AMOUNT_ACTIONS.has(option.actionType) ? cost(option.timeCost, 0) : price)}</small>`, option.available ? "" : 'aria-disabled="true"')}${why ? `<p class="why">${esc(why)}</p>` : ""}</li>`;
 }
@@ -78,10 +93,10 @@ function events(model: Model): string {
         ) ?? { actionType: "respond_to_event", targetId: response.id, choiceId, available: true, timeCost: 0, moneyCostCents: 0 };
         return optionButton(option, model, names.text(event?.choices?.find((c) => c.id === choiceId)?.labelKey, choiceId));
       });
-      return `<section class="card event" aria-label="Event">
+      return `<section class="card event" aria-label="${t("event.label")}">
         <h2>${esc(names.text(event?.titleKey, response.eventId))}</h2>
         <p>${esc(names.text(event?.descriptionKey, ""))}</p>
-        ${answered ? "<p><strong>Answered. End the week to see how it goes.</strong></p>" : `<ul class="options">${choices.join("")}</ul>`}
+        ${answered ? `<p><strong>${t("event.answered")}</strong></p>` : `<ul class="options">${choices.join("")}</ul>`}
       </section>`;
     })
     .join("");
@@ -98,28 +113,32 @@ function options(model: Model): string {
   const here = rest.filter((o) => !elsewhere.includes(o));
   const fold = (key: string, title: string, items: PlanOption[]) =>
     items.length ? `<details data-key="${key}"><summary>${title} (${items.length})</summary>${list(items, "")}</details>` : "";
-  return `<section class="card" aria-label="Where to go">
+  return `<section class="card" aria-label="${t("where.label")}">
       <h2>${esc(model.names.name(planning.locationId))}</h2>
-      <h3>Go somewhere</h3><ul class="options">${travel.map((o) => optionButton(o, model, model.names.name(o.targetId!))).join("") || "<li>Nowhere from here.</li>"}</ul>
-      <h3>Do something here</h3>${list(here.filter((o) => o.available), "Nothing to do here.")}
-      ${fold("blocked", "Not possible yet", here.filter((o) => !o.available))}
-      ${fold("elsewhere", "Only somewhere else", elsewhere)}
+      <h3>${t("where.go")}</h3><ul class="options">${travel.map((o) => optionButton(o, model, model.names.name(o.targetId!))).join("") || `<li>${t("where.nowhere")}</li>`}</ul>
+      <h3>${t("where.here")}</h3>${list(here.filter((o) => o.available), t("where.nothing"))}
+      ${fold("blocked", t("where.blocked"), here.filter((o) => !o.available))}
+      ${fold("elsewhere", t("where.elsewhere"), elsewhere)}
     </section>`;
 }
 
 const chanceNote = (chance: number): string =>
-  chance >= 100 ? "Certain to succeed." : `${chance}% chance. This preview shows what happens if it fails.`;
+  chance >= 100 ? t("chance.certain") : t("chance.some", { chance });
 
-/** What the player is told before ending the week. */
+/** What the player is told before ending the week: what is due, what is eaten, what is wasted. */
 export function endWeekLines({ planning }: View, names: Naming): string[] {
   const refused = planning.entries.filter((e) => !e.ok).length;
+  const forecast = planning.forecast;
+  const eaten = (forecast?.consumption ?? []).map((c) => (c.definitionId ? names.name(c.definitionId) : t("forecast.noGroup", { group: c.group })));
   return [
-    planning.remainingTimeUnits ? `${planning.remainingTimeUnits} time units are unused.` : "",
-    planning.forecast?.shortfallCents ? "The forecast leaves you short for your housing." : "",
-    planning.forecast?.dismissed ? "The forecast shows you losing your job." : "",
-    refused ? `${refused} planned item(s) will be refused; remove them first.` : "",
+    forecast ? t("end.rent", { cash: money(forecast.housingChargeCents) }) : "",
+    forecast ? (eaten.length ? t("end.food", { food: eaten.join(", ") }) : t("end.noFood")) : "",
+    planning.remainingTimeUnits ? t("end.unused", { count: planning.remainingTimeUnits }) : "",
+    forecast?.shortfallCents ? t("end.short") : "",
+    forecast?.dismissed ? t("end.dismissed") : "",
+    refused ? t("end.refused", { count: refused }) : "",
     ...planning.entries.flatMap((e) =>
-      e.successChance === undefined ? [] : [`${ACTION_LABELS[e.actionType] ?? humanize(e.actionType)}${e.targetId ? ` ${names.name(e.targetId)}` : ""}: ${chanceNote(e.successChance)}`],
+      e.successChance === undefined ? [] : [`${actionWord(e.actionType)}${e.targetId ? ` ${names.name(e.targetId)}` : ""}: ${chanceNote(e.successChance)}`],
     ),
   ].filter(Boolean);
 }
@@ -131,30 +150,23 @@ function plan(model: Model): string {
     const preview = planning.entries.find((e) => e.index === index);
     const amount = (planned.parameters as { amountCents?: number }).amountCents;
     const target = planned.targetId ? targetName(planned.targetId, model) : amount ? money(amount) : "";
-    const label = `${ACTION_LABELS[planned.type] ?? humanize(planned.type)} ${target}`.trim();
+    const label = `${actionWord(planned.type)} ${target}`.trim();
     const odds = [
       preview?.successChance === undefined ? "" : chanceNote(preview.successChance),
-      preview?.certainty === "conditional" ? "Depends on how an earlier chance turns out." : "",
+      preview?.certainty === "conditional" ? t("plan.depends") : "",
     ].filter(Boolean).map((text) => `<p class="why">${esc(text)}</p>`).join("");
-    const note = preview && !preview.ok ? `<p class="why">Will be refused: ${esc(names.text(preview.messageKey, preview.reasonCode ?? "not possible"))}</p>` : "";
+    const note = preview && !preview.ok ? `<p class="why">${esc(t("plan.refused", { reason: names.text(preview.messageKey, preview.reasonCode ?? t("plan.notPossible")) }))}</p>` : "";
     return `<li><span>${esc(label)}</span><small>${preview ? esc(cost(preview.timeCost, preview.moneyCostCents)) : ""}</small>
-      ${action("remove", { index: String(index), key: `remove:${index}` }, "Remove", `aria-label="Remove ${esc(label)}"`)}${odds}${note}</li>`;
+      ${action("remove", { index: String(index), key: `remove:${index}` }, t("plan.remove"), `aria-label="${esc(t("plan.removeLabel", { label }))}"`)}${odds}${note}</li>`;
   });
   const forecast = planning.forecast;
-  return `<section class="card" aria-label="This week">
-    <h2>This week's plan</h2>
-    <ol class="plan">${entries.join("") || "<li>Nothing planned yet.</li>"}</ol>
-    <h3>Forecast if you end the week now</h3>${forecastList(model)}
-    <div class="row">${action("clear", { key: "clear" }, "Clear")}${action("end", { key: "end" }, "End week", 'class="primary"')}</div>
+  return `<section class="card" aria-label="${t("plan.label")}">
+    <h2>${t("plan.title")}</h2>
+    <ol class="plan">${entries.join("") || `<li>${t("plan.empty")}</li>`}</ol>
+    <h3>${t("forecast.title")}</h3>${forecastList(model)}
+    <div class="row">${action("clear", { key: "clear" }, t("plan.clear"))}${action("end", { key: "end" }, t("plan.end"), 'class="primary"')}</div>
   </section>`;
 }
-
-const UNCERTAIN: Record<string, string> = {
-  events: "events",
-  opportunities: "hiring, promotion and other offers",
-  checks: "anything left to chance",
-  rivals: "your rival",
-};
 
 /** The engine's forecast, line by line. A charge of nothing is left out. */
 function forecastList({ view, names }: Model): string {
@@ -164,76 +176,126 @@ function forecastList({ view, names }: Model): string {
   const row = (label: string, value: string, bad = false) => `<dt>${label}</dt><dd${bad ? ' class="bad"' : ""}>${esc(value)}</dd>`;
   const charge = (label: string, cents: number, bad = false) => (cents ? row(label, money(cents), bad) : "");
   if (!forecast) {
-    return `<dl>${row("Time used", `${plannedTimeUnits}, ${remainingTimeUnits} left`)}</dl><p class="why">No forecast is available for this week.</p>`;
+    return `<dl>${row(t("forecast.timeUsed"), t("forecast.timeValue", { used: plannedTimeUnits, left: remainingTimeUnits }))}</dl><p class="why">${t("forecast.none")}</p>`;
   }
-  const used = forecast.consumption.map((c) => (c.definitionId ? names.name(c.definitionId) : `no ${c.group}`)).join(", ");
-  const wontFit = forecast.nextUncommitted.map((c) => (c === "job" ? "your job" : names.name(c.replace(/^course:/, "")))).join(", ");
+  const used = forecast.consumption.map((c) => (c.definitionId ? names.name(c.definitionId) : t("forecast.noGroup", { group: c.group }))).join(", ");
+  const wontFit = forecast.nextUncommitted.map((c) => (c === "job" ? t("forecast.yourJob") : names.name(c.replace(/^course:/, "")))).join(", ");
   // `unusable` is what stops an item working; `broken` is a stored flag that wear does not set.
   const wear = forecast.wear
     .map((w) => {
       const item = view.inventory.find((i) => i.instanceId === w.instanceId);
-      const name = item ? names.name(item.definitionId) : "An item";
-      return w.unusable ? `${name} stops working` : `${name} down to condition ${w.condition}`;
+      const name = item ? names.name(item.definitionId) : t("forecast.anItem");
+      return w.unusable ? t("forecast.stops", { item: name }) : t("forecast.wears", { item: name, condition: w.condition });
     })
     .join(", ");
-  const unknown = forecast.uncertain.map((u) => UNCERTAIN[u] ?? humanize(u).toLowerCase()).join(", ");
+  const unknown = forecast.uncertain.map((u) => term("uncertain", u)).join(", ");
   return `<dl>
-    ${row("Time used", `${plannedTimeUnits}, ${remainingTimeUnits} left`)}
-    ${row("Wages", money(forecast.wageCents))}
-    ${charge("Severance", forecast.severanceCents)}
-    ${row("Housing and bills", money(forecast.housingChargeCents))}
-    ${charge("Running costs", forecast.runningCostCents)}
-    ${charge("Late fee", forecast.lateFeeCents, true)}
-    ${charge("Interest on debt", forecast.interestCents)}
-    ${charge("Short by", forecast.shortfallCents, true)}
-    ${row("Cash next week", money(forecast.cashCents))}
-    ${charge("Debt next week", forecast.debtCents)}
-    ${charge("Rent overdue", forecast.overdueRentCents, true)}
-    ${row("Used up", used || "nothing")}
-    ${forecast.nextCommittedTimeUnits ? row("Hours taken next week", String(forecast.nextCommittedTimeUnits)) : ""}
-    ${wear ? row("Wear", wear) : ""}
-    ${wontFit ? row("Will not fit next week", wontFit, true) : ""}
+    ${row(t("forecast.timeUsed"), t("forecast.timeValue", { used: plannedTimeUnits, left: remainingTimeUnits }))}
+    ${row(t("forecast.wages"), money(forecast.wageCents))}
+    ${charge(t("forecast.severance"), forecast.severanceCents)}
+    ${row(t("forecast.housing"), money(forecast.housingChargeCents))}
+    ${charge(t("forecast.running"), forecast.runningCostCents)}
+    ${charge(t("forecast.lateFee"), forecast.lateFeeCents, true)}
+    ${charge(t("forecast.interest"), forecast.interestCents)}
+    ${charge(t("forecast.short"), forecast.shortfallCents, true)}
+    ${row(t("forecast.cash"), money(forecast.cashCents))}
+    ${charge(t("forecast.debt"), forecast.debtCents)}
+    ${charge(t("forecast.overdue"), forecast.overdueRentCents, true)}
+    ${row(t("forecast.used"), used || t("forecast.nothing"))}
+    ${forecast.nextCommittedTimeUnits ? row(t("forecast.committed"), String(forecast.nextCommittedTimeUnits)) : ""}
+    ${wear ? row(t("forecast.wear"), wear) : ""}
+    ${wontFit ? row(t("forecast.wontFit"), wontFit, true) : ""}
   </dl>
-  ${forecast.dismissed ? '<p class="why">The forecast shows you losing your job this week.</p>' : ""}
-  <p><small>A baseline, not the outcome: anything left to chance is counted at its worst.${unknown ? ` Not counted: ${esc(unknown)}.` : ""}</small></p>`;
+  ${forecast.dismissed ? `<p class="why">${t("forecast.dismissed")}</p>` : ""}
+  <p><small>${t("forecast.baseline")}${unknown ? ` ${esc(t("forecast.uncounted", { what: unknown }))}` : ""}</small></p>`;
+}
+
+/** A goal condition as content states it. Read only to name what is shown; the engine judges it. */
+interface Condition {
+  field?: string;
+  operator?: string;
+  value?: unknown;
+  any?: Condition[];
+  exists?: { collection: string; where?: Condition };
+}
+
+function goalLine(condition: Condition, note: View["goals"][number]["progressNotes"][number], model: Model): string {
+  const first = condition.any?.[0] ?? condition.exists?.where ?? condition;
+  const field = condition.exists?.collection ?? first.field ?? "condition";
+  const last = field.split(".").at(-1)!;
+  const show = (v: unknown): string =>
+    typeof v === "number" ? (/Cents$/.test(last) ? money(v) : String(v)) : typeof v === "string" ? humanize(v) : "";
+  // For a choice of values or a member of a list the engine gives no figure, so the current one
+  // is the view's own field and the wanted ones are content's.
+  let current = show(note.currentValue);
+  let target = show(note.targetValue);
+  let key: Key = first.operator === "greater_or_equal" ? "goals.atLeast" : first.operator === "less_or_equal" ? "goals.atMost" : "goals.values";
+  if (condition.any) {
+    current = show(model.view.career.highestTierAchieved);
+    target = condition.any.map((c) => show(c.value)).join(", ");
+    key = "goals.oneOf";
+  } else if (condition.exists) {
+    current = model.view.education.credentials.map((c) => humanize(c.level)).join(", ");
+    target = [condition.exists.where?.value].flat().map(show).join(", ");
+    key = "goals.oneOf";
+  }
+  const detail = target ? ` (${t(key, { current: current || t("goals.none"), target })})` : "";
+  return `<li class="${note.satisfied ? "good" : ""}">${note.satisfied ? "✓" : "○"} ${esc(term("field", last))}${esc(detail)}</li>`;
 }
 
 function goals(model: Model): string {
   const { view, content, names } = model;
-  return `<section class="card" aria-label="Goals"><h2>Goals</h2>${view.goals
+  return `<section class="card" aria-label="${t("goals.title")}"><h2>${t("goals.title")}</h2>${view.goals
     .map((goal) => {
       const definition = content.goals.find((g) => g.id === goal.definitionId) as
-        | { nameKey?: string; descriptionKey?: string; conditions?: { all?: unknown[] } }
+        | { descriptionKey?: string; conditions?: { all?: Condition[] } }
         | undefined;
-      // The engine says which conditions hold; the definition only names them.
-      const notes = goal.progressNotes.map((note) => {
-        const condition = definition?.conditions?.all?.[note.conditionIndex];
-        const field = JSON.stringify(condition ?? {}).match(/"(?:field|collection)":"([^"]+)"/)?.[1] ?? "condition";
-        const last = field.split(".").at(-1)!;
-        const show = (v: unknown) => (typeof v === "number" && /Cents$/.test(last) ? money(v) : typeof v === "string" ? humanize(v) : typeof v === "number" ? String(v) : "");
-        const detail = show(note.currentValue) && show(note.targetValue) ? ` (${show(note.currentValue)} of ${show(note.targetValue)})` : "";
-        return `<li class="${note.satisfied ? "good" : ""}">${note.satisfied ? "✓" : "○"} ${esc(humanize(last.replace(/Cents$/, "")))}${esc(detail)}</li>`;
-      });
-      return `<h3>${esc(names.name(goal.definitionId))}${goal.status === "active" ? "" : ` — ${esc(goal.status)}`}</h3>
-        <p>${esc(names.text(definition?.descriptionKey, ""))}</p><ul class="checks">${notes.join("")}</ul>`;
+      const notes = goal.progressNotes.map((note) => goalLine(definition?.conditions?.all?.[note.conditionIndex] ?? {}, note, model));
+      const streak = goal.requiredDurationWeeks
+        ? `<p>${esc(t("goals.streak", { done: goal.consecutiveWeeksSatisfied, needed: goal.requiredDurationWeeks }))}</p>`
+        : "";
+      return `<h3>${esc(names.name(goal.definitionId))}${goal.status === "active" ? "" : ` — ${esc(term("goal", goal.status))}`}</h3>
+        <p>${esc(names.text(definition?.descriptionKey, ""))}</p><ul class="checks">${notes.join("")}</ul>${streak}`;
     })
     .join("")}</section>`;
 }
 
 function life(model: Model): string {
-  const { view, names } = model;
+  const { view, content, names } = model;
   const job = view.career.currentEmployment as { jobId?: string; performance?: number; warnings?: number } | undefined;
-  const list = (items: string[]) => esc(items.join(", ") || "none");
-  return `<section class="card" aria-label="Your life"><h2>Your life</h2><dl>
-    <dt>Job</dt><dd>${job?.jobId ? `${esc(names.name(job.jobId))}, performance ${job.performance ?? "–"}${job.warnings ? `, ${job.warnings} warnings` : ""}` : "none"}</dd>
-    <dt>Highest career tier</dt><dd>${esc(humanize(view.career.highestTierAchieved))}</dd>
-    <dt>Studying</dt><dd>${list(view.education.enrollments.filter((e) => e.status === "active").map((e) => names.name(e.courseId)))}</dd>
-    <dt>Qualifications</dt><dd>${list(view.education.credentials.map((c) => humanize(c.level)))}</dd>
-    <dt>Hours already committed</dt><dd>${view.calendar.committedTimeUnits} of ${view.calendar.totalTimeUnits}</dd>
-    <dt>Eviction notice</dt><dd>${esc(humanize((view.housing as { evictionStage?: string }).evictionStage ?? "none"))}</dd>
-    <dt>Home</dt><dd>${esc(names.name(view.housing.definitionId))}${view.housing.overdueRentCents ? `, <span class="bad">${money(view.housing.overdueRentCents)} overdue</span>` : ""}</dd>
-    <dt>Debt</dt><dd>${money(view.finances.debtCents)}</dd>
-    <dt>Belongings</dt><dd>${list(view.inventory.map((i) => `${names.name(i.definitionId)}${i.condition === 0 ? " (unusable)" : i.broken ? " (broken)" : ""}`))}</dd>
+  const list = (items: string[]) => esc(items.join(", ") || t("life.none"));
+  const courses = view.education.enrollments
+    .filter((e) => e.status === "active")
+    .map((e) => {
+      const course = content.courses.find((c) => c.id === e.courseId) as
+        | { durationWeeks?: number; failureRules?: { maximumMissedSessions?: number } }
+        | undefined;
+      return t("life.course", {
+        course: names.name(e.courseId), done: e.weeksCompleted, weeks: course?.durationWeeks ?? "–",
+        missed: e.missedSessions, allowed: course?.failureRules?.maximumMissedSessions ?? "–",
+      });
+    });
+  const row = (label: Key, value: string) => `<dt>${t(label)}</dt><dd>${value}</dd>`;
+  const works = job?.jobId
+    ? `${esc(t("life.performance", { job: names.name(job.jobId), performance: job.performance ?? "–" }))}${job.warnings ? `, ${esc(t("life.warnings", { count: job.warnings }))}` : ""}`
+    : t("life.none");
+  const overdue = view.housing.overdueRentCents
+    ? `, <span class="bad">${esc(t("life.overdue", { cash: money(view.housing.overdueRentCents) }))}</span>`
+    : "";
+  const belongings = view.inventory.map((i) => {
+    const item = names.name(i.definitionId);
+    return i.condition === 0 ? t("life.unusable", { item }) : i.broken ? t("life.broken", { item }) : item;
+  });
+  return `<section class="card" aria-label="${t("life.title")}"><h2>${t("life.title")}</h2><dl>
+    ${row("life.job", works)}
+    ${row("life.tier", esc(humanize(view.career.highestTierAchieved)))}
+    ${row("life.studying", list(courses))}
+    ${row("life.credentials", list(view.education.credentials.map((c) => humanize(c.level))))}
+    ${row("life.committed", esc(t("life.committedValue", { used: view.calendar.committedTimeUnits, total: view.calendar.totalTimeUnits })))}
+    ${row("life.eviction", esc(humanize((view.housing as { evictionStage?: string }).evictionStage ?? "none")))}
+    ${row("life.home", `${esc(names.name(view.housing.definitionId))}${overdue}`)}
+    ${row("life.debt", money(view.finances.debtCents))}
+    ${row("life.belongings", list(belongings))}
   </dl></section>`;
 }
 
@@ -241,55 +303,58 @@ export function report(week: Week, number: number, names: Naming): string {
   const rows = week.changes.flatMap((change) => describeChange(change, names) ?? []).map(({ what, amount, why }) => {
     return `<tr><th scope="row">${esc(what)}</th><td>${esc(amount)}</td><td>${esc(why)}</td></tr>`;
   });
-  return `<h3>Week ${number}</h3>
+  return `<h3>${t("report.week", { week: number })}</h3>
     ${week.messages.map((m) => `<p>${esc(describeMessage(m, names))}</p>`).join("")}
-    ${rows.length ? `<table><thead><tr><th>What</th><th>Change</th><th>Why</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : "<p>Nothing changed.</p>"}`;
+    ${rows.length ? `<table><thead><tr><th>${t("report.what")}</th><th>${t("report.change")}</th><th>${t("report.why")}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<p>${t("report.nothing")}</p>`}`;
 }
 
 function journal(model: Model): string {
-  if (!model.history) return `<details class="card" data-key="journal"><summary>Journal and ledger</summary><p>History is unavailable for this save. Play is not affected.</p></details>`;
+  if (!model.history) return `<details class="card" data-key="journal"><summary>${t("journal.title")}</summary><p>${t("journal.unavailable")}</p></details>`;
   const weeks = model.history.map((week, i) => report(week, i + 1, model.names)).reverse();
-  return `<details class="card" data-key="journal"><summary>Journal and ledger (${weeks.length} weeks)</summary>${weeks.join("") || "<p>Finish a week to start the record.</p>"}</details>`;
+  return `<details class="card" data-key="journal"><summary>${t("journal.weeks", { count: weeks.length })}</summary>${weeks.join("") || `<p>${t("journal.empty")}</p>`}</details>`;
 }
 
 function banner(status: SaveStatus): string {
   if (status === "saved") return "";
   const fix =
     status === "failed"
-      ? action("retry", { key: "retry" }, "Try saving again")
-      : status === "damaged" ? action("keep", { key: "keep" }, "Keep this game in a new slot") : `${action("keep", { key: "keep" }, "Keep this game in a new slot")}${action("reload", { key: "reload" }, "Load the other one")}`;
-  return `<div class="banner" role="alert"><p>${status === "failed" ? "Not saved. Nothing else can be done until it is." : status === "damaged" ? "The save file for this game is damaged. It has been left as it is." : "This saved game was changed in another window."}</p>
-    <div class="row">${fix}${action("export", { key: "export-unsaved" }, "Export this game")}</div></div>`;
+      ? action("retry", { key: "retry" }, t("banner.retry"))
+      : status === "damaged" ? action("keep", { key: "keep" }, t("banner.keep")) : `${action("keep", { key: "keep" }, t("banner.keep"))}${action("reload", { key: "reload" }, t("banner.reload"))}`;
+  return `<div class="banner" role="alert"><p>${t(`banner.${status}`)}</p>
+    <div class="row">${fix}${action("export", { key: "export-unsaved" }, t("banner.export"))}</div></div>`;
 }
 
 export function gameView(model: Model): string {
   const { view, snapshot, content } = model;
   const needs = (["health", "energy", "happiness", "satiety", "stress"] as const)
-    .map((need) => `<label>${humanize(need)}${need === "stress" ? " (lower is better)" : ""}<meter min="0" max="100" value="${view.needs[need]}" ${need === "stress" ? 'low="40" high="80" optimum="0"' : 'low="20" high="60" optimum="100"'}></meter><span>${view.needs[need]}</span></label>`)
+    .map((need) => `<label>${t(`need.${need}`)}<meter min="0" max="100" value="${view.needs[need]}" ${need === "stress" ? 'low="40" high="80" optimum="0"' : 'low="20" high="60" optimum="100"'}></meter><span>${view.needs[need]}</span></label>`)
     .join("");
   const weekLimit = content.scenarios.find((s) => s.id === content.scenarioId)?.weekLimit;
   const planning = view.planning;
+  // A year lost on the limit leaves the calendar one week past it.
+  const week = weekLimit ? Math.min(view.calendar.currentWeek, weekLimit) : view.calendar.currentWeek;
   const head = `<header class="card">
-    <div class="row"><h1>Week ${view.calendar.currentWeek}${weekLimit ? ` of ${weekLimit}` : ""}</h1>
-      <p class="figure">${money(view.finances.cashCents)}${planning.cashCents !== view.finances.cashCents ? ` <small>→ ${money(planning.cashCents)} after plan</small>` : ""}</p>
-      <p class="figure">${planning.remainingTimeUnits} time left</p>
-      <div class="row menu">${action("copy", { key: "copy" }, "Save a copy")}${action("export", { key: "export" }, "Export")}${action("menu", { key: "menu" }, "Menu")}</div></div>
+    <div class="row"><h1>${weekLimit ? t("head.weekOf", { week, limit: weekLimit }) : t("head.week", { week })}</h1>
+      <p class="figure">${money(view.finances.cashCents)}${planning.cashCents !== view.finances.cashCents ? ` <small>${t("head.afterPlan", { cash: money(planning.cashCents) })}</small>` : ""}</p>
+      <p class="figure">${t("head.timeLeft", { count: planning.remainingTimeUnits })}</p>
+      <div class="row menu">${action("copy", { key: "copy" }, t("head.copy"))}${action("export", { key: "export" }, t("head.export"))}${action("menu", { key: "menu" }, t("head.menu"))}</div></div>
+    <p><small>${t("head.mode")}</small></p>
     <div class="needs">${needs}</div>
   </header>`;
 
   if (snapshot.scene.status !== "active") {
     const met = view.goals.some((g) => g.status === "completed");
-    return `${banner(model.status)}${head}<section class="card"><h2 id="ending" tabindex="-1">${met ? "You made it." : "The year did not go to plan."}</h2></section>${goals(model)}${life(model)}${journal(model)}`;
+    return `${banner(model.status)}${head}<section class="card"><h2 id="ending" tabindex="-1">${t(met ? "ending.met" : "ending.missed")}</h2></section>${goals(model)}${life(model)}${journal(model)}`;
   }
   const hint =
     view.calendar.currentWeek === 1 && view.plan.actions.length === 0 && !view.career.currentEmployment
-      ? `<p class="card hint">First step: travel to the employment office and apply for a job. Nothing happens until you end the week.</p>`
+      ? `<p class="card hint">${t("hint.first")}</p>`
       : "";
   // The engine announces traits only when a game is created, so this does too. The view's
   // applied effects say which: a trait with no effect is listed in `traits` but was not applied.
   const traits = view.activeEffects.filter((e) => e.sourceKind === "trait").map((e) => model.names.text(e.descriptionKey, e.id));
   const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
-    ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", "Your character shaped where you start."))} ${esc(traits.join(", "))}.</p>`
+    ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", t("hint.traits")))} ${esc(traits.join(", "))}.</p>`
     : "";
   return `${banner(model.status)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${goals(model)}${life(model)}</div></div>${journal(model)}`;
 }

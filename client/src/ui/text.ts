@@ -1,5 +1,6 @@
 import type { SessionActionResult, StateChange, StringTable } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
+import { t, type Key } from "./strings.js";
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (value: unknown): string => String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]!);
@@ -10,33 +11,6 @@ export const money = (cents: number): string =>
 export const humanize = (id: string): string => {
   const words = id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_\-.]+/g, " ").trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
-};
-
-/** How the player reads each engine action. Presentation only; which ones exist is the engine's call. */
-export const ACTION_LABELS: Record<string, string> = {
-  work: "Go to work",
-  work_overtime: "Work overtime",
-  search_for_work: "Look for work",
-  apply_for_job: "Apply",
-  enroll_course: "Enrol",
-  attend_class: "Attend class",
-  study: "Study",
-  withdraw_course: "Withdraw",
-  shop: "Buy",
-  rest: "Rest",
-  exercise: "Exercise",
-  socialize: "Socialise",
-  travel: "Travel to",
-  maintain_item: "Maintain",
-  repair_item: "Repair",
-  sell_item: "Sell",
-  pay_bills: "Pay bills",
-  borrow_money: "Borrow",
-  repay_debt: "Repay",
-  move_housing: "Move to",
-  respond_to_event: "Respond",
-  accept_opportunity: "Accept",
-  decline_opportunity: "Decline",
 };
 
 type Named = { id: string; nameKey?: string; titleKey?: string; labelKey?: string };
@@ -84,27 +58,27 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
   if ((m = path.match(/^player\.needs\.(\w+)$/))) {
     // The change only: the meters include belongings and traits, so totals here would disagree.
     const delta = op === "set" ? Number(value) - Number(previous ?? value) : op === "decrement" ? -Number(value) : Number(value);
-    return delta === 0 ? undefined : line(humanize(m[1]!), `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`);
+    return delta === 0 ? undefined : line(t(`need.${m[1]}` as Key), `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`);
   }
   if (/^player\.(finances|housing)\.\w+Cents$/.test(path)) return line(humanize(last.replace(/Cents$/, "")), signed(money(Number(value))));
-  if (path === "player.housing.evictionStage") return line("Eviction notice", humanize(String(value)));
-  if (path === "player.housing.definitionId") return line("Home", names.name(String(value)));
-  if (path === "player.career.currentEmployment.jobId") return line("Job", names.name(String(value)));
-  if (/^player\.career\.currentEmployment\.(performance|attendanceRatio|warnings)$/.test(path)) return line(`Work ${humanize(last).toLowerCase()}`, signed(String(value)));
-  if (path === "player.career.highestTierAchieved") return line("Career tier", humanize(String(value)));
-  if ((m = path.match(/^player\.career\.history\.(.+)$/))) return line("Left job", names.name(m[1]!));
-  if (/^player\.career\.pendingApplications\..+\.resolvesWeek$/.test(path)) return line(`Applied: ${names.name(id)}`, `answer in week ${value}`);
+  if (path === "player.housing.evictionStage") return line(t("change.eviction"), humanize(String(value)));
+  if (path === "player.housing.definitionId") return line(t("change.home"), names.name(String(value)));
+  if (path === "player.career.currentEmployment.jobId") return line(t("change.job"), names.name(String(value)));
+  if (/^player\.career\.currentEmployment\.(performance|attendanceRatio|warnings)$/.test(path)) return line(t("change.work", { what: humanize(last).toLowerCase() }), signed(String(value)));
+  if (path === "player.career.highestTierAchieved") return line(t("change.tier"), humanize(String(value)));
+  if ((m = path.match(/^player\.career\.history\.(.+)$/))) return line(t("change.leftJob"), names.name(m[1]!));
+  if (/^player\.career\.pendingApplications\..+\.resolvesWeek$/.test(path)) return line(t("change.applied", { job: names.name(id) }), t("change.answer", { week: Number(value) }));
   if (/^player\.education\.enrollments\..+\.status$/.test(path)) return line(names.name(id), humanize(String(value)));
-  if (/^player\.education\.enrollments\..+\.tuitionPaidCents$/.test(path)) return line(`Tuition: ${names.name(id)}`, money(Number(value)));
-  if (path === "player.education.credentials") return line("Qualification", "earned");
-  if ((m = path.match(/^player\.skills\.(.+)$/))) return line(`Skill: ${humanize(m[1]!.split(".").at(-1)!)}`, signed(String(value)));
-  if (/^player\.inventory\..+\.definitionId$/.test(path)) return line("Acquired", names.name(String(value)));
+  if (/^player\.education\.enrollments\..+\.tuitionPaidCents$/.test(path)) return line(t("change.tuition", { course: names.name(id) }), money(Number(value)));
+  if (path === "player.education.credentials") return line(t("change.qualification"), t("change.earned"));
+  if ((m = path.match(/^player\.skills\.(.+)$/))) return line(t("change.skill", { skill: humanize(m[1]!.split(".").at(-1)!) }), signed(String(value)));
+  if (/^player\.inventory\..+\.definitionId$/.test(path)) return line(t("change.acquired"), names.name(String(value)));
   if (path.startsWith("activeOpportunities.")) {
-    return line(change.reason === "opportunity_expired" ? "Opportunity gone" : "Opportunity", names.name(String(value)));
+    return line(t(change.reason === "opportunity_expired" ? "change.gone" : "change.opportunity"), names.name(String(value)));
   }
-  if ((m = path.match(/^achieved\.(.+)$/))) return line("Achievement", names.name(m[1]!));
-  if ((m = path.match(/^checks\.([^.]+)/))) return line(`Chance: ${names.name(m[1]!)}`, humanize(String(value)));
-  if (path === "calendar.committedTimeUnits") return line("Hours committed this week", String(value));
+  if ((m = path.match(/^achieved\.(.+)$/))) return line(t("change.achievement"), names.name(m[1]!));
+  if ((m = path.match(/^checks\.([^.]+)/))) return line(t("change.chance", { name: names.name(m[1]!) }), humanize(String(value)));
+  if (path === "calendar.committedTimeUnits") return line(t("change.committed"), String(value));
   return undefined;
 }
 

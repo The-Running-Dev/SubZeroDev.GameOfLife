@@ -263,7 +263,7 @@ test("shows the engine's goal progress and week forecast", async ({ page }, info
   await page.getByRole("button", { name: "New game" }).click();
   const goals = page.getByRole("region", { name: "Goals" });
   await expect(goals.getByRole("listitem").first()).toContainText(/[✓○]/);
-  await expect(goals).toContainText("$350.00 of $2,000.00");
+  await expect(goals).toContainText("now $350.00, needs at least $2,000.00");
   const week = page.getByRole("region", { name: "This week" });
   await expect(week).toContainText("Cash next week");
   await expect(week).toContainText("Not counted: events");

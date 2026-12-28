@@ -24,3 +24,11 @@ it("CL3: the Windows host bundles the web build and references no engine", () =>
   expect(project).toMatch(/client[\\/]dist/);
   expect(files("host/src/").filter((f) => /end_week|plan\.add|kindState/.test(f.text)).map((f) => f.path)).toEqual([]);
 });
+
+it("O37: the screens take their words from keys", () => {
+  const literal = />\s*[A-Z][a-z]+[ ,.?!<][^<>{}`]*|["'][A-Z][a-z]+(?: [a-z]+)+[.?!]?["']/g;
+  const found = files("client/src/")
+    .filter((f) => /(ui\/game-view|main)\.ts$/.test(f.path))
+    .flatMap((f) => [...f.text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "").matchAll(literal)].map((m) => `${f.path}: ${m[0]}`));
+  expect(found).toEqual([]);
+});

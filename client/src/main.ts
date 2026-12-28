@@ -4,6 +4,7 @@ import { loadGameContent } from "./content.js";
 import { detectPlatform, type Platform } from "./platform/detect.js";
 import { GameSessions, LoadError, SaveBlockedError } from "./platform/session.js";
 import type { ReadResult, SlotSummary } from "./platform/storage.js";
+import { t } from "./ui/strings.js";
 import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
 import { esc, money, naming, type Naming } from "./ui/text.js";
 import "./styles.css";
@@ -33,7 +34,7 @@ function showDialog(title: string, body: string, buttons: string): void {
   if (!dialog.open) dialog.showModal();
 }
 
-const closeButton = (label = "Close"): string => `<button type="button" data-do="close">${label}</button>`;
+const closeButton = (label: string = t("dialog.close")): string => `<button type="button" data-do="close">${label}</button>`;
 
 /** Re-renders in place, keeping keyboard focus on the control that was used. */
 function paint(html: string): void {
@@ -66,47 +67,49 @@ async function showGame(): Promise<void> {
   );
 }
 
+const said = (error: unknown): string => (error instanceof LoadError ? t(`load.${error.problem}`) : (error as Error).message);
+
 async function showTitle(problem = ""): Promise<void> {
   const slots = [...(await platform.storage.list())].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   const describe = async (slot: SlotSummary) => {
     // One slot that cannot even be read must not take the title screen down with it.
-    const result = await platform.storage.read(slot.slotId).catch((): ReadResult => ({ status: "damaged", cause: "The file could not be read." }));
+    const result = await platform.storage.read(slot.slotId).catch((): ReadResult => ({ status: "damaged", cause: "read failed" }));
     const record = result.status === "ok" || result.status === "recovered" ? result.record : undefined;
     const damaged = result.status === "recovered"
-      ? `This save is damaged. ${result.cause} A backup one change older can be loaded into a new slot.`
-      : result.status === "damaged" ? `This save is damaged. ${result.cause} It has been left as it is.` : "";
-    if (!record) return { slot, label: "Unreadable save", problem: damaged, loadable: false, hasPrevious: false };
+      ? t("save.recoverable")
+      : result.status === "damaged" ? t("save.damaged") : "";
+    if (!record) return { slot, label: t("save.unreadable"), problem: damaged, loadable: false, hasPrevious: false };
     const hasPrevious = record.previous !== undefined;
     try {
       const week = await games.inspect(record.current, (scene) => (scene.view.kindView as View).calendar.currentWeek);
-      return { slot, label: `Week ${week}`, problem: damaged, loadable: true, hasPrevious };
+      return { slot, label: t("save.week", { week }), problem: damaged, loadable: true, hasPrevious };
     } catch (error) {
-      return { slot, label: "Unreadable save", problem: (error as Error).message, loadable: false, hasPrevious };
+      return { slot, label: t("save.unreadable"), problem: said(error), loadable: false, hasPrevious };
     }
   };
   const saves = await Promise.all(slots.map(describe));
   const latest = saves.find((s) => s.slot.slotId.startsWith("auto-") && s.loadable);
   const row = ({ slot, label, problem, loadable, hasPrevious }: Awaited<ReturnType<typeof describe>>) => {
-    const kind = slot.slotId.startsWith("manual-") ? "Saved copy" : "Autosave";
-    const when = slot.savedAt ? new Date(slot.savedAt).toLocaleString() : "unknown time";
+    const kind = t(slot.slotId.startsWith("manual-") ? "save.copy" : "save.auto");
+    const when = slot.savedAt ? new Date(slot.savedAt).toLocaleString() : t("save.unknownTime");
     const button = (name: string, text: string) =>
-      `<button type="button" data-do="${name}" data-slot="${esc(slot.slotId)}"${problem ? " data-damaged" : ""} data-key="${name}:${esc(slot.slotId)}" aria-label="${esc(`${text}: ${kind}, ${label}, ${when}`)}">${text}</button>`;
+      `<button type="button" data-do="${name}" data-slot="${esc(slot.slotId)}"${problem ? " data-damaged" : ""} data-key="${name}:${esc(slot.slotId)}" aria-label="${esc(t("save.label", { action: text, kind, label, when }))}">${text}</button>`;
     return `<li><span><strong>${esc(label)}</strong> ${kind}, ${esc(when)}</span><div class="row">
-      ${loadable ? button("load", slot.status === "ok" ? "Load" : "Load the backup") : ""}${!loadable && hasPrevious ? button("recover", "Load the previous copy") : ""}${button("delete", "Delete")}</div>
+      ${loadable ? button("load", t(slot.status === "ok" ? "save.load" : "save.loadBackup")) : ""}${!loadable && hasPrevious ? button("recover", t("save.loadPrevious")) : ""}${button("delete", t("save.delete"))}</div>
       ${problem ? `<p class="why">${esc(problem)}</p>` : ""}</li>`;
   };
   paint(`<section class="title card">
-    <h1>Life in the Fast Lane</h1>
-    <p>Fifty-two weeks to turn a rented room and ${esc(money(startingCash))} into something that survives a bad month.</p>
-    ${platform.warning ? `<p class="banner">${esc(platform.warning)}</p>` : ""}
+    <h1>${t("app.title")}</h1>
+    <p>${esc(t("title.pitch", { cash: money(startingCash) }))}</p>
+    ${platform.warning ? `<p class="banner">${t("title.noStorage")}</p>` : ""}
     ${problem ? `<p class="banner" role="alert">${esc(problem)}</p>` : ""}
     <div class="row">
-      ${latest ? `<button type="button" class="primary" data-do="load" data-slot="${esc(latest.slot.slotId)}" data-key="continue">Continue</button>` : ""}
-      <button type="button" ${latest ? "" : 'class="primary"'} data-do="new" data-key="new">New game</button>
-      <button type="button" data-do="import" data-key="import">Import a save</button>
+      ${latest ? `<button type="button" class="primary" data-do="load" data-slot="${esc(latest.slot.slotId)}" data-key="continue">${t("title.continue")}</button>` : ""}
+      <button type="button" ${latest ? "" : 'class="primary"'} data-do="new" data-key="new">${t("title.new")}</button>
+      <button type="button" data-do="import" data-key="import">${t("title.import")}</button>
     </div>
-    <details data-key="seed"><summary>Game seed (optional)</summary><label>The same seed and choices give the same game <input id="seed" autocomplete="off" /></label></details>
-    ${saves.length ? `<h2>Saved games</h2><ul class="saves">${saves.map(row).join("")}</ul>` : ""}
+    <details data-key="seed"><summary>${t("title.seed")}</summary><label>${t("title.seedHelp")} <input id="seed" autocomplete="off" /></label></details>
+    ${saves.length ? `<h2>${t("title.saves")}</h2><ul class="saves">${saves.map(row).join("")}</ul>` : ""}
   </section>`);
 }
 
@@ -114,7 +117,8 @@ function refused(errors: readonly ValidationError[]): void {
   const first = errors[0]!;
   const planIndex = (first.details as { planIndex?: number } | undefined)?.planIndex;
   const reason = names.text(first.messageKey, first.code);
-  showDialog("Not possible", `<p>${esc(reason)}${planIndex === undefined ? "" : ` (planned item ${planIndex + 1})`}</p>`, closeButton());
+  const said = planIndex === undefined ? reason : t("dialog.refusedEntry", { number: planIndex + 1, reason });
+  showDialog(t("dialog.refusedTitle"), `<p>${esc(said)}</p>`, closeButton());
 }
 
 async function submit(actionId: string, params?: Record<string, string | number>): Promise<boolean> {
@@ -139,7 +143,7 @@ async function handle(button: HTMLElement): Promise<void> {
       started = false;
       await showGame();
       if (recovered) {
-        showDialog("Loaded from the backup", `<p>The save was damaged. ${esc(recovered)} This is the backup, one change older, in a new slot. The damaged save has been kept.</p>`, closeButton("Carry on"));
+        showDialog(t("dialog.backupTitle"), `<p>${t("dialog.backupBody")}</p>`, closeButton(t("dialog.carryOn")));
       }
       return;
     }
@@ -149,9 +153,9 @@ async function handle(button: HTMLElement): Promise<void> {
       return showGame();
     case "delete": {
       const damaged = data["damaged"] !== undefined;
-      return showDialog(damaged ? "Remove this damaged save?" : "Delete this save?",
-        damaged ? "<p>It leaves the list. Its contents are set aside and not deleted.</p>" : "<p>It cannot be brought back.</p>",
-        `${closeButton("Keep it")}<button type="button" data-do="delete-now" data-slot="${esc(data["slot"]!)}"${damaged ? " data-damaged" : ""}>${damaged ? "Remove" : "Delete"}</button>`);
+      return showDialog(t(damaged ? "dialog.removeTitle" : "dialog.deleteTitle"),
+        `<p>${t(damaged ? "dialog.removeBody" : "dialog.deleteBody")}</p>`,
+        `${closeButton(t("dialog.keepIt"))}<button type="button" data-do="delete-now" data-slot="${esc(data["slot"]!)}"${damaged ? " data-damaged" : ""}>${t(damaged ? "dialog.remove" : "dialog.delete")}</button>`);
     }
     case "delete-now": {
       const slotId = data["slot"]!;
@@ -175,7 +179,7 @@ async function handle(button: HTMLElement): Promise<void> {
       return platform.exportFile("fast-lane-save.json", games.exportEnvelope());
     case "copy":
       await games.saveCopy();
-      return announce("Copy saved.");
+      return announce(t("announce.copied"));
     case "menu":
       return showTitle();
     case "retry":
@@ -196,10 +200,10 @@ async function handle(button: HTMLElement): Promise<void> {
       const amount = app.querySelector<HTMLInputElement>(`input[data-amount="${CSS.escape(data["type"]!)}"]`);
       if (amount) {
         const cents = Math.round(Number(amount.value) * 100);
-        if (!(cents > 0)) return showDialog("Not possible", "<p>Enter an amount above zero.</p>", closeButton());
+        if (!(cents > 0)) return showDialog(t("dialog.refusedTitle"), `<p>${t("dialog.amount")}</p>`, closeButton());
         Object.assign(params, { amountCents: cents });
       }
-      if (await submit("plan.add", params)) announce("Added to the plan.");
+      if (await submit("plan.add", params)) announce(t("announce.added"));
       return showGame();
     }
     case "remove":
@@ -214,11 +218,14 @@ async function handle(button: HTMLElement): Promise<void> {
         (event) => !view.plan.actions.some((a) => a.type === "respond_to_event" && a.targetId === event.id),
       ).length;
       if (unanswered) {
-        return showDialog("Answer first", `<p>${unanswered === 1 ? "An event is" : `${unanswered} events are`} waiting for your answer. The week cannot end until then.</p>`, closeButton());
+        const waiting = unanswered === 1 ? t("dialog.answerOne") : t("dialog.answerMany", { count: unanswered });
+        return showDialog(t("dialog.answerTitle"), `<p>${waiting}</p>`, closeButton());
       }
       const lines = endWeekLines(view, names);
-      return showDialog("End the week?", lines.map((l) => `<p>${esc(l)}</p>`).join("") || "<p>The week will play out.</p>",
-        `${closeButton("Not yet")}<button type="button" class="primary" data-do="end-now">End week</button>`);
+      // The engine would refuse the week, so ending it is not offered while an entry is refused.
+      const confirm = view.planning.entries.every((e) => e.ok) ? `<button type="button" class="primary" data-do="end-now">${t("plan.end")}</button>` : "";
+      return showDialog(t("dialog.endTitle"), lines.map((l) => `<p>${esc(l)}</p>`).join("") || `<p>${t("end.plain")}</p>`,
+        `${closeButton(t("dialog.notYet"))}${confirm}`);
     }
     case "end-now": {
       dialog.close();
@@ -230,7 +237,7 @@ async function handle(button: HTMLElement): Promise<void> {
         changes: result.changes.filter((change) => change.visible),
         messages: result.messages.filter((message) => message.visible),
       };
-      showDialog("What happened", report(week, before.calendar.currentWeek, names), closeButton("Carry on"));
+      showDialog(t("dialog.happened"), report(week, before.calendar.currentWeek, names), closeButton(t("dialog.carryOn")));
       return;
     }
   }
@@ -244,8 +251,8 @@ document.addEventListener("click", (event) => {
     .catch(async (error: unknown) => {
       if (dialog.open) dialog.close();
       if (error instanceof SaveBlockedError && games.isOpen) return showGame();
-      if (error instanceof LoadError && !games.isOpen) return showTitle(error.message);
-      showDialog("Something went wrong", `<p>${esc((error as Error).message)}</p>`, closeButton());
+      if (error instanceof LoadError && !games.isOpen) return showTitle(said(error));
+      showDialog(t("dialog.wrong"), `<p>${esc(said(error))}</p>`, closeButton());
     })
     .finally(() => (busy = false));
 });
@@ -262,5 +269,5 @@ async function boot(): Promise<void> {
 }
 
 void boot().catch((error: unknown) => {
-  app.innerHTML = `<p class="banner" role="alert">The game could not start: ${esc((error as Error).message)}</p>`;
+  app.innerHTML = `<p class="banner" role="alert">${esc(t("app.failed", { reason: (error as Error).message }))}</p>`;
 });

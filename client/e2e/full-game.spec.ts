@@ -39,6 +39,8 @@ for (const game of games) {
     );
     // The screens reached the very state the engine reaches when driven directly.
     expect({ ...JSON.parse(envelope).state, gameId: "x" }).toEqual(JSON.parse(game.state));
+    // C-3: a year that runs out stays on its last week.
+    if (game.expected === "week_limit_reached") await expect(page.getByRole("heading", { name: "Week 52 of 52" })).toBeVisible();
     await page.screenshot({ path: info.outputPath("ending.png") });
     // Recorded for S35: how long the year takes to open again, and to write.
     const started = Date.now();
