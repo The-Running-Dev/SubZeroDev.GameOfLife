@@ -32,6 +32,16 @@ Job A pays 200, job B pays 300, B's hours differ from A's, and attendance is req
 | **W8** | An accepted offer and a resolving application in one week | Week end | The offer's job is held; the player is told the application lapsed |
 | **W9** | Holds A, did not work, changes to B | Week end | No wage; the change happens |
 
+## Needs and money at week end
+
+| Id | Given | When | Then |
+|---|---|---|---|
+| **X1** | A 10-unit job, energy 0, an energy threshold committing 7, floor 3, the player at the farthest location | Week start | 11 units committed, 3 free; travel home and `rest` fit in them |
+| **X2** | X1 after that rest | Next week start | The energy threshold no longer applies |
+| **X3** | A 10-unit job, a 5-unit course, floor 3, no need past a threshold | Week start | 11 committed, 3 free |
+| **X4** | Cash 0, an owned item costing 200 a week, `rentShortfall: "arrears"` | Week end | Cash stays 0; debt rises by 200 with its own reason |
+| **X5** | X4 with cash 50 | Week end | Cash 0; debt rises by 150 |
+
 ## Saves across builds
 
 | Id | Given | When | Then |
