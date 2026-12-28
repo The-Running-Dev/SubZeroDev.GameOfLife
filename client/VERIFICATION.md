@@ -2,8 +2,8 @@
 
 Items are those of `design/40-initial-release.md` §7. This says what was checked; it accepts nothing.
 
-**Checked:** commit `3d0a8f3`, engine `3a990ab` (not yet merged), CI run
-[52346955444](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52346955444).
+**Checked:** commit `92baae6`, engine `3a990ab` (not yet merged), CI run
+[52349823230](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52349823230).
 Browser tests run in Chromium on Linux at a desktop and a phone (390 px) viewport. Windows tests run the built
 application on a GitHub Windows runner, driven over remote debugging. Nothing below was done by a person.
 
@@ -51,5 +51,5 @@ acceptance is **not complete**.
 | Reload and open a saved game | 105–320 ms | not recorded |
 | Write a finished year's save, 20 writes | median ≤ 1 ms, worst 9 ms | median 11 ms, worst 35 ms |
 
-Screenshots from the Windows job are in its `windows-acceptance` artifact; from the next run the browser
+Screenshots from the Windows job are in its `windows-acceptance` artifact; the browser
 job keeps its own as `browser-acceptance`.
