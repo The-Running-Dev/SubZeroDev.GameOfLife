@@ -1695,6 +1695,53 @@ const events: SimulationCampaignSource["events"] = [
     ],
     tags: ["immediate"],
   },
+  // Only an owned microwave can misbehave: the third purchase with an event of its own, beside
+  // the bicycle and the neon sign (`design/41` O25). Added rather than gating an existing event,
+  // so a player who never buys one plays exactly the same year.
+  {
+    id: "event-microwave-objects",
+    category: "purchases",
+    title: { key: "stable-life.event.microwave-objects.title", text: "The Microwave Objects" },
+    description: {
+      key: "stable-life.event.microwave-objects.description",
+      text: "It now stops halfway through, with a hum that sounds personal. Dinner has opinions.",
+    },
+    weight: 6,
+    cooldownWeeks: 12,
+    conditions: {
+      exists: { collection: "player.inventory", where: { field: "definitionId", operator: "equals", value: "item-microwave" } },
+    },
+    choices: [
+      {
+        id: "get-it-fixed",
+        labelKey: "stable-life.event.microwave-objects.choice.get-it-fixed",
+        moneyCostCents: DOLLARS(20),
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-microwave-objects" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.microwave-objects.outcome.fixed", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "put-up-with-it",
+        labelKey: "stable-life.event.microwave-objects.choice.put-up-with-it",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 3, sourceId: "event-microwave-objects" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.microwave-objects.outcome.endured", visible: true, tone: "absurd" }],
+            },
+          },
+        ],
+      },
+    ],
+    tags: ["immediate"],
+  },
   {
     id: "event-limited-time-sale",
     category: "purchases",

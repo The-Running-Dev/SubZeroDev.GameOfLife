@@ -302,8 +302,8 @@ describe("Stable Life — random events (S16)", () => {
    *  always meant. S16.1's count is unchanged: exactly 15 events fall in those seven. */
   const s16Events = events.filter((e) => (REQUIRED_CATEGORIES as readonly string[]).includes(e.category));
 
-  it("has 15 entries, drawn only from the seven scoped categories, each represented at least once (S16.1)", () => {
-    expect(s16Events).toHaveLength(15);
+  it("has 15 entries and the microwave's, drawn only from the seven scoped categories, each represented at least once (S16.1)", () => {
+    expect(s16Events).toHaveLength(16);
     const categories = new Set(s16Events.map((e) => e.category));
     for (const category of REQUIRED_CATEGORIES) {
       expect(categories.has(category), `no event names category "${category}"`).toBe(true);
@@ -994,8 +994,9 @@ describe("Stable Life — the rest of the week's events (S21)", () => {
     "player-triggered", "npc-triggered", "world-triggered", "unique", "repeatable",
   ]);
 
-  it("reaches 30 entries, the 15 added drawn from S21's seven categories, each represented (S21.1)", () => {
-    expect(events).toHaveLength(30);
+  it("holds the 30 entries of §11 and the microwave's, the 15 added by S21 drawn from its seven categories (S21.1)", () => {
+    // 30 from the content target, plus `event-microwave-objects` for `design/41` O25.
+    expect(events).toHaveLength(31);
 
     const added = events.filter((e) => (S21_CATEGORIES as readonly string[]).includes(e.category));
     expect(added).toHaveLength(15);
@@ -1006,7 +1007,7 @@ describe("Stable Life — the rest of the week's events (S21)", () => {
     }
   });
 
-  it("represents every one of §11.1's fourteen categories at least once across all 30 (S21.2)", () => {
+  it("represents every one of §11.1's fourteen categories at least once across all of them (S21.2)", () => {
     const categories = new Set(events.map((e) => e.category));
     for (const category of CORPUS_CATEGORIES) {
       expect(categories.has(category), `no event names §11.1 category "${category}"`).toBe(true);

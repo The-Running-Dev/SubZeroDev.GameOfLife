@@ -1663,6 +1663,82 @@
           "descriptionKey": "stable-life.event.appliance-breaks.description"
         },
         {
+          "id": "event-microwave-objects",
+          "category": "purchases",
+          "weight": 6,
+          "cooldownWeeks": 12,
+          "conditions": {
+            "exists": {
+              "collection": "player.inventory",
+              "where": {
+                "field": "definitionId",
+                "operator": "equals",
+                "value": "item-microwave"
+              }
+            }
+          },
+          "choices": [
+            {
+              "id": "get-it-fixed",
+              "labelKey": "stable-life.event.microwave-objects.choice.get-it-fixed",
+              "moneyCostCents": 2000,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "subtract",
+                        "value": 2,
+                        "sourceId": "event-microwave-objects"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.microwave-objects.outcome.fixed",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "put-up-with-it",
+              "labelKey": "stable-life.event.microwave-objects.choice.put-up-with-it",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 3,
+                        "sourceId": "event-microwave-objects"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.microwave-objects.outcome.endured",
+                        "visible": true,
+                        "tone": "absurd"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "tags": [
+            "immediate"
+          ],
+          "titleKey": "stable-life.event.microwave-objects.title",
+          "descriptionKey": "stable-life.event.microwave-objects.description"
+        },
+        {
           "id": "event-limited-time-sale",
           "category": "purchases",
           "weight": 8,
@@ -4288,6 +4364,12 @@
     "stable-life.event.limited-time-sale.outcome.bought": "You saved a great deal of money by spending some.",
     "stable-life.event.limited-time-sale.outcome.skipped": "The sale ends. Another begins immediately.",
     "stable-life.event.limited-time-sale.title": "Limited-Time Sale",
+    "stable-life.event.microwave-objects.choice.get-it-fixed": "Get it fixed ($20)",
+    "stable-life.event.microwave-objects.choice.put-up-with-it": "Put up with it",
+    "stable-life.event.microwave-objects.description": "It now stops halfway through, with a hum that sounds personal. Dinner has opinions.",
+    "stable-life.event.microwave-objects.outcome.endured": "You now stand beside it and stir at halftime.",
+    "stable-life.event.microwave-objects.outcome.fixed": "It runs a full minute without complaint. The repairer calls this a success.",
+    "stable-life.event.microwave-objects.title": "The Microwave Objects",
     "stable-life.event.mugging-attempt.choice.hand-over-wallet": "Hand over the wallet",
     "stable-life.event.mugging-attempt.choice.run-away": "Run",
     "stable-life.event.mugging-attempt.description": "Someone blocks the alley shortcut and asks, not very politely, for your wallet.",
