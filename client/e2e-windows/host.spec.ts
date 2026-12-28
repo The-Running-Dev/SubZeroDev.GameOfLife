@@ -10,6 +10,8 @@ import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { replay, type Recorded } from "../e2e/replay.js";
+
 const exe = process.env["FASTLANE_EXE"];
 test.skip(process.platform !== "win32" || !exe, "needs Windows and FASTLANE_EXE");
 
@@ -105,7 +107,7 @@ test("plays offline, survives being killed and resumes the exact game", async ()
   expect((await slots(data))[0]).toEqual(saved);
 });
 
-test("matches the web client and loads its save, both ways", async () => {
+test("CL4: matches the web client and loads its save, both ways", async () => {
   const web = await chromium.launch();
   const webPage = await web.newPage();
   await webPage.goto("http://localhost:4173");
@@ -159,7 +161,7 @@ test("reports a damaged save and recovers from the backup file", async () => {
   expect(await readFile(main, "utf8")).toBe("{ torn");
 });
 
-test("blocks outside requests, navigation and windows, and refuses bad bridge messages", async () => {
+test("CL11: blocks outside requests, navigation and windows, and refuses bad bridge messages", async () => {
   const data = await scratch();
   const page = await launch(data);
 
@@ -186,4 +188,46 @@ test("blocks outside requests, navigation and windows, and refuses bad bridge me
     "bad_request",
     "unsupported_version",
   ]);
+});
+
+test("plays a whole won year in the application", async () => {
+  test.setTimeout(300_000);
+  const games = JSON.parse(await readFile(new URL("../test-data/games.json", import.meta.url), "utf8")) as Recorded[];
+  const game = games.find((g) => g.name === "won")!;
+  const data = await scratch();
+  const page = await launch(data);
+  await page.getByText("Game seed (optional)").click();
+  await page.getByRole("textbox").fill(game.seed);
+  await page.getByRole("button", { name: "New game" }).click();
+
+  const worst = await replay(page, game);
+
+  await expect(page.getByRole("heading", { name: "You made it." })).toBeVisible();
+  const [saved] = await slots(data);
+  expect({ ...(JSON.parse(saved!.current) as { state: object }).state, gameId: "x" }).toEqual(JSON.parse(game.state));
+  console.log(`windows won: ${game.actions.length} actions, envelope ${saved!.current.length} chars, slowest action ${worst} ms`);
+  await page.screenshot({ path: "test-results/windows-won.png", fullPage: true });
+});
+
+test("a release build opens no debug port and ignores the data override", async () => {
+  const release = process.env["FASTLANE_RELEASE_EXE"];
+  test.skip(!release, "needs FASTLANE_RELEASE_EXE");
+  const data = await scratch();
+  app = spawn(release!, [], {
+    env: {
+      ...process.env,
+      FASTLANE_DATA_DIR: data,
+      FASTLANE_DEBUG_PORT: String(PORT),
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
+    },
+    stdio: "ignore",
+  });
+  const saves = path.join(process.env["LOCALAPPDATA"]!, "LifeInTheFastLane", "saves");
+  await expect(async () => void (await readdir(saves))).toPass({ timeout: 45_000 });
+  // The test build opens the port well within this, as the other tests show.
+  await new Promise((resolve) => setTimeout(resolve, 15_000));
+
+  expect(app.exitCode).toBeNull();
+  await expect(chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout: 5_000 })).rejects.toThrow();
+  expect(await readdir(data)).toEqual([]);
 });

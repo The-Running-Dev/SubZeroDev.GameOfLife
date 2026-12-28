@@ -1,0 +1,26 @@
+/** Contract lines about what the client and host may depend on (design/20-contract.md). */
+import { readFileSync, readdirSync } from "node:fs";
+import { expect, it } from "vitest";
+
+const root = new URL("../../", import.meta.url);
+const files = (folder: string): { path: string; text: string }[] =>
+  readdirSync(new URL(folder, root), { recursive: true, encoding: "utf8" })
+    .filter((name) => /\.(ts|cs|csproj|json|props)$/.test(name) && !/(^|\/)(bin|obj|node_modules)\//.test(name))
+    .map((name) => ({ path: folder + name, text: readFileSync(new URL(folder + name, root), "utf8") }));
+
+it("CL6: imports the engine only through its published entry points", () => {
+  const specifiers = files("client/src/").flatMap((f) => [...f.text.matchAll(/from "([^"]*game-?engine[^"]*)"/gi)].map((m) => m[1]!));
+  expect(specifiers.length).toBeGreaterThan(0);
+  expect(specifiers.filter((s) => !/^@the-running-dev\/game-engine(\/authoring)?$/.test(s))).toEqual([]);
+});
+
+it("CL7: depends on nothing from Hollow Moon", () => {
+  const all = [...files("client/src/"), ...files("host/src/"), { path: "client/package.json", text: readFileSync(new URL("client/package.json", root), "utf8") }];
+  expect(all.filter((f) => /hollow.?moon/i.test(f.text)).map((f) => f.path)).toEqual([]);
+});
+
+it("CL3: the Windows host bundles the web build and references no engine", () => {
+  const project = readFileSync(new URL("host/src/FastLane.Host/FastLane.Host.csproj", root), "utf8");
+  expect(project).toMatch(/client[\\/]dist/);
+  expect(files("host/src/").filter((f) => /end_week|plan\.add|kindState/.test(f.text)).map((f) => f.path)).toEqual([]);
+});

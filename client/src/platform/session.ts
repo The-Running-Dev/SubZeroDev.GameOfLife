@@ -24,7 +24,7 @@ import { SlotConflictError, SlotDamagedError, type SaveStorage } from "./storage
 type SaveRecord = Parameters<SessionPersistence["saves"]["put"]>[0];
 type SessionRecordValue = Parameters<SessionPersistence["sessions"]["put"]>[0];
 
-/** A size check before parsing, about 50 times the largest measured year (client/README.md). */
+/** A size check before parsing, over 40 times the largest measured year (client/README.md). */
 export const MAX_ENVELOPE_CHARS = 2 * 1024 * 1024;
 
 export type LoadProblem = "damaged" | "unreadable_version" | "other_game" | "too_large" | "missing";

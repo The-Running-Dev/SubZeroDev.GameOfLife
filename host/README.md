@@ -24,4 +24,4 @@ The `windows` job in `.github/workflows/client.yml` automates the rest. These ne
 | Truly offline | Turn the network adapter off, launch, play a week, close, reopen, Continue | Screenshot with the adapter off and week 2 |
 | Export dialog | Export, choose a folder, open the file in the web client with "Import a save" | The file, and a screenshot of the imported game |
 | Import dialog | Export from the web client, "Import a save" in the app | Screenshot of the imported game |
-| Release lockdown | Press F12 and Ctrl+Shift+I; right-click | Screenshot showing nothing opened |
+| Release developer tools | Press F12 and Ctrl+Shift+I; right-click (CI checks only that no debug port opens) | Screenshot showing nothing opened |

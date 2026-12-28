@@ -105,6 +105,22 @@ function options(model: Model): string {
     </section>`;
 }
 
+const chanceNote = (chance: number): string => `${chance}% chance. This preview shows what happens if it fails.`;
+
+/** What the player is told before ending the week. */
+export function endWeekLines({ planning }: View, names: Naming): string[] {
+  const refused = planning.entries.filter((e) => !e.ok).length;
+  return [
+    planning.remainingTimeUnits ? `${planning.remainingTimeUnits} time units are unused.` : "",
+    planning.forecast.shortfallCents ? "You will not be able to cover your housing." : "",
+    planning.forecast.dismissed ? "You will lose your job." : "",
+    refused ? `${refused} planned item(s) will be refused; remove them first.` : "",
+    ...planning.entries.flatMap((e) =>
+      e.successChance === undefined ? [] : [`${ACTION_LABELS[e.actionType] ?? humanize(e.actionType)}${e.targetId ? ` ${names.name(e.targetId)}` : ""}: ${chanceNote(e.successChance)}`],
+    ),
+  ].filter(Boolean);
+}
+
 function plan(model: Model): string {
   const { view, names } = model;
   const planning = view.planning;
@@ -114,7 +130,7 @@ function plan(model: Model): string {
     const target = planned.targetId ? targetName(planned.targetId, model) : amount ? money(amount) : "";
     const label = `${ACTION_LABELS[planned.type] ?? humanize(planned.type)} ${target}`.trim();
     const odds = [
-      preview?.successChance === undefined ? "" : `${preview.successChance}% chance. This preview shows what happens if it fails.`,
+      preview?.successChance === undefined ? "" : chanceNote(preview.successChance),
       preview?.certainty === "conditional" ? "Depends on how an earlier chance turns out." : "",
     ].filter(Boolean).map((text) => `<p class="why">${esc(text)}</p>`).join("");
     const note = preview && !preview.ok ? `<p class="why">Will be refused: ${esc(names.text(preview.messageKey, preview.reasonCode ?? "not possible"))}</p>` : "";

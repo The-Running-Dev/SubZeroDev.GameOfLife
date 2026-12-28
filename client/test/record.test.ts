@@ -7,24 +7,32 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 import { FOOD_SERVICE, Player, playWeek } from "../../src/campaigns/stable-life.player.js";
+import { explore, keyOf } from "./explorer.js";
 
 it("records a won year, a year lost at week 52 and a year lost to eviction", () => {
-  const record = (name: string, seed: string, expected: string, turn: (player: Player) => void) => {
-    const player = new Player(seed);
-    while (!player.over) turn(player);
-    expect(player.kind.resolution?.resolution, name).toBe(expected);
+  const transcript = (name: string, seed: string, player: Player) => {
     const actions = player.state.actionLog.map((entry) => {
       const { actionId, params } = entry as { actionId: string; params?: Record<string, string | number> };
       return { actionId, ...(params ? { params } : {}) };
     });
     const state = JSON.stringify(player.state).replace(/"gameId":"[^"]+"/, '"gameId":"x"');
-    return { name, seed, expected, actions, state };
+    return { name, seed, expected: player.kind.resolution!.resolution, actions, state };
+  };
+  const record = (name: string, seed: string, expected: string, turn: (player: Player) => void) => {
+    const player = new Player(seed);
+    while (!player.over) turn(player);
+    expect(player.kind.resolution?.resolution, name).toBe(expected);
+    return transcript(name, seed, player);
   };
   const games = [
     record("won", "one", "goals_met", (player) => playWeek(player, FOOD_SERVICE)),
     record("out of time", "one", "week_limit_reached", (player) => playWeek(player, FOOD_SERVICE, { study: false })),
     record("evicted", "one", "failed", (player) => void player.answer().endWeek()),
   ];
+  const explored = explore(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]);
+  games.push(...explored.map(({ seed, player }) => transcript(`explores seed ${seed}`, seed, player)));
+  const covered = new Set(games.flatMap((game) => game.actions.flatMap((a) => keyOf(a.actionId, a.params))));
+  console.log(`${explored.length} exploring years; covered: ${[...covered].sort().join(" ")}`);
   mkdirSync(new URL("../test-data/", import.meta.url), { recursive: true });
   writeFileSync(new URL("../test-data/games.json", import.meta.url), JSON.stringify(games));
 });

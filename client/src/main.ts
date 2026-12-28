@@ -4,7 +4,7 @@ import { loadGameContent } from "./content.js";
 import { detectPlatform, type Platform } from "./platform/detect.js";
 import { GameSessions, LoadError, SaveBlockedError } from "./platform/session.js";
 import type { ReadResult, SlotSummary } from "./platform/storage.js";
-import { gameView, report, type View } from "./ui/game-view.js";
+import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
 import { esc, money, naming, type Naming } from "./ui/text.js";
 import "./styles.css";
 
@@ -197,18 +197,13 @@ async function handle(button: HTMLElement): Promise<void> {
       return showGame();
     case "end": {
       const view = (await games.snapshot()).scene.view.kindView as View;
-      const refusedEntries = view.planning.entries.filter((e) => !e.ok).length ?? 0;
       const unanswered = view.pendingEventResponses.filter(
         (event) => !view.plan.actions.some((a) => a.type === "respond_to_event" && a.targetId === event.id),
       ).length;
       if (unanswered) {
         return showDialog("Answer first", `<p>${unanswered === 1 ? "An event is" : `${unanswered} events are`} waiting for your answer. The week cannot end until then.</p>`, closeButton());
       }
-      const lines = [
-        view.planning.remainingTimeUnits ? `${view.planning.remainingTimeUnits} time units are unused.` : "",
-        view.planning.forecast.shortfallCents ? "You will not be able to cover your housing." : "",
-        refusedEntries ? `${refusedEntries} planned item(s) will be refused; remove them first.` : "",
-      ].filter(Boolean);
+      const lines = endWeekLines(view, names);
       return showDialog("End the week?", lines.map((l) => `<p>${esc(l)}</p>`).join("") || "<p>The week will play out.</p>",
         `${closeButton("Not yet")}<button type="button" class="primary" data-do="end-now">End week</button>`);
     }

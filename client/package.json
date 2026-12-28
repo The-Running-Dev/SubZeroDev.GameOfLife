@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "vitest run test/record.test.ts && playwright test --trace off",
-    "test:windows": "playwright test -c playwright.windows.config.ts --trace off"
+    "test:windows": "vitest run test/record.test.ts && playwright test -c playwright.windows.config.ts --trace off"
   },
   "engines": {
     "node": ">=24"
