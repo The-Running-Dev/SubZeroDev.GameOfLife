@@ -19,7 +19,7 @@ import {
   type SessionPersistence,
   type StringTable,
 } from "@the-running-dev/game-engine";
-import { SlotConflictError, type SaveStorage } from "./storage.js";
+import { SlotConflictError, SlotDamagedError, type SaveStorage } from "./storage.js";
 
 type SaveRecord = Parameters<SessionPersistence["saves"]["put"]>[0];
 type SessionRecordValue = Parameters<SessionPersistence["sessions"]["put"]>[0];
@@ -61,7 +61,7 @@ interface EnvelopeHeader {
 
 const header = (envelope: string): EnvelopeHeader => JSON.parse(envelope) as EnvelopeHeader;
 
-export type SaveStatus = "saved" | "failed" | "conflict";
+export type SaveStatus = "saved" | "failed" | "conflict" | "damaged";
 
 export interface Snapshot {
   scene: Scene;
@@ -70,7 +70,7 @@ export interface Snapshot {
 
 export class SaveBlockedError extends Error {
   constructor(readonly status: Exclude<SaveStatus, "saved">) {
-    super(status === "conflict" ? "This game was changed somewhere else." : "The game is not saved.");
+    super(status === "failed" ? "The game is not saved." : "This game can no longer be saved to its slot.");
     this.name = "SaveBlockedError";
   }
 }
@@ -207,7 +207,7 @@ export class GameSessions {
       open.generation = await this.options.storage.write(open.slotId, open.envelope, open.generation);
       open.status = "saved";
     } catch (error) {
-      open.status = error instanceof SlotConflictError ? "conflict" : "failed";
+      open.status = error instanceof SlotConflictError ? "conflict" : error instanceof SlotDamagedError ? "damaged" : "failed";
       throw new SaveBlockedError(open.status);
     }
   }
@@ -236,20 +236,25 @@ export class GameSessions {
 
   /**
    * Opens a stored slot. An autosave loaded unchanged keeps its slot. Anything else (a manual
-   * save, a previous copy, a migrated game) continues in a new slot and the original stays.
+   * save, a previous copy, a migrated or recovered game) continues in a new slot and the original
+   * stays. `recovered` is the cause when the slot was damaged and its backup was loaded.
    */
-  load(slotId: string, copy: "current" | "previous" = "current"): Promise<void> {
+  load(slotId: string, copy: "current" | "previous" = "current"): Promise<{ recovered?: string }> {
     return this.exclusive(async () => {
-      const record = await this.options.storage.read(slotId);
-      const stored = copy === "current" ? record?.current : record?.previous;
-      if (!record || stored === undefined) throw new LoadError("missing");
+      const result = await this.options.storage.read(slotId);
+      if (result.status === "absent") throw new LoadError("missing");
+      if (result.status === "damaged") throw new LoadError("damaged");
+      const { record } = result;
+      const stored = copy === "current" ? record.current : record.previous;
+      if (stored === undefined) throw new LoadError("missing");
       const sessionId = await this.restore(stored);
       const envelope = await this.envelopeOf(sessionId);
-      if (copy === "current" && slotId.startsWith("auto-") && !migrated(stored, envelope)) {
+      if (result.status === "ok" && copy === "current" && slotId.startsWith("auto-") && !migrated(stored, envelope)) {
         await this.replaceOpen({ sessionId, slotId, generation: record.generation, envelope: stored, status: "saved" });
       } else {
         await this.continueInNewSlot(sessionId, envelope);
       }
+      return result.status === "recovered" ? { recovered: result.cause } : {};
     });
   }
 
@@ -308,25 +313,26 @@ export class GameSessions {
 
   /**
    * The weekly reports of the open game, rebuilt by replaying its own seed and log, so history
-   * needs no second store. Empty for a migrated game, which is no longer replayable.
+   * needs no second store. `undefined` when it is unavailable: the game was migrated, or the
+   * replay does not arrive at the loaded state (rules changed under an unchanged version).
    */
-  history(): Week[] {
+  history(): Week[] | undefined {
     const { envelope } = this.current();
     const { state, replayCompatible, campaignId } = header(envelope);
-    if (!replayCompatible) return [];
+    if (!replayCompatible) return undefined;
     const { engine } = this.options;
     const log = state.actionLog.map((entry) => JSON.stringify(entry));
     let cache = this.replayed;
     if (!cache || cache.seed !== state.seed || cache.log.some((entry, i) => entry !== log[i])) {
       const start = engine.createGame({ campaignId, seed: state.seed }).value;
-      if (!start) return [];
+      if (!start) return undefined;
       cache = { seed: state.seed, log: [], state: start, weeks: [] };
     }
     for (const [i, entry] of state.actionLog.entries()) {
       if (i < cache.log.length) continue;
-      if (entry.actionId === undefined) return [];
+      if (entry.actionId === undefined) return undefined;
       const result = engine.previewAction(cache.state, entry.actionId, entry.params);
-      if (!result.ok || !result.value) return [];
+      if (!result.ok || !result.value) return undefined;
       if (entry.actionId === "end_week") {
         cache.weeks.push({
           changes: result.changes.filter((change) => change.visible),
@@ -337,8 +343,17 @@ export class GameSessions {
       cache.log.push(log[i]!);
     }
     this.replayed = cache;
-    return [...cache.weeks];
+    return comparable(cache.state) === comparable(state) ? [...cache.weeks] : undefined;
   }
+}
+
+/** A state with its keys in one order and without its random id. */
+function comparable(state: object): string {
+  return JSON.stringify({ ...state, gameId: "" }, (_key, value: unknown) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : value,
+  );
 }
 
 function migrated(before: string, after: string): boolean {

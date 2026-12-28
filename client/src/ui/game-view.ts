@@ -4,13 +4,13 @@ import type { GameSessions, SaveStatus, Snapshot } from "../platform/session.js"
 import { ACTION_LABELS, describeChange, describeMessage, esc, humanize, money, type Naming } from "./text.js";
 
 export type View = SimulationView;
-export type Week = ReturnType<GameSessions["history"]>[number];
+export type Week = NonNullable<ReturnType<GameSessions["history"]>>[number];
 
 export interface Model {
   snapshot: Snapshot;
   view: View;
   status: SaveStatus;
-  history: Week[];
+  history: Week[] | undefined;
   content: GameContent["content"];
   names: Naming;
 }
@@ -113,9 +113,11 @@ function plan(model: Model): string {
     const amount = (planned.parameters as { amountCents?: number }).amountCents;
     const target = planned.targetId ? targetName(planned.targetId, model) : amount ? money(amount) : "";
     const label = `${ACTION_LABELS[planned.type] ?? humanize(planned.type)} ${target}`.trim();
+    const chance = (preview as { successChance?: number } | undefined)?.successChance;
+    const odds = chance === undefined ? "" : `<p class="why">${chance}% chance. This preview shows what happens if it fails.</p>`;
     const note = preview && !preview.ok ? `<p class="why">Will be refused: ${esc(names.text(preview.messageKey, preview.reasonCode ?? "not possible"))}</p>` : "";
     return `<li><span>${esc(label)}</span><small>${preview ? esc(cost(preview.timeCost, preview.moneyCostCents)) : ""}</small>
-      ${action("remove", { index: String(index), key: `remove:${index}` }, "Remove", `aria-label="Remove ${esc(label)}"`)}${note}</li>`;
+      ${action("remove", { index: String(index), key: `remove:${index}` }, "Remove", `aria-label="Remove ${esc(label)}"`)}${odds}${note}</li>`;
   });
   const forecast = planning.forecast;
   return `<section class="card" aria-label="This week">
@@ -182,6 +184,7 @@ export function report(week: Week, number: number, names: Naming): string {
 }
 
 function journal(model: Model): string {
+  if (!model.history) return `<details class="card" data-key="journal"><summary>Journal and ledger</summary><p>History is unavailable for this save. Play is not affected.</p></details>`;
   const weeks = model.history.map((week, i) => report(week, i + 1, model.names)).reverse();
   return `<details class="card" data-key="journal"><summary>Journal and ledger (${weeks.length} weeks)</summary>${weeks.join("") || "<p>Finish a week to start the record.</p>"}</details>`;
 }
@@ -191,8 +194,8 @@ function banner(status: SaveStatus): string {
   const fix =
     status === "failed"
       ? action("retry", { key: "retry" }, "Try saving again")
-      : `${action("keep", { key: "keep" }, "Keep this game in a new slot")}${action("reload", { key: "reload" }, "Load the other one")}`;
-  return `<div class="banner" role="alert"><p>${status === "failed" ? "Not saved. Nothing else can be done until it is." : "This saved game was changed in another window."}</p>
+      : status === "damaged" ? action("keep", { key: "keep" }, "Keep this game in a new slot") : `${action("keep", { key: "keep" }, "Keep this game in a new slot")}${action("reload", { key: "reload" }, "Load the other one")}`;
+  return `<div class="banner" role="alert"><p>${status === "failed" ? "Not saved. Nothing else can be done until it is." : status === "damaged" ? "The save file for this game is damaged. It has been left as it is." : "This saved game was changed in another window."}</p>
     <div class="row">${fix}${action("export", { key: "export-unsaved" }, "Export this game")}</div></div>`;
 }
 

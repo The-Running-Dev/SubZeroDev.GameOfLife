@@ -19,7 +19,7 @@ public sealed class SlotStoreTests : IDisposable
         Assert.Equal(1, store.Write("auto-1", "one", 0));
         Assert.Equal(2, store.Write("auto-1", "two", 1));
 
-        var record = Store().Read("auto-1")!;
+        var record = Store().Read("auto-1").Record!;
         Assert.Equal(("two", "one", 2), (record.Current, record.Previous, record.Generation));
     }
 
@@ -35,53 +35,78 @@ public sealed class SlotStoreTests : IDisposable
         Assert.Equal(before, File.ReadAllBytes(Main));
     }
 
+    [Fact]
+    public void AnInterruptedWriteLeavesTheLastGoodSave()
+    {
+        var store = Store();
+        store.Write("auto-1", "one", 0);
+        store.Write("auto-1", "two", 1);
+
+        store.Checkpoint = at => { if (at == "written") throw new Interrupted(); };
+        Assert.Throws<Interrupted>(() => store.Write("auto-1", "three", 2));
+
+        var read = Store().Read("auto-1");
+        Assert.Equal(("ok", "two"), (read.Status, read.Record!.Current));
+    }
+
+    private Dictionary<string, string> Files() => Directory
+        .GetFiles(_root, "auto-1.*", SearchOption.AllDirectories)
+        .Where(path => !path.EndsWith(".lock") && !path.EndsWith(".tmp"))
+        .ToDictionary(path => Path.GetRelativePath(_root, path), File.ReadAllText);
+
+    private SlotStore TwoWrites()
+    {
+        var store = Store();
+        store.Write("auto-1", "one", 0);
+        store.Write("auto-1", "two", 1);
+        return store;
+    }
+
     [Theory]
-    [InlineData("written")]
-    [InlineData("set-aside")]
-    public void AnInterruptedWriteLeavesTheLastGoodSave(string step)
+    [InlineData(true)] // B1: the main file is truncated.
+    [InlineData(false)] // B3: the main file is missing.
+    public void RecoversFromTheBackupAndSaysSo_WithoutTouchingEitherFile(bool truncated)
     {
-        var store = Store();
-        store.Write("auto-1", "one", 0);
-        store.Write("auto-1", "two", 1);
-        if (step == "set-aside") File.WriteAllText(Main, "{ torn");
-        var expected = step == "set-aside" ? "one" : "two";
+        var store = TwoWrites();
+        if (truncated) File.WriteAllText(Main, "{ torn"); else File.Delete(Main);
+        var before = Files();
 
-        store.Checkpoint = at => { if (at == step) throw new Interrupted(); };
-        Assert.Throws<Interrupted>(() => store.Write("auto-1", "three", step == "set-aside" ? 1 : 2));
-
-        Assert.Equal(expected, Store().Read("auto-1")!.Current);
+        var read = store.Read("auto-1");
+        Assert.Equal(("recovered", "one"), (read.Status, read.Record!.Current));
+        Assert.False(string.IsNullOrEmpty(read.Cause));
+        Assert.Throws<SlotDamagedException>(() => store.Write("auto-1", "next", read.Record.Generation));
+        Assert.Throws<SlotDamagedException>(() => store.Remove("auto-1", read.Record.Generation));
+        // B4: a new instance, as after a restart, still reports it.
+        Assert.Equal("recovered", Assert.Single(Store().List()).Status);
+        Assert.Equal(before, Files());
     }
 
     [Fact]
-    public void ReadsTheBackupWhenTheMainFileIsDamaged_AndKeepsTheDamagedBytes()
+    public void ReportsASlotWithNothingReadableAndChangesNothing()
     {
-        var store = Store();
-        store.Write("auto-1", "one", 0);
-        store.Write("auto-1", "two", 1);
+        var store = TwoWrites();
         File.WriteAllText(Main, "{ torn");
+        File.WriteAllText(Path.ChangeExtension(Main, ".bak"), "also torn");
+        var before = Files();
 
-        var recovered = store.Read("auto-1")!;
-        Assert.Equal("one", recovered.Current);
-        store.Write("auto-1", "next", recovered.Generation);
-
-        var aside = Assert.Single(Directory.GetFiles(_root, "auto-1.damaged-*"));
-        Assert.Equal("{ torn", File.ReadAllText(aside));
-        Assert.Equal("next", store.Read("auto-1")!.Current);
-    }
-
-    [Fact]
-    public void ReportsASlotWithNothingReadable_AndRefusesToWriteOverIt()
-    {
-        File.WriteAllText(Main, "{ torn");
-        var store = Store();
-
-        Assert.Equal(0, Assert.Single(store.List()).Generation);
-        Assert.Throws<SlotDamagedException>(() => store.Read("auto-1"));
+        Assert.Equal("damaged", store.Read("auto-1").Status); // B2
+        Assert.Equal("damaged", Assert.Single(store.List()).Status);
         Assert.Throws<SlotDamagedException>(() => store.Write("auto-1", "new", 0));
-        Assert.Equal("{ torn", File.ReadAllText(Main));
+        Assert.Equal(before, Files());
+    }
 
-        store.Remove("auto-1", 0);
+    [Fact]
+    public void RemovingADamagedSlotQuarantinesItsFilesByteForByte()
+    {
+        var store = TwoWrites();
+        File.WriteAllText(Main, "{ torn");
+        var before = Files().Values.Order().ToList();
+
+        store.Remove("auto-1", null); // B5
+
         Assert.Empty(store.List());
+        Assert.All(Files().Keys, path => Assert.StartsWith("quarantine", path));
+        Assert.Equal(before, Files().Values.Order().ToList());
     }
 
     [Fact]
@@ -96,7 +121,7 @@ public sealed class SlotStoreTests : IDisposable
         }).ToList();
 
         Assert.Single(results, won => won);
-        Assert.Equal(2, Store().Read("auto-1")!.Generation);
+        Assert.Equal(2, Store().Read("auto-1").Record!.Generation);
     }
 
     [Theory]

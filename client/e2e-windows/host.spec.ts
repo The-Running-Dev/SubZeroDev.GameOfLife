@@ -152,7 +152,9 @@ test("reports a damaged save and recovers from the backup file", async () => {
 
   page = await launch(data);
   await page.getByRole("button", { name: "Continue" }).click();
-  // The host falls back to the previous file: the game one command earlier.
+  // Said out loud: the backup is loaded into a new slot and the damaged file is left alone.
+  await expect(page.getByRole("dialog")).toContainText("Loaded from the backup");
+  await page.getByRole("dialog").getByRole("button", { name: "Carry on" }).click();
   await expect(page.getByRole("region", { name: "This week" })).toContainText("Nothing planned yet.");
   expect(await readFile(main, "utf8")).toBe("{ torn");
 });

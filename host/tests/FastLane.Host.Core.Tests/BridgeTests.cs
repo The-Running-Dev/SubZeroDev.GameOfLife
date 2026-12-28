@@ -31,10 +31,24 @@ public sealed class BridgeTests : IDisposable
         Assert.True(written.GetProperty("ok").GetBoolean());
         Assert.Equal(1, written.GetProperty("result").GetInt32());
 
-        var record = Send("""{"v":1,"id":"b","op":"read","slotId":"auto-1"}""").GetProperty("result");
+        var read = Send("""{"v":1,"id":"b","op":"read","slotId":"auto-1"}""").GetProperty("result");
+        Assert.Equal("ok", read.GetProperty("status").GetString());
+        var record = read.GetProperty("record");
         Assert.Equal("{}", record.GetProperty("current").GetString());
         Assert.Equal(1, record.GetProperty("slotFormat").GetInt32());
         Assert.False(record.TryGetProperty("previous", out _));
+    }
+
+    [Fact]
+    public void ReportsADamagedSlot_RefusesToWriteIt_AndRemovesItIntoQuarantine()
+    {
+        File.WriteAllText(Path.Combine(_root, "auto-1.json"), "{ torn");
+
+        var read = Send("""{"v":1,"id":"a","op":"read","slotId":"auto-1"}""").GetProperty("result");
+        Assert.Equal("damaged", read.GetProperty("status").GetString());
+        Assert.Equal("damaged", Code(Send("""{"v":1,"id":"b","op":"write","slotId":"auto-1","envelope":"{}","expectedGeneration":0}""")));
+        Assert.True(Send("""{"v":1,"id":"c","op":"remove","slotId":"auto-1","expectedGeneration":"damaged"}""").GetProperty("ok").GetBoolean());
+        Assert.Single(Directory.GetFiles(Path.Combine(_root, "quarantine")));
     }
 
     [Theory]

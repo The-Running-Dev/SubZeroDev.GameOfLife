@@ -74,7 +74,9 @@ public sealed class Bridge(SlotStore store, IFileDialogs dialogs, string origin)
 
     private object? Remove(JsonElement request)
     {
-        store.Remove(SlotId(request), Generation(request));
+        var damaged = request.TryGetProperty("expectedGeneration", out var expected)
+            && expected.ValueKind == JsonValueKind.String && expected.GetString() == "damaged";
+        store.Remove(SlotId(request), damaged ? null : Generation(request));
         return null;
     }
 

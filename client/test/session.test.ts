@@ -16,10 +16,16 @@ const planned = (scene: Scene): number => (scene.view.kindView as SimulationView
 const sessions = (storage: MemorySaveStorage): GameSessions =>
   new GameSessions({ engine: content.engine, registry: content.registry, storage, campaignId: content.campaignId });
 
+async function stored(storage: MemorySaveStorage, slotId: string) {
+  const result = await storage.read(slotId);
+  if (result.status !== "ok") throw new Error(`slot is ${result.status}`);
+  return result.record;
+}
+
 async function started(seed = "seed-1", storage = new MemorySaveStorage()) {
   const game = sessions(storage);
   await game.newGame(seed);
-  const record = async () => (await storage.read(game.slotId!))!;
+  const record = () => stored(storage, game.slotId!);
   return { storage, game, record };
 }
 
@@ -77,7 +83,7 @@ describe("saves (CL5, CL8, CL9, CL10)", () => {
     const theirSlot = game.slotId!;
     await game.keepAsNewSlot();
     expect(game.slotId).not.toBe(theirSlot);
-    expect((await storage.read(theirSlot))!.current).toBe(theirs);
+    expect((await stored(storage, theirSlot)).current).toBe(theirs);
   });
 
   it("blocks further commands after a failed write until a retry succeeds", async () => {
@@ -144,4 +150,52 @@ describe("saves (CL5, CL8, CL9, CL10)", () => {
     expect(planned((await game.snapshot()).scene)).toBe(1);
     expect((await record()).current).toBe(game.exportEnvelope());
   });
+});
+
+describe("a damaged slot (CL5, CL10, CL12)", () => {
+  it("CL12/B6: recovers out loud into a new slot, keeps the record, and quarantines it on removal", async () => {
+    const { storage, game, record } = await started();
+    await game.submit(...REST);
+    const slotId = game.slotId!;
+    // Not a valid SlotRecord, but with a readable previous envelope.
+    const broken = { ...(await record()), current: 42 } as unknown as Awaited<ReturnType<typeof record>>;
+    storage.slots.set(slotId, broken);
+
+    expect((await storage.list())[0]!.status).toBe("recovered");
+    await expect(storage.write(slotId, "x", broken.generation)).rejects.toThrow("damaged");
+    await expect(storage.remove(slotId, broken.generation)).rejects.toThrow("damaged");
+
+    const reopened = sessions(storage);
+    expect((await reopened.load(slotId)).recovered).toBeTruthy();
+    expect(reopened.slotId).not.toBe(slotId);
+    expect(storage.slots.get(slotId)).toBe(broken);
+
+    await storage.remove(slotId, "damaged");
+    expect(storage.quarantine).toEqual([broken]);
+  });
+
+  it("stops writing when its slot is damaged underneath it", async () => {
+    const { storage, game } = await started();
+    storage.slots.set(game.slotId!, {} as never);
+    await game.submit(...REST);
+    expect(game.status).toBe("damaged");
+    await game.keepAsNewSlot();
+    expect(game.status).toBe("saved");
+  });
+});
+
+it("S6: shows no history when the replay does not arrive at the saved state", async () => {
+  const { game } = await started("seed-replay");
+  await game.submit("end_week");
+  expect(game.history()).toHaveLength(1);
+
+  // The same campaign version with other opening cash: it loads, and the replay ends elsewhere.
+  const text = readFileSync(new URL("../../content/stable-life.json", import.meta.url), "utf8");
+  expect(text).toMatch(/35000/);
+  const changed = loadGameContent(JSON.parse(text.replace(/35000/g, "36000")) as PortableCampaign);
+  const storage = new MemorySaveStorage();
+  await storage.write("auto-x", game.exportEnvelope(), 0);
+  const other = new GameSessions({ engine: changed.engine, registry: changed.registry, storage, campaignId: content.campaignId });
+  await other.load("auto-x");
+  expect(other.history()).toBeUndefined();
 });

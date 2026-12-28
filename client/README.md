@@ -15,6 +15,12 @@ One TypeScript and Vite web app, served to browsers as static files and bundled 
 `src/platform/` has no game specifics (session, save storage, host bridge), so it can be extracted if a
 second game needs it. `src/ui/` is this game's presentation.
 
+## Damaged saves
+
+A damaged slot is never rewritten. It is reported on the title screen across restarts, its backup (the
+previous envelope) loads into a new slot, and removing it moves its contents to a quarantine that nothing
+deletes (an IndexedDB store in a browser, `saves/quarantine/` on Windows).
+
 ## Save size
 
 Measured 2026-12-28 on engine 6f3d653, whole years clicked through in Chromium: the largest envelope was

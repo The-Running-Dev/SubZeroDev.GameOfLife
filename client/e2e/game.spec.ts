@@ -187,3 +187,48 @@ test("plans a loan with an amount the player types", async ({ page }) => {
   await page.locator('[data-do="plan"][data-type="borrow_money"]').click();
   await expect(page.locator(".plan")).toContainText("$150");
 });
+
+test("CL12/B6: a damaged stored record is reported, kept, and loaded from its backup into a new slot", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New game" }).click();
+  await page.locator('[data-type="travel"][data-target="market"]').click();
+  await expect(page.locator(".plan")).toContainText("Market");
+  // Damage the current envelope's holder; the previous one stays readable.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open("life-in-the-fast-lane");
+        open.onsuccess = () => {
+          const table = open.result.transaction("slots", "readwrite").objectStore("slots");
+          const all = table.getAll();
+          all.onsuccess = () => {
+            table.put({ ...all.result[0], current: 42 });
+            table.transaction.oncomplete = () => resolve();
+          };
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.getByRole("listitem")).toContainText("This save is damaged.");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Loaded from the backup");
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await expect(page.locator(".plan")).toContainText("Nothing planned yet.");
+
+  await page.reload();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await page.locator('[data-do="delete"][data-damaged]').click();
+  await page.locator('[data-do="delete-now"]').click();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  const quarantined = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open("life-in-the-fast-lane");
+        open.onsuccess = () => {
+          const count = open.result.transaction("quarantine").objectStore("quarantine").count();
+          count.onsuccess = () => resolve(count.result);
+        };
+      }),
+  );
+  expect(quarantined).toBe(1);
+});

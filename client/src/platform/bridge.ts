@@ -1,4 +1,4 @@
-import { SlotConflictError, type SaveStorage, type SlotRecord, type SlotSummary } from "./storage.js";
+import { SlotConflictError, SlotDamagedError, type ReadResult, type SaveStorage, type SlotSummary } from "./storage.js";
 
 /**
  * The client half of the Windows host bridge, protocol version 1. The other half is
@@ -60,6 +60,7 @@ export class Bridge implements SaveStorage {
         this.pending.delete(id);
         if (response.ok) resolve(response.result ?? undefined);
         else if (response.error?.code === "conflict") reject(new SlotConflictError(String(fields["slotId"])));
+        else if (response.error?.code === "damaged") reject(new SlotDamagedError(String(fields["slotId"])));
         else reject(new BridgeError(response.error?.code ?? "unknown", response.error?.message ?? "The app refused."));
       });
       this.transport.postMessage(JSON.stringify({ v: BRIDGE_VERSION, id, op, ...fields }));
@@ -70,15 +71,15 @@ export class Bridge implements SaveStorage {
     return (await this.call("list", {})) as SlotSummary[];
   }
 
-  async read(slotId: string): Promise<SlotRecord | undefined> {
-    return (await this.call("read", { slotId })) as SlotRecord | undefined;
+  async read(slotId: string): Promise<ReadResult> {
+    return (await this.call("read", { slotId })) as ReadResult;
   }
 
   async write(slotId: string, envelope: string, expectedGeneration: number): Promise<number> {
     return (await this.call("write", { slotId, envelope, expectedGeneration })) as number;
   }
 
-  async remove(slotId: string, expectedGeneration: number): Promise<void> {
+  async remove(slotId: string, expectedGeneration: number | "damaged"): Promise<void> {
     await this.call("remove", { slotId, expectedGeneration });
   }
 

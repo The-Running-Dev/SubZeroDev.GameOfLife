@@ -60,23 +60,29 @@ async function showGame(): Promise<void> {
 async function showTitle(problem = ""): Promise<void> {
   const slots = [...(await platform.storage.list())].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   const describe = async (slot: SlotSummary) => {
-    const record = await platform.storage.read(slot.slotId);
+    const result = await platform.storage.read(slot.slotId);
+    const record = result.status === "ok" || result.status === "recovered" ? result.record : undefined;
+    const damaged = result.status === "recovered"
+      ? `This save is damaged. ${result.cause} A backup one change older can be loaded into a new slot.`
+      : result.status === "damaged" ? `This save is damaged. ${result.cause} It has been left as it is.` : "";
+    if (!record) return { slot, label: "Unreadable save", problem: damaged, loadable: false, hasPrevious: false };
+    const hasPrevious = record.previous !== undefined;
     try {
-      const week = await games.inspect(record!.current, (scene) => (scene.view.kindView as View).calendar.currentWeek);
-      return { slot, label: `Week ${week}`, problem: "", hasPrevious: record!.previous !== undefined };
+      const week = await games.inspect(record.current, (scene) => (scene.view.kindView as View).calendar.currentWeek);
+      return { slot, label: `Week ${week}`, problem: damaged, loadable: true, hasPrevious };
     } catch (error) {
-      return { slot, label: "Unreadable save", problem: (error as Error).message, hasPrevious: record?.previous !== undefined };
+      return { slot, label: "Unreadable save", problem: (error as Error).message, loadable: false, hasPrevious };
     }
   };
   const saves = await Promise.all(slots.map(describe));
-  const latest = saves.find((s) => s.slot.slotId.startsWith("auto-") && !s.problem);
-  const row = ({ slot, label, problem, hasPrevious }: Awaited<ReturnType<typeof describe>>) => {
+  const latest = saves.find((s) => s.slot.slotId.startsWith("auto-") && s.loadable);
+  const row = ({ slot, label, problem, loadable, hasPrevious }: Awaited<ReturnType<typeof describe>>) => {
     const kind = slot.slotId.startsWith("manual-") ? "Saved copy" : "Autosave";
-    const when = new Date(slot.savedAt).toLocaleString();
+    const when = slot.savedAt ? new Date(slot.savedAt).toLocaleString() : "unknown time";
     const button = (name: string, text: string) =>
-      `<button type="button" data-do="${name}" data-slot="${esc(slot.slotId)}" data-key="${name}:${esc(slot.slotId)}" aria-label="${esc(`${text}: ${kind}, ${label}, ${when}`)}">${text}</button>`;
+      `<button type="button" data-do="${name}" data-slot="${esc(slot.slotId)}"${problem ? " data-damaged" : ""} data-key="${name}:${esc(slot.slotId)}" aria-label="${esc(`${text}: ${kind}, ${label}, ${when}`)}">${text}</button>`;
     return `<li><span><strong>${esc(label)}</strong> ${kind}, ${esc(when)}</span><div class="row">
-      ${problem ? "" : button("load", "Load")}${problem && hasPrevious ? button("recover", "Load the previous copy") : ""}${button("delete", "Delete")}</div>
+      ${loadable ? button("load", slot.status === "ok" ? "Load" : "Load the backup") : ""}${!loadable && hasPrevious ? button("recover", "Load the previous copy") : ""}${button("delete", "Delete")}</div>
       ${problem ? `<p class="why">${esc(problem)}</p>` : ""}</li>`;
   };
   paint(`<section class="title card">
@@ -117,18 +123,31 @@ async function handle(button: HTMLElement): Promise<void> {
       await games.newGame(seed || undefined);
       return showGame();
     }
-    case "load":
-      await games.load(data["slot"]!);
-      return showGame();
+    case "load": {
+      const { recovered } = await games.load(data["slot"]!);
+      await showGame();
+      if (recovered) {
+        showDialog("Loaded from the backup", `<p>The save was damaged. ${esc(recovered)} This is the backup, one change older, in a new slot. The damaged save has been kept.</p>`, closeButton("Carry on"));
+      }
+      return;
+    }
     case "recover":
       await games.load(data["slot"]!, "previous");
       return showGame();
-    case "delete":
-      return showDialog("Delete this save?", "<p>It cannot be brought back.</p>",
-        `${closeButton("Keep it")}<button type="button" data-do="delete-now" data-slot="${esc(data["slot"]!)}">Delete</button>`);
+    case "delete": {
+      const damaged = data["damaged"] !== undefined;
+      return showDialog(damaged ? "Remove this damaged save?" : "Delete this save?",
+        damaged ? "<p>It leaves the list. Its contents are set aside and not deleted.</p>" : "<p>It cannot be brought back.</p>",
+        `${closeButton("Keep it")}<button type="button" data-do="delete-now" data-slot="${esc(data["slot"]!)}"${damaged ? " data-damaged" : ""}>${damaged ? "Remove" : "Delete"}</button>`);
+    }
     case "delete-now": {
-      const record = await platform.storage.read(data["slot"]!);
-      if (record) await platform.storage.remove(record.slotId, record.generation);
+      const slotId = data["slot"]!;
+      if (data["damaged"] !== undefined) {
+        await platform.storage.remove(slotId, "damaged");
+      } else {
+        const result = await platform.storage.read(slotId);
+        if (result.status === "ok") await platform.storage.remove(slotId, result.record.generation);
+      }
       dialog.close();
       return showTitle();
     }
@@ -187,12 +206,15 @@ async function handle(button: HTMLElement): Promise<void> {
     }
     case "end-now": {
       dialog.close();
-      if (await submit("end_week")) {
-        await showGame();
-        const history = games.history();
-        const week = history.at(-1);
-        if (week) showDialog("What happened", report(week, history.length, names), closeButton("Carry on"));
-      }
+      const before = (await games.snapshot()).scene.view.kindView as View;
+      const result = await games.submit("end_week");
+      if (!result.ok) return refused(result.errors);
+      await showGame();
+      const week = {
+        changes: result.changes.filter((change) => change.visible),
+        messages: result.messages.filter((message) => message.visible),
+      };
+      showDialog("What happened", report(week, before.calendar.currentWeek, names), closeButton("Carry on"));
       return;
     }
   }

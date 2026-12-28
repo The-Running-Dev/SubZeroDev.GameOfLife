@@ -14,20 +14,44 @@ export interface SlotRecord {
   savedAt: string;
 }
 
-export type SlotSummary = Pick<SlotRecord, "slotId" | "generation" | "savedAt">;
+export type SlotStatus = "ok" | "recovered" | "damaged";
+
+export interface SlotSummary {
+  slotId: string;
+  /** 0 when nothing in the slot can be read. */
+  generation: number;
+  /** Empty when nothing in the slot can be read. */
+  savedAt: string;
+  status: SlotStatus;
+}
+
+export type ReadResult =
+  | { status: "ok"; record: SlotRecord }
+  /** The slot is damaged; `record` is what its backup holds, one write older. */
+  | { status: "recovered"; record: SlotRecord; cause: string }
+  | { status: "damaged"; cause: string }
+  | { status: "absent" };
 
 export interface SaveStorage {
   list(): Promise<readonly SlotSummary[]>;
-  read(slotId: string): Promise<SlotRecord | undefined>;
-  /** Atomic. `expectedGeneration` 0 creates. Returns the new generation. */
+  read(slotId: string): Promise<ReadResult>;
+  /** Atomic. `expectedGeneration` 0 creates. Returns the new generation. A damaged slot refuses. */
   write(slotId: string, envelope: string, expectedGeneration: number): Promise<number>;
-  remove(slotId: string, expectedGeneration: number): Promise<void>;
+  /** `"damaged"` moves whatever the slot holds into a quarantine that is never deleted. */
+  remove(slotId: string, expectedGeneration: number | "damaged"): Promise<void>;
 }
 
 export class SlotConflictError extends Error {
   constructor(readonly slotId: string) {
     super("This saved game was changed somewhere else.");
     this.name = "SlotConflictError";
+  }
+}
+
+export class SlotDamagedError extends Error {
+  constructor(readonly slotId: string) {
+    super("This saved game is damaged. It has been left as it is.");
+    this.name = "SlotDamagedError";
   }
 }
 
@@ -53,4 +77,38 @@ export function nextRecord(
   };
 }
 
-export const summarize = ({ slotId, generation, savedAt }: SlotRecord): SlotSummary => ({ slotId, generation, savedAt });
+const UNREADABLE = "The stored record could not be read.";
+
+/** What a stored value amounts to. Anything that is not a valid record for this slot is damage. */
+export function classify(stored: unknown, slotId: string): ReadResult {
+  if (stored === undefined) return { status: "absent" };
+  const r = (typeof stored === "object" && stored !== null ? stored : {}) as Partial<SlotRecord>;
+  const generation = Number.isInteger(r.generation) && r.generation! > 0 ? r.generation! : 0;
+  const savedAt = typeof r.savedAt === "string" ? r.savedAt : "";
+  const previous = typeof r.previous === "string" ? r.previous : undefined;
+  if (r.slotFormat === 1 && r.slotId === slotId && generation && savedAt && typeof r.current === "string" && (r.previous === undefined || previous !== undefined)) {
+    return { status: "ok", record: stored as SlotRecord };
+  }
+  return previous === undefined
+    ? { status: "damaged", cause: UNREADABLE }
+    : { status: "recovered", record: { slotFormat: 1, slotId, generation: generation || 1, current: previous, savedAt }, cause: UNREADABLE };
+}
+
+export function summarize(stored: unknown, slotId: string): SlotSummary {
+  const result = classify(stored, slotId);
+  const record = result.status === "ok" || result.status === "recovered" ? result.record : undefined;
+  return {
+    slotId,
+    generation: record?.generation ?? 0,
+    savedAt: record?.savedAt ?? "",
+    status: result.status === "absent" ? "damaged" : result.status,
+  };
+}
+
+/** The record a write or a plain delete may act on; a damaged slot allows neither. */
+export function intact(stored: unknown, slotId: string): SlotRecord | undefined {
+  const result = classify(stored, slotId);
+  if (result.status === "absent") return undefined;
+  if (result.status !== "ok") throw new SlotDamagedError(slotId);
+  return result.record;
+}

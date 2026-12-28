@@ -14,18 +14,24 @@ public sealed record SlotRecord(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Previous,
     string SavedAt);
 
-public sealed record SlotSummary(string SlotId, int Generation, string SavedAt);
+public sealed record SlotSummary(string SlotId, int Generation, string SavedAt, string Status);
+
+/// <summary>The client's <c>ReadResult</c>: <c>ok</c>, <c>recovered</c> (from the backup), <c>damaged</c> or <c>absent</c>.</summary>
+public sealed record ReadResult(
+    string Status,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SlotRecord? Record = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Cause = null);
 
 public sealed class SlotConflictException(string slotId) : Exception($"Slot '{slotId}' was changed somewhere else.");
 
-public sealed class SlotDamagedException(string slotId) : Exception($"Slot '{slotId}' is damaged and has no readable backup.");
+public sealed class SlotDamagedException(string slotId) : Exception($"Slot '{slotId}' is damaged and was left as it is.");
 
 /// <summary>
 /// One JSON file per slot. A write goes to a temporary file, is flushed to disk and then atomically
 /// replaces the slot, keeping the replaced file as <c>.bak</c>. The generation check and the replace
 /// happen under an exclusive per-slot file lock, which also covers a second instance of the app.
-/// A damaged slot file is never discarded: reads fall back to the backup, and the next write moves
-/// the damaged bytes aside.
+/// A damaged slot is never rewritten: reads report it, and hand out the backup when there is one;
+/// writes are refused; removing it moves its files into <c>quarantine/</c>, which nothing deletes.
 /// </summary>
 public sealed partial class SlotStore
 {
@@ -59,22 +65,20 @@ public sealed partial class SlotStore
         var slots = new List<SlotSummary>();
         foreach (var id in ids)
         {
-            var record = Load(PathFor(id), id) ?? Load(PathFor(id, ".bak"), id);
-            // A slot with nothing readable is still listed, so the player is told about it.
-            slots.Add(record is null
-                ? new SlotSummary(id, 0, File.GetLastWriteTimeUtc(PathFor(id)).ToString("O"))
-                : new SlotSummary(id, record.Generation, record.SavedAt));
+            var result = Read(id);
+            slots.Add(new SlotSummary(id, result.Record?.Generation ?? 0, result.Record?.SavedAt ?? "", result.Status));
         }
         return slots;
     }
 
-    public SlotRecord? Read(string slotId)
+    public ReadResult Read(string slotId)
     {
         var main = PathFor(slotId);
         var backup = PathFor(slotId, ".bak");
-        if (Load(main, slotId) is { } record) return record;
-        if (Load(backup, slotId) is { } recovered) return recovered;
-        return File.Exists(main) || File.Exists(backup) ? throw new SlotDamagedException(slotId) : null;
+        if (Load(main, slotId) is { } record) return new("ok", record);
+        if (!File.Exists(main) && !File.Exists(backup)) return new("absent");
+        var cause = File.Exists(main) ? "The save file could not be read." : "The save file is missing.";
+        return Load(backup, slotId) is { } recovered ? new("recovered", recovered, cause) : new("damaged", Cause: cause);
     }
 
     public int Write(string slotId, string envelope, int expectedGeneration)
@@ -83,9 +87,10 @@ public sealed partial class SlotStore
         var main = PathFor(slotId);
         var backup = PathFor(slotId, ".bak");
         var stored = Read(slotId);
-        if ((stored?.Generation ?? 0) != expectedGeneration) throw new SlotConflictException(slotId);
+        if (stored.Status is not ("ok" or "absent")) throw new SlotDamagedException(slotId);
+        if ((stored.Record?.Generation ?? 0) != expectedGeneration) throw new SlotConflictException(slotId);
 
-        var record = new SlotRecord(1, slotId, expectedGeneration + 1, envelope, stored?.Current, DateTime.UtcNow.ToString("O"));
+        var record = new SlotRecord(1, slotId, expectedGeneration + 1, envelope, stored.Record?.Current, DateTime.UtcNow.ToString("O"));
         var temporary = PathFor(slotId, $".{Guid.NewGuid():N}.tmp");
         using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
         {
@@ -94,27 +99,28 @@ public sealed partial class SlotStore
         }
         Checkpoint?.Invoke("written");
 
-        var damaged = File.Exists(main) && Load(main, slotId) is null;
-        if (damaged)
-        {
-            // Keep the unreadable bytes, and do not let them replace the good backup.
-            File.Move(main, PathFor(slotId, $".damaged-{DateTime.UtcNow.Ticks}"));
-            Checkpoint?.Invoke("set-aside");
-        }
         if (File.Exists(main)) Retry(() => File.Replace(temporary, main, backup));
         else Retry(() => File.Move(temporary, main));
         return record.Generation;
     }
 
-    public void Remove(string slotId, int expectedGeneration)
+    /// <summary>A null generation removes whatever the slot holds by moving it into quarantine.</summary>
+    public void Remove(string slotId, int? expectedGeneration)
     {
         using var guard = Lock(slotId);
         var main = PathFor(slotId);
         var backup = PathFor(slotId, ".bak");
-        int generation;
-        try { generation = Read(slotId)?.Generation ?? -1; }
-        catch (SlotDamagedException) { generation = 0; }
-        if (generation != expectedGeneration) throw new SlotConflictException(slotId);
+        if (expectedGeneration is null)
+        {
+            var quarantine = Directory.CreateDirectory(Path.Combine(_root, "quarantine")).FullName;
+            var stamp = $"{slotId}.{DateTime.UtcNow.Ticks}.{Guid.NewGuid():N}";
+            if (File.Exists(main)) Retry(() => File.Move(main, Path.Combine(quarantine, stamp + ".json")));
+            if (File.Exists(backup)) Retry(() => File.Move(backup, Path.Combine(quarantine, stamp + ".bak")));
+            return;
+        }
+        var stored = Read(slotId);
+        if (stored.Status is not ("ok" or "absent")) throw new SlotDamagedException(slotId);
+        if ((stored.Record?.Generation ?? -1) != expectedGeneration) throw new SlotConflictException(slotId);
         // Backup first: an interruption must not leave a deleted slot reappearing from it.
         File.Delete(backup);
         File.Delete(main);
