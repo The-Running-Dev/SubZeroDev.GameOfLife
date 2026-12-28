@@ -884,16 +884,14 @@ Chosen: `0.2.0` ships a migration from `0.1.0`.
 Rejected: refusing them because `0.1.0` cannot be played through.
 Reversibility: cheap
 
-### 2026-12-28 — Scripted win rate after the exhaustion floor
-Context: engine `f10d881` adds `minimumFreeTimeUnits` and whole-or-nothing commitments, which change what the same seeds play out to.
-Chosen: record the new figures, 6 of 10 seeds by food service and 7 of 10 by clerical work, and move the named test seeds to ones that win.
-Rejected: tuning the campaign to keep the earlier 7 and 8, which were figures for different rules.
-Reversibility: cheap
 
+### 2026-12-28 — A course commits from the week after enrolling
+Context: a second engine review found a class could be attended in the week of enrolling, before any hours were committed.
+Chosen: the enrollment week is not a course week, as a new job does not pay in the week it is taken.
+Rejected: committing the hours at once, which can exceed the week's remaining time and needs a second allocation rule. Allowing the class without commitment, which is progress for hours never set aside.
+Reversibility: cheap until published
 
-### 2026-12-28 — Three events are gated on the week, not on values nothing raises
-
-Context: the boiler event needed `player.housing.damage > 30` and the inspection and neighbour events needed resentment above 50. Nothing raises either, so six choices were unreachable.
-Chosen: gate them on the week (the inspection also on living in the rented room), and lengthen their cooldown to 40 weeks. Scripted wins were 6/10 by food service and 6/10 clerical, against 6/10 and 7/10 before; the winning seeds in the slice tests changed.
-Rejected: a resentment drift rule, which would raise every relationship's resentment and change other events that read it; keeping the old cooldowns, which took food service to 3/10.
-Reversibility: cheap
+### 2026-12-28 — The design follows the merged engine, and the two qualification gates are separate
+Context: the engine changes merged as `e04e9c8`, with its own reason code, forecast and planning types, and the single qualification list made the rival a condition of the solo slice.
+Chosen: use `time_not_committed` (the entries above that say `commitment_unmet` mean this), take the planning and forecast types from the engine, and qualify the solo slice and the initial release as separate gates.
+Rejected: asking the engine to rename the code or add forecast fields to match the request. One gate, which would keep the solo slice unqualified until the rival exists.
