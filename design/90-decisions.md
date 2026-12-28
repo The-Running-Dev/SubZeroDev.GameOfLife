@@ -812,3 +812,10 @@ Chosen: accept a narrow win rate and leave wages and needs as they are. The play
 Rejected: tuning wages or needs until the script wins more often, which would tune the game to the script.
 Reversibility: cheap
 
+
+### 2026-12-28 — Classic is two campaigns, each with one rival and one difficulty
+Context: design 40 §4 asks for at least two rival personalities and an explicit difficulty selection, and the engine takes both from the campaign.
+Chosen: `classic` (standard difficulty, the `steady` personality) and `classic-hard` (hard difficulty, the `climber` personality). Hard gives the rival higher starting skills and discipline and nothing else. `rivalRules` is set on these two only, so solo Stable Life behaves as it did. The engine pin moves to the S213 branch for the rival, on top of the week rules of PR 837.
+Measured, 100 fixed seeds against the scripted competent player, alternating career paths: the rival is beaten often on standard and seldom on hard. The exact counts are bounded in `src/campaigns/classic.playthrough.test.ts`. A scripted player is not a person, so these say the race can go either way and nothing about how hard it feels.
+Rejected: choosing personality and difficulty separately, which needs a campaign for every pair or a choice at game creation that the engine does not offer; a rival with extra money or time, which §4's fairness rule excludes.
+Reversibility: cheap

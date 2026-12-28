@@ -3199,17 +3199,27 @@ export const stableLifeCatalog = {
   hidden: true,
 } as const;
 
-export function buildStableLifeCampaign(): CommandResult<BuiltCampaign> {
-  const { content, authoredText } = buildSimulationCampaign(stableLifeSource);
+/** Stable Life as published, or a variant of it under another id and title. */
+export function buildStableLifeVariant(
+  id: string,
+  title: { key: string; text: string },
+  source: SimulationCampaignSource,
+  extraText: readonly { key: string; text: string }[] = [],
+): CommandResult<BuiltCampaign> {
+  const { content, authoredText } = buildSimulationCampaign(source);
   const campaign: Campaign = {
-    id: STABLE_LIFE_CAMPAIGN_ID,
+    id,
     kindId: "simulation",
     version: STABLE_LIFE_CAMPAIGN_VERSION,
-    titleKey: CAMPAIGN_TITLE.key,
+    titleKey: title.key,
     content,
   };
   return buildCampaign(
     campaign,
-    [CAMPAIGN_TITLE, DEB_DOUBLE_SHIFT_MEMORY, PRIYA_KNOWN_BEFORE_MEMORY, ...NESTED_TEXT, ...authoredText],
+    [title, DEB_DOUBLE_SHIFT_MEMORY, PRIYA_KNOWN_BEFORE_MEMORY, ...NESTED_TEXT, ...extraText, ...authoredText],
   );
+}
+
+export function buildStableLifeCampaign(): CommandResult<BuiltCampaign> {
+  return buildStableLifeVariant(STABLE_LIFE_CAMPAIGN_ID, CAMPAIGN_TITLE, stableLifeSource);
 }

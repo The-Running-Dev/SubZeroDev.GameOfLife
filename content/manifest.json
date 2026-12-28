@@ -6,7 +6,19 @@
       "id": "life-in-the-fast-lane-stable-life",
       "version": "0.2.0",
       "digest": "sha-256:e6674647d9a0c14d89e4c5b80bf6a12b7c613b1242993c6447cb84e4520729d1"
+    },
+    {
+      "file": "classic.json",
+      "id": "life-in-the-fast-lane-classic",
+      "version": "0.2.0",
+      "digest": "sha-256:95fcebfea2816fb6b67dbc8e541041279d10fb205c9d7cff18f8bb3190a8eb22"
+    },
+    {
+      "file": "classic-hard.json",
+      "id": "life-in-the-fast-lane-classic-hard",
+      "version": "0.2.0",
+      "digest": "sha-256:1ae363e2f21bcf32e59d720d8b25d9164144a6a9ec4082473d03726800405c8f"
     }
   ],
-  "resolution": "sha-256:65b9e71c653aeb4de270e27dcb36e8d91d5115adca49718e9aab210a3272b647"
+  "resolution": "sha-256:0b1fbeb07c2ccfa8a71b4ad7c9b927571b675f4c1c23ea98d2ba5dd458ed1bef"
 }

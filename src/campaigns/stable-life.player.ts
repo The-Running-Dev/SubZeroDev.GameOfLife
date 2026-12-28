@@ -19,14 +19,14 @@ import { buildStableLifeCampaign, stableLifeCatalog, STABLE_LIFE_CAMPAIGN_ID } f
 export const kinds = { simulation: simulationKind } as unknown as KindRegistry;
 
 /** What `scripts/export-content.ts` writes, reloaded the way a host loads it. */
-export function published() {
-  const result = buildStableLifeCampaign();
+export function published(build = buildStableLifeCampaign) {
+  const result = build();
   if (!result.ok || !result.value) throw new Error(JSON.stringify(result.errors));
   return JSON.parse(JSON.stringify(toPortable(result.value, stableLifeCatalog))) as ReturnType<typeof toPortable>;
 }
 
-export function newEngine() {
-  const registry = buildValidatedContentRegistry([fromPortable(published()).built], kinds);
+export function newEngine(build = buildStableLifeCampaign) {
+  const registry = buildValidatedContentRegistry([fromPortable(published(build)).built], kinds);
   if (!registry.ok || !registry.value) throw new Error(JSON.stringify(registry.errors));
   return createEngine({ kinds, registry: registry.value, ids: createCountingIds() });
 }
@@ -57,12 +57,13 @@ function route(from: string, to: string): string[] {
 }
 
 export class Player {
-  readonly engine = newEngine();
+  readonly engine;
   state: GameState;
   private plannedLocation: string;
 
-  constructor(seed = "playthrough") {
-    const created = this.engine.createGame({ campaignId: STABLE_LIFE_CAMPAIGN_ID, seed });
+  constructor(seed = "playthrough", campaign = { id: STABLE_LIFE_CAMPAIGN_ID, build: buildStableLifeCampaign }) {
+    this.engine = newEngine(campaign.build);
+    const created = this.engine.createGame({ campaignId: campaign.id, seed });
     if (!created.ok || !created.value) throw new Error(JSON.stringify(created.errors));
     this.state = created.value;
     this.plannedLocation = this.kind.player.currentLocationId;
