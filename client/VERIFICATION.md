@@ -2,8 +2,8 @@
 
 Items are those of `design/40-initial-release.md` §7. This says what was checked; it accepts nothing.
 
-**Checked:** commit `92baae6`, engine `3a990ab` (not yet merged), CI run
-[52349823230](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52349823230).
+**Checked:** commit `b1d1b6c`, engine `ff55af7` (on GameEngine `main`), CI run
+[52373170963](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52373170963).
 Browser tests run in Chromium on Linux at a desktop and a phone (390 px) viewport. Windows tests run the built
 application on a GitHub Windows runner, driven over remote debugging. Nothing below was done by a person.
 
@@ -47,9 +47,9 @@ acceptance is **not complete**.
 | Measure | Browser (Linux CI) | Windows CI |
 |---|---|---|
 | Largest save seen | 46,692 characters (limit 2 Mi, about 45 times that) | 41,832 (won year) |
-| Slowest single action | 310 ms | 239 ms |
-| Reload and open a saved game | 105–320 ms | not recorded |
-| Write a finished year's save, 20 writes | median ≤ 1 ms, worst 9 ms | median 11 ms, worst 35 ms |
+| Slowest single action | 262 ms | 236 ms |
+| Reload and open a saved game | 107–215 ms | not recorded |
+| Write a finished year's save, 20 writes | median ≤ 1 ms, worst 15 ms | median 10 ms, worst 21 ms |
 
 Screenshots from the Windows job are in its `windows-acceptance` artifact; the browser
 job keeps its own as `browser-acceptance`.
