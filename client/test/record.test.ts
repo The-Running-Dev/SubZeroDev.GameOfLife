@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-import { CLERICAL, FOOD_SERVICE, Player, playWeek, published } from "../../src/campaigns/stable-life.player.js";
+import { CLERICAL, FOOD_SERVICE, Player, playWeek, published, type CareerPath } from "../../src/campaigns/stable-life.player.js";
 import { explore, keyOf } from "./explorer.js";
 
 it("records a won year, a year lost at week 52 and a year lost to eviction", () => {
@@ -24,9 +24,19 @@ it("records a won year, a year lost at week 52 and a year lost to eviction", () 
     expect(player.kind.resolution?.resolution, name).toBe(expected);
     return transcript(name, seed, player);
   };
+  // The first seed that wins, so a change in balance does not need a new number here. That
+  // both paths can be won at all is what the campaign's own tests hold.
+  const won = (name: string, path: CareerPath) => {
+    for (let seed = 0; seed < 40; seed++) {
+      const player = new Player(`win-${seed}`);
+      while (!player.over) playWeek(player, path);
+      if (player.kind.resolution?.resolution === "goals_met") return transcript(name, `win-${seed}`, player);
+    }
+    throw new Error(`${name}: no winning seed in 40`);
+  };
   const games = [
-    record("won", "two", "goals_met", (player) => playWeek(player, FOOD_SERVICE)),
-    record("won clerical", "one", "goals_met", (player) => playWeek(player, CLERICAL)),
+    won("won", FOOD_SERVICE),
+    won("won clerical", CLERICAL),
     record("out of time", "one", "week_limit_reached", (player) => playWeek(player, FOOD_SERVICE, { study: false })),
     record("evicted", "one", "failed", (player) => void player.answer().endWeek()),
   ];
