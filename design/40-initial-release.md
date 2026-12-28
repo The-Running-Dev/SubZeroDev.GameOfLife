@@ -68,15 +68,16 @@ Tier 1 validation and the portable format. Each defect gets a regression test th
 | E2 | `employmentRules { commitsTime, payRequiresAttendance, allowJobChange, enforceTermination }` | jobs reserve no time, pay without work, cannot be left for another, never end |
 | E3 | `ItemDefinition.consumable { group, needDeltas }`; the oldest of each group is used up each week | one grocery purchase feeds the player forever |
 | E4 | `needThresholds[] { need, atOrBelow \| atOrAbove, needDeltas?, committedTimeUnits? }` | an empty need has no consequence |
-| E5 | `eventEffects: "once"`: need effects change base needs once; `money` and `relationship` rewards apply | event effects are permanent and event money does nothing |
+| E5 | `eventEffects: "once"`: need effects change base needs once; `money`, `skill` and `relationship` rewards apply | event effects are permanent and no event reward applies |
 | E6 | `rentShortfall: "arrears"`: cash stops at 0, only the unpaid part is overdue. `finances.overdueBalanceCents` tracks the total (defect fix) | missed rent is charged twice; the field is never written |
 | E7 | `SimulationView.planning`: per-entry preview, totals, options with reasons, week forecast | a client would have to re-derive rules; `previewAction("end_week")` reveals the week's random events |
 | E8 | `checks: "roll"`: event, maintenance and hiring checks and `promotionPaths.baseChance` are rolled | declared checks never run |
-| E9 | `rewards: "all"`: every reward type applies wherever declared; accepting a job offer or promotion changes the job | only skill rewards apply; accepting an opportunity only removes it |
+| E9 | `rewards: "all"`: every reward type applies wherever declared; accepting a job offer or promotion changes the job | most reward types never apply; accepting an opportunity only removes it |
 | E10 | `planValidation: "strict"`: `plan.add` refuses what the post-plan state would refuse, with that reason | invalid and unaffordable actions are accepted until the week ends |
 | E11 | `housingEffects: "weekly"`: the home's recovery, happiness and health modifiers apply | better housing only costs more |
 | E12 | `debtInterestBasisPointsPerWeek` | borrowing is free |
 | E14 | `traitEffects: "apply"` | backgrounds grant traits that do nothing |
+| E15 | `locationGatedActions?: ("eat" \| "rest")[]`: a listed action is refused with `wrong_location` away from a location that lists it, and planning omits it when none does | `eat` and `rest` work anywhere, and `eat` is free |
 
 There is no E13. E2: with `commitsTime` the job's weekly hours are committed at the start of the week, and `work`
 becomes a free once-a-week attendance mark at the workplace, the pattern courses already use. A termination rule
@@ -164,7 +165,7 @@ Version `0.2.0`. No saves of `0.1.0` need preserving, since it cannot be played.
    `negotiate_job_terms` (`deposit_savings` has no withdrawal, so it is a one-way trap).
 2. **Rules.** All four `employmentRules`, `attendanceTracking`, `eventEffects: "once"`,
    `rentShortfall: "arrears"`, `checks: "roll"`, `rewards: "all"`, `planValidation: "strict"`,
-   `housingEffects: "weekly"`, `traitEffects: "apply"`, debt interest, `emptyPlanPolicy: "permit"`.
+   `housingEffects: "weekly"`, `traitEffects: "apply"`, `locationGatedActions: ["eat", "rest"]`, debt interest, `emptyPlanPolicy: "permit"`.
 3. **Needs.** `needDriftPerWeek` starts from `03` §3.3 (health 0, energy −10, happiness −2, satiety −25,
    stress −5). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week; stress 80 or more
    costs 4 health and 4 happiness; happiness 19 or less adds 5 stress.
@@ -363,7 +364,7 @@ capture for each item, and Windows acceptance is not called complete.
 | Step | Repository | Owns | Waits for |
 |---|---|---|---|
 | Pin to engine `main` | GameOfLife | `engine` pin, lockfile, `content/` | nothing |
-| Engine E1–E14 | GameEngine | `src/engine/`, its `design/` | nothing |
+| Engine E1–E12, E14, E15 | GameEngine | `src/engine/`, its `design/` | nothing |
 | Content | GameOfLife | `src/`, `content/` | map, goals, events, headlines can start; the rest needs engine heads |
 | Web client | GameOfLife | `client/` | E7 types |
 | Windows host | GameOfLife | `host/` | web client shell |
