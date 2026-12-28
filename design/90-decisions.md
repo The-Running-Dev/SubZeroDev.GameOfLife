@@ -825,3 +825,38 @@ Chosen: accept a narrow win rate and leave wages and needs as they are. The play
 Rejected: tuning wages or needs until the script wins more often, which would tune the game to the script.
 Reversibility: cheap
 
+### 2026-12-28 — The preview shows the failed case, and no roll can refuse a week
+Context: an independent review found that rolled checks, a preview that hides rolls, and strict in-order validation contradict each other. A successful roll could make a later entry invalid and have the whole week refused, which also disclosed the roll.
+Chosen: preview and strict validation assume every draw fails; an entry a real draw invalidates is skipped, without cost.
+Rejected: refusing the week, which leaks the roll and lets the player re-plan around it. Requiring content to make checks harmless, which no validator enforces. Validating against every outcome, which grows with each draw and refuses reasonable plans.
+Reversibility: cheap
+
+### 2026-12-28 — Job changes take effect after the week is paid
+Context: the engine paid work done in one job at another's rate and carried its committed hours over.
+Chosen: the job held at week start is paid at its rate then; changes apply after pay; a dismissal and a change both happen.
+Rejected: pro-rata pay, which needs a record of when in the week each thing happened. Immediate change on acceptance, which needs per-job attendance state. Letting a change cancel a dismissal, which makes applying elsewhere a way to escape it.
+Reversibility: cheap until a release is published
+
+### 2026-12-28 — Save compatibility is carried by the campaign version
+Context: the engine does not check `engineVersion`, so the earlier contract's replay promise did not hold across builds.
+Chosen: after first publication, any engine or content change takes a new campaign version and a migration; history is shown only when a replay reproduces the loaded state.
+Rejected: promising replay across versions, which the engine cannot do. A rules digest beside the envelope, which an exported file would lose.
+Reversibility: expensive once a version is published
+
+### 2026-12-28 — Backup recovery is reported, and damaged bytes stay put
+Context: the design allowed a damaged main file to be read from its backup with no one told.
+Chosen: storage returns `recovered`, keeps the damaged slot read-only, and play resumes in a new slot.
+Rejected: silent fallback. Renaming the damaged file aside and carrying on in the same slot, which hides the loss after a restart.
+Reversibility: cheap
+
+### 2026-12-28 — A verification report is not acceptance
+Context: the slice list let verification finish with features absent or checks not run.
+Chosen: a separate qualification gate that any unpassed required item blocks, waivable only by the owner.
+Rejected: letting each slice decide what "verified" means.
+Reversibility: cheap
+
+### 2026-12-28 — The landed slice index was deleted by mistake and is restored
+Context: a scripted edit cut `30-slices.md` at the first occurrence of "## Outstanding", which was inside a sentence, and removed S1–S23, the resolved questions and the section itself.
+Chosen: the file is restored from `main` with S24–S35 appended.
+Rejected: rewriting the history by hand.
+Reversibility: cheap
