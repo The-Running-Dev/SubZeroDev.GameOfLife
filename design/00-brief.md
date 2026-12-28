@@ -79,7 +79,7 @@ Additionally, out of scope for this repository permanently:
   is written down.
 
 - The game plays start to finish in a browser and in the Windows host, on the same campaign and
-  engine, and it qualifies for release under [`40-initial-release.md`](40-initial-release.md) §7: every
+  engine, with the AI rival, and it qualifies for release under [`40-initial-release.md`](40-initial-release.md) §7: every
   required check passed or waived by name by the owner.
 
 And for the game itself, `docs/docs/games/life-in-the-fast-lane.md` § *Definition of Done* is
