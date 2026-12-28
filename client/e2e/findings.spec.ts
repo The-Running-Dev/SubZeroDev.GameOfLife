@@ -55,9 +55,44 @@ test("O8: the end-week confirmation lists the rent due, the food and the unused 
   await expect(dialog).toContainText("time units are unused.");
 });
 
-test("O21: shows how far each course has got and the sessions missed", async ({ page }) => {
+test("O21: shows each course's weeks left, attendance, missed sessions, study and risk", async ({ page }) => {
   await open(page, saves.course);
-  await expect(page.getByRole("region", { name: "Your life" })).toContainText(/\d+ of \d+ weeks done, \d+ of \d+ missed sessions/);
+  const courses = page.getByRole("region", { name: "Courses" });
+  await expect(courses).toContainText(/\d+ weeks left/);
+  await expect(courses).toContainText(/Attendance \d+%, needs \d+%/);
+  await expect(courses).toContainText(/Missed sessions \d+ of \d+ allowed/);
+  await expect(courses).toContainText(/Study \d+ of \d+ units/);
+  await expect(courses).toContainText(/On course to pass|At risk of failing|Cannot be passed/);
+});
+
+test("O5: prices every other place and plans a farther one with one click", async ({ page }) => {
+  await newGame(page);
+  const where = page.getByRole("region", { name: "Where to go" });
+  const places = where.locator("button[data-type='travel'], button[data-do='route']");
+  await expect(places).toHaveCount(7);
+  for (const text of await places.allTextContents()) expect(text).toMatch(/\d+ time/);
+  const far = where.locator("button[data-do='route']").first();
+  const hops = Number((await far.textContent())!.match(/(\d+) time/)![1]);
+  expect(hops).toBeGreaterThan(1);
+  await far.click();
+  await expect(page.getByRole("region", { name: "This week" }).getByRole("listitem").filter({ hasText: "Travel to" })).toHaveCount(hops);
+});
+
+test("O6: says where an action is offered, and what a place offers before going there", async ({ page }) => {
+  await newGame(page);
+  const where = page.getByRole("region", { name: "Where to go" });
+  await where.getByText(/^Only somewhere else/).click();
+  await expect(where.locator("details[data-key='elsewhere'] .why").first()).toContainText(/Offered at: |Nowhere you can reach/);
+  await where.locator("details[data-key='there:market'] summary").click();
+  await expect(where.locator("details[data-key='there:market']")).toContainText("Buy Basic Groceries");
+});
+
+test("O17: each locked job says what it asks and where the player stands", async ({ page }) => {
+  await newGame(page);
+  const jobs = page.getByRole("region", { name: "Jobs" });
+  await jobs.getByText("Jobs and what they ask").click();
+  await expect(jobs.getByRole("heading", { name: /Line Cook/i })).toBeVisible();
+  await expect(jobs.getByRole("listitem").filter({ hasText: /Cooking/ }).first()).toContainText(/now \d+, needs at least \d+/);
 });
 
 test("O28: each goal condition shows where the player stands and what is needed", async ({ page }) => {

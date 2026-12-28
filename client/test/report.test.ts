@@ -6,7 +6,7 @@ import { loadGameContent } from "../src/content.js";
 import { MemorySaveStorage } from "../src/platform/memory.js";
 import { GameSessions } from "../src/platform/session.js";
 import { describeChange, naming } from "../src/ui/text.js";
-import type { PortableCampaign } from "@the-running-dev/game-engine";
+import type { PortableCampaign, StateChange } from "@the-running-dev/game-engine";
 import { readFileSync } from "node:fs";
 
 const content = loadGameContent(
@@ -34,4 +34,11 @@ it("describes a year without internal names", async () => {
   expect(lines.length).toBeGreaterThan(100);
   // Hyphenated ids, humanized ids ("Item 0"), and the bookkeeping the engine also marks visible.
   expect(lines.filter((l) => /\b(item|job|course|event|opportunity|npc|achievement)-[a-z0-9]|\b(Item|Job|Course|Event|Inv action) \w|time units|location id|posted week|strangeness|headline/.test(l))).toEqual([]);
+});
+
+it("P-1, P-2: words a cleared warning and a lost job", () => {
+  const names = naming(content.content, {});
+  const change = (path: string, value: unknown, previous: unknown, reason: string) => ({ path, op: "set", value, previous, reason, visible: true }) as StateChange;
+  expect(describeChange(change("player.career.currentEmployment.warnings", 0, 1, "termination_warning"), names)?.why).toBe("A warning was cleared.");
+  expect(describeChange(change("player.career.currentEmployment.jobId", null, "job-dishwasher", "dismissed"), names)?.amount).toBe("none");
 });

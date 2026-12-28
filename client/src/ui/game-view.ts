@@ -58,13 +58,23 @@ function optionLabel(option: PlanOption, model: Model): string {
 }
 
 /** An unavailable option stays visible and focusable, with the engine's reason beside it. */
-function optionButton(option: PlanOption, model: Model, label = optionLabel(option, model)): string {
+function reasons(option: { messageKey?: string; reasonCode?: string; unmet?: string[] }, model: Model): string {
   // The reason is often also the first unmet requirement, so each is said once, as a sentence.
-  const reasons = [
+  const all = [
     option.messageKey || option.reasonCode ? model.names.text(option.messageKey, option.reasonCode ?? "") : t("option.unavailable"),
     ...(option.unmet ?? []).map((key) => model.names.text(key, key.split(".").at(-1)!)),
   ];
-  const why = option.available ? "" : [...new Set(reasons)].map((r) => (/[.!?]$/.test(r) ? r : `${r}.`)).join(" ");
+  return [...new Set(all)].map((r) => (/[.!?]$/.test(r) ? r : `${r}.`)).join(" ");
+}
+
+/** Where else an action is offered, in the engine's order, nearest first. */
+function offered(option: PlanOption, model: Model): string {
+  if (option.available || !option.offeredAt) return "";
+  return option.offeredAt.length ? t("where.at", { places: option.offeredAt.map(model.names.name).join(", ") }) : t("where.atNowhere");
+}
+
+function optionButton(option: PlanOption, model: Model, label = optionLabel(option, model)): string {
+  const why = option.available ? "" : [reasons(option, model), offered(option, model)].filter(Boolean).join(" ");
   const data: Record<string, string> = { type: option.actionType };
   if (option.targetId) data["target"] = option.targetId;
   if (option.choiceId) data["choice"] = option.choiceId;
@@ -102,9 +112,31 @@ function events(model: Model): string {
     .join("");
 }
 
+/** One other place: its whole cost, a click that plans the way there, and what it offers. */
+function destination(place: View["planning"]["destinations"][number], model: Model): string {
+  const name = model.names.name(place.locationId);
+  const why = place.available
+    ? ""
+    : place.shortfallTimeUnits
+      ? t("where.short", { count: place.shortfallTimeUnits })
+      : place.route.length === 0
+        ? t("where.noWay")
+        : reasons(place, model);
+  // A neighbour is one `travel` entry; anywhere farther is the engine's route, added in order.
+  const data: Record<string, string> =
+    place.route.length === 1
+      ? { do: "plan", type: "travel", target: place.locationId, key: `travel:${place.locationId}:` }
+      : { do: "route", target: place.locationId, key: `route:${place.locationId}` };
+  const attributes = Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ");
+  const there = place.options
+    .map((o) => `<li>${esc(optionLabel(o, model))} <small>${esc(cost(o.timeCost, o.moneyCostCents))}</small>${o.available ? "" : ` <span class="why">${esc(reasons(o, model))}</span>`}</li>`)
+    .join("");
+  return `<li class="option"><button type="button" ${attributes} ${place.available ? "" : 'aria-disabled="true"'}><span>${esc(name)}</span><small>${esc(place.timeCost === undefined ? "" : cost(place.timeCost, place.moneyCostCents))}</small></button>${why ? `<p class="why">${esc(why)}</p>` : ""}
+    ${there ? `<details data-key="there:${esc(place.locationId)}"><summary>${t("where.there")}<span class="visually-hidden"> ${esc(name)}</span></summary><ul>${there}</ul></details>` : ""}</li>`;
+}
+
 function options(model: Model): string {
   const planning = model.view.planning;
-  const travel = planning.options.filter((o) => o.actionType === "travel");
   const rest = planning.options.filter((o) => o.actionType !== "travel" && o.actionType !== "respond_to_event");
   const list = (items: PlanOption[], empty: string) =>
     `<ul class="options">${items.map((o) => optionButton(o, model)).join("") || `<li>${empty}</li>`}</ul>`;
@@ -115,11 +147,42 @@ function options(model: Model): string {
     items.length ? `<details data-key="${key}"><summary>${title} (${items.length})</summary>${list(items, "")}</details>` : "";
   return `<section class="card" aria-label="${t("where.label")}">
       <h2>${esc(model.names.name(planning.locationId))}</h2>
-      <h3>${t("where.go")}</h3><ul class="options">${travel.map((o) => optionButton(o, model, model.names.name(o.targetId!))).join("") || `<li>${t("where.nowhere")}</li>`}</ul>
+      <h3>${t("where.go")}</h3><ul class="options">${planning.destinations.map((d) => destination(d, model)).join("") || `<li>${t("where.nowhere")}</li>`}</ul>
       <h3>${t("where.here")}</h3>${list(here.filter((o) => o.available), t("where.nothing"))}
       ${fold("blocked", t("where.blocked"), here.filter((o) => !o.available))}
       ${fold("elsewhere", t("where.elsewhere"), elsewhere)}
     </section>`;
+}
+
+/** Every job the campaign has, with what it asks and where the player stands against it. */
+function jobs({ view, names }: Model): string {
+  const show = (v: unknown) => (typeof v === "string" ? humanize(v) : String(v));
+  const keys = { greater_or_equal: "goals.atLeast", less_or_equal: "goals.atMost" } as const;
+  const rows = view.planning.jobs.map((job) => {
+    const asks = job.requirements
+      .map((r) => {
+        const key: Key = keys[r.operator as keyof typeof keys] ?? "goals.values";
+        const figures = r.targetValue === undefined ? "" : ` (${t(key, { current: show(r.currentValue ?? t("goals.none")), target: show(r.targetValue) })})`;
+        return `<li class="${r.met ? "good" : ""}">${r.met ? "✓" : "○"} ${esc(names.text(r.messageKey, r.type) + figures)}</li>`;
+      })
+      .join("");
+    return `<h3>${esc(names.name(job.jobId))} <small>${t(job.open ? "jobs.open" : "jobs.closed")}</small></h3>${asks ? `<ul class="checks">${asks}</ul>` : `<p>${t("jobs.none")}</p>`}`;
+  });
+  return `<section class="card" aria-label="${t("jobs.label")}"><details data-key="jobs"><summary>${t("jobs.title")}</summary>${rows.join("")}</details></section>`;
+}
+
+function courses({ view, names }: Model): string {
+  if (view.planning.courses.length === 0) return "";
+  const rows = view.planning.courses.map((c) => {
+    const because = c.risks.length ? ` ${t("risk.why", { what: c.risks.map((r) => term("risk", r)).join(", ") })}` : "";
+    return `<h3>${esc(names.name(c.courseId))}</h3><ul>
+      <li>${esc(t("course.weeks", { count: c.weeksLeft }))}</li>
+      <li>${esc(t("course.attendance", { attendance: c.attendancePercent, needed: c.minimumAttendancePercent }))}</li>
+      <li>${esc(t("course.missed", { missed: c.missedSessions, allowed: c.maximumMissedSessions }))}</li>
+      <li>${esc(t("course.study", { done: c.studyUnits, needed: c.requiredStudyUnits }))}</li>
+      <li class="${c.risk === "none" ? "" : "bad"}">${esc(t(`risk.${c.risk}`) + because)}</li></ul>`;
+  });
+  return `<section class="card" aria-label="${t("course.label")}"><h2>${t("course.title")}</h2>${rows.join("")}</section>`;
 }
 
 const chanceNote = (chance: number): string =>
@@ -261,20 +324,10 @@ function goals(model: Model): string {
 }
 
 function life(model: Model): string {
-  const { view, content, names } = model;
+  const { view, names } = model;
   const job = view.career.currentEmployment as { jobId?: string; performance?: number; warnings?: number } | undefined;
   const list = (items: string[]) => esc(items.join(", ") || t("life.none"));
-  const courses = view.education.enrollments
-    .filter((e) => e.status === "active")
-    .map((e) => {
-      const course = content.courses.find((c) => c.id === e.courseId) as
-        | { durationWeeks?: number; failureRules?: { maximumMissedSessions?: number } }
-        | undefined;
-      return t("life.course", {
-        course: names.name(e.courseId), done: e.weeksCompleted, weeks: course?.durationWeeks ?? "–",
-        missed: e.missedSessions, allowed: course?.failureRules?.maximumMissedSessions ?? "–",
-      });
-    });
+  const studying = view.education.enrollments.filter((e) => e.status === "active").map((e) => names.name(e.courseId));
   const row = (label: Key, value: string) => `<dt>${t(label)}</dt><dd>${value}</dd>`;
   const works = job?.jobId
     ? `${esc(t("life.performance", { job: names.name(job.jobId), performance: job.performance ?? "–" }))}${job.warnings ? `, ${esc(t("life.warnings", { count: job.warnings }))}` : ""}`
@@ -289,7 +342,7 @@ function life(model: Model): string {
   return `<section class="card" aria-label="${t("life.title")}"><h2>${t("life.title")}</h2><dl>
     ${row("life.job", works)}
     ${row("life.tier", esc(humanize(view.career.highestTierAchieved)))}
-    ${row("life.studying", list(courses))}
+    ${row("life.studying", list(studying))}
     ${row("life.credentials", list(view.education.credentials.map((c) => humanize(c.level))))}
     ${row("life.committed", esc(t("life.committedValue", { used: view.calendar.committedTimeUnits, total: view.calendar.totalTimeUnits })))}
     ${row("life.eviction", esc(humanize((view.housing as { evictionStage?: string }).evictionStage ?? "none")))}
@@ -299,8 +352,21 @@ function life(model: Model): string {
   </dl></section>`;
 }
 
-export function report(week: Week, number: number, names: Naming): string {
-  const rows = week.changes.flatMap((change) => describeChange(change, names) ?? []).map(({ what, amount, why }) => {
+export function report(week: Week, number: number, names: Naming, owned: View["inventory"] = []): string {
+  // "You used something up" follows the item's quantity change, which carries only its instance.
+  const item = (instanceId: string): string | undefined => {
+    const bought = week.changes.find((c) => c.path === `player.inventory.${instanceId}.definitionId`);
+    const definition = bought ? String(bought.value) : owned.find((i) => i.instanceId === instanceId)?.definitionId;
+    return definition ? names.name(definition) : undefined;
+  };
+  let used: string | undefined;
+  const rows = week.changes.flatMap((change) => {
+    const consumed = change.reason === "item_consumed" ? change.path.match(/^player\.inventory\.(.+)\.quantity$/) : null;
+    if (consumed) used = item(consumed[1]!);
+    else if (change.reason !== "item_consumed") used = undefined;
+    const line = describeChange(change, names);
+    return line ? [used && change.reason === "item_consumed" ? { ...line, why: t("change.used", { item: used }) } : line] : [];
+  }).map(({ what, amount, why }) => {
     return `<tr><th scope="row">${esc(what)}</th><td>${esc(amount)}</td><td>${esc(why)}</td></tr>`;
   });
   return `<h3>${t("report.week", { week: number })}</h3>
@@ -310,7 +376,7 @@ export function report(week: Week, number: number, names: Naming): string {
 
 function journal(model: Model): string {
   if (!model.history) return `<details class="card" data-key="journal"><summary>${t("journal.title")}</summary><p>${t("journal.unavailable")}</p></details>`;
-  const weeks = model.history.map((week, i) => report(week, i + 1, model.names)).reverse();
+  const weeks = model.history.map((week, i) => report(week, i + 1, model.names, model.view.inventory)).reverse();
   return `<details class="card" data-key="journal"><summary>${t("journal.weeks", { count: weeks.length })}</summary>${weeks.join("") || `<p>${t("journal.empty")}</p>`}</details>`;
 }
 
@@ -356,5 +422,5 @@ export function gameView(model: Model): string {
   const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
     ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", t("hint.traits")))} ${esc(traits.join(", "))}.</p>`
     : "";
-  return `${banner(model.status)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${goals(model)}${life(model)}</div></div>${journal(model)}`;
+  return `${banner(model.status)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${jobs(model)}${life(model)}</div></div>${journal(model)}`;
 }

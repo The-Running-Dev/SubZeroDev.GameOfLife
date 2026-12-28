@@ -206,6 +206,14 @@ async function handle(button: HTMLElement): Promise<void> {
       if (await submit("plan.add", params)) announce(t("announce.added"));
       return showGame();
     }
+    case "route": {
+      if (button.getAttribute("aria-disabled") === "true") return;
+      const view = (await games.snapshot()).scene.view.kindView as View;
+      const route = view.planning.destinations.find((d) => d.locationId === data["target"])?.route ?? [];
+      for (const targetId of route) if (!(await submit("plan.add", { actionType: "travel", targetId }))) break;
+      announce(t("announce.added"));
+      return showGame();
+    }
     case "remove":
       await submit("plan.remove", { index: Number(data["index"]) });
       return showGame();
@@ -237,7 +245,7 @@ async function handle(button: HTMLElement): Promise<void> {
         changes: result.changes.filter((change) => change.visible),
         messages: result.messages.filter((message) => message.visible),
       };
-      showDialog(t("dialog.happened"), report(week, before.calendar.currentWeek, names), closeButton(t("dialog.carryOn")));
+      showDialog(t("dialog.happened"), report(week, before.calendar.currentWeek, names, before.inventory), closeButton(t("dialog.carryOn")));
       return;
     }
   }
