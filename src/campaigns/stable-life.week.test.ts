@@ -186,8 +186,8 @@ function agree(player: Player) {
     (after.inventory.find((i) => i.instanceId === item.instanceId)?.quantity ?? 0) < item.quantity);
   const worn = after.inventory.flatMap((item) => {
     const was = before.inventory.find((i) => i.instanceId === item.instanceId);
-    return !was || was.condition === item.condition
-      ? [] : [{ instanceId: item.instanceId, condition: item.condition, broken: item.condition === 0 }];
+    return !was || was.condition <= item.condition
+      ? [] : [{ instanceId: item.instanceId, condition: item.condition, unusable: item.condition === 0, broken: item.broken }];
   });
   const flags = Object.entries(after.flags).filter(([key, set]) => set && key.startsWith("uncommitted:"));
 
@@ -256,8 +256,8 @@ describe("the forecast", () => {
     }
     expect(seen.some((f) => f.consumption[0]!.definitionId)).toBe(true);
     // The vehicle due to break. Skipped maintenance takes it to condition 0, which every rule
-    // treats as broken: transport is charged again that same week and the running cost stops.
-    const breaks = seen.findIndex((f) => f.wear.some((w) => w.broken));
+    // treats as unusable: transport is charged again that same week and the running cost stops.
+    const breaks = seen.findIndex((f) => f.wear.some((w) => w.unusable));
     expect(breaks).toBeGreaterThan(0);
     expect(seen[breaks]!.housingChargeCents - seen[breaks - 1]!.housingChargeCents).toBe(1_500);
     expect([seen[breaks - 1]!.runningCostCents, seen[breaks]!.runningCostCents]).toEqual([200, 0]);
