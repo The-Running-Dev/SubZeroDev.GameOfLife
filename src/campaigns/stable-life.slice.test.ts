@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { StateChange } from "@the-running-dev/game-engine";
 
-import { CLERICAL, FOOD_SERVICE, Player, playWeek, type CareerPath } from "./stable-life.player.js";
+import { CLERICAL, FOOD_SERVICE, Player, playWeek, published, type CareerPath } from "./stable-life.player.js";
 
 const resolution = (player: Player) => player.kind.resolution?.resolution;
 
@@ -77,6 +77,18 @@ describe("the year can be lost, and not gamed", () => {
       }
       expect(resolution(player), seed).not.toBe("goals_met");
     }
+  });
+});
+
+describe("what the campaign says about itself", () => {
+  it("is a challenge, not Classic mode, while there is no rival", () => {
+    expect(published().campaign.content).toMatchObject({ scenarios: [{ mode: "challenge" }] });
+  });
+
+  it("states the cash a player really starts with", () => {
+    const { strings } = published();
+    expect(new Player().cash).toBe(35_000);
+    expect(Object.values(strings).filter((text) => /two hundred/i.test(text))).toEqual([]);
   });
 });
 
