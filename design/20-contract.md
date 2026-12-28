@@ -200,7 +200,9 @@ requires a version bump is a compatibility promise to an external consumer, so i
 
 **No production source in this repository reads a file under `content/`** (CP3). The clean check reads git's
 report about the directory, never its contents, and that distinction is what keeps the content
-path from closing a loop through its own output.
+path from closing a loop through its own output. The one exception is the release check,
+`scripts/check-release.ts`: it reads the export to compare it with its manifest and its release
+record, and writes nothing under `content/`.
 
 ## Persisted schemas
 
