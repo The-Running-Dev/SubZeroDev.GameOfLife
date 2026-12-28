@@ -114,6 +114,23 @@ describe("overtime and a change of job", () => {
   });
 });
 
+describe("event reachability", () => {
+  it.each(["event-boiler-gives-up", "event-landlord-inspection", "event-neighbor-borrows-again"])(
+    "offers both choices of %s in play",
+    (id) => {
+      const player = new Player("a", (portable) => {
+        content(portable).events = content(portable).events.filter((e: Json) => e.id === id);
+        content(portable).eventChains = [];
+        scenario(portable).startingCashCents = 1_000_000;
+      });
+      for (let week = 0; week < 20 && player.kind.pendingEventResponses.length === 0; week++) player.endWeek();
+      const [pending] = player.kind.pendingEventResponses;
+      expect(pending?.eventId).toBe(id);
+      expect(pending?.availableChoiceIds).toHaveLength(2);
+    },
+  );
+});
+
 describe("reward values", () => {
   /** One valid and one bad form of each reward type. */
   const rewards: [string, Json, Json][] = [
