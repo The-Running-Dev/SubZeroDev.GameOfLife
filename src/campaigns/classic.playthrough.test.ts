@@ -47,14 +47,14 @@ const actionsTaken = (player: Player): number => Object.entries(rivalOf(player).
   .filter(([name]) => name.startsWith("action_"))
   .reduce((sum, [, count]) => sum + count, 0);
 
-function game(seed: string, variant: Variant, { path, studyFundCents }: (typeof STRATEGIES)[number]): Game {
+function game(seed: string, variant: Variant, { path, studyFundCents }: (typeof STRATEGIES)[number], study = true): Game {
   const player = new Player(seed, variant);
   let idle = 0;
   let longestIdle = 0;
   while (!player.over) {
     const playing = rivalOf(player).life!.resolution === null;
     const before = actionsTaken(player);
-    playWeek(player, path, { studyFundCents });
+    playWeek(player, path, { studyFundCents, study });
     if (!playing) continue;
     idle = actionsTaken(player) === before ? idle + 1 : 0;
     longestIdle = Math.max(longestIdle, idle);
@@ -88,14 +88,15 @@ describe.each(PERSONALITIES)("S31 — racing the %s rival", (personality) => {
   }, 900_000);
   const all = (difficulty: ClassicDifficulty): Game[] => SEED_SETS.flatMap((set) => played.get(`${difficulty}:${set}`)!);
 
-  it("has it work, study and be promoted", () => {
-    for (const difficulty of ["standard", "hard"] as const) {
-      const races = all(difficulty);
-      expect(count(races, (g) => g.worked)).toBeGreaterThanOrEqual(races.length * 0.95);
-      expect(count(races, (g) => g.studied)).toBeGreaterThanOrEqual(races.length * 0.6);
-      expect(count(races, (g) => g.tier !== "entry")).toBeGreaterThanOrEqual(races.length * 0.6);
-    }
-  });
+  /** A race the player wins early cuts the rival's year short, so its progress is measured
+   *  against a player who only works and so cannot win. */
+  it("has it work, study and be promoted, over 104 seeds", () => {
+    const races = Array.from({ length: 104 }, (_, index) =>
+      game(`rival-progress-${index}`, campaign("standard", personality), STRATEGIES[index % STRATEGIES.length]!, false));
+    expect(count(races, (g) => g.worked)).toBeGreaterThanOrEqual(races.length * 0.95);
+    expect(count(races, (g) => g.studied)).toBeGreaterThanOrEqual(races.length * 0.6);
+    expect(count(races, (g) => g.tier !== "entry")).toBeGreaterThanOrEqual(races.length * 0.6);
+  }, 900_000);
 
   it("is a contest on standard: each side wins some", () => {
     const races = all("standard");

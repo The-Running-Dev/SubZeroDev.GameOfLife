@@ -40,7 +40,7 @@ it("leads two choices to one campaign each, and says what the rival starts with"
   const picked = ["Standard", "Hard"].flatMap((d) => ["Gordon Pell, Who Has a Plan", "Vivian Stahl, Already Early"].map((r) => race(d, r).id));
   expect(new Set(picked).size).toBe(4);
   expect(disclosure(race("Standard", "Gordon Pell, Who Has a Plan"))).toBe("The rival starts with nothing that you do not.");
-  expect(disclosure(race("Hard", "Gordon Pell, Who Has a Plan"))).toBe("The rival starts with: Cooking +10, Programming +15, Discipline +10.");
+  expect(disclosure(race("Hard", "Gordon Pell, Who Has a Plan"))).toBe("The rival starts with: Cooking +30, Programming +30, Discipline +30.");
 });
 
 it("reopens each save in its own campaign", async () => {

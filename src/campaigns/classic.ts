@@ -25,9 +25,9 @@ const HARD: SimulationCampaignSource["difficulties"][number] = {
   rivalInformationAccess: "standard",
   // What the rival arrives knowing. It gets no money, time or exemption.
   rivalStartingAdvantages: [
-    { target: "player.skills.cooking", operation: "add", value: 10, sourceId: "difficulty-hard" },
-    { target: "player.skills.programming", operation: "add", value: 15, sourceId: "difficulty-hard" },
-    { target: "player.attributes.discipline", operation: "add", value: 10, sourceId: "difficulty-hard" },
+    { target: "player.skills.cooking", operation: "add", value: 30, sourceId: "difficulty-hard" },
+    { target: "player.skills.programming", operation: "add", value: 30, sourceId: "difficulty-hard" },
+    { target: "player.attributes.discipline", operation: "add", value: 30, sourceId: "difficulty-hard" },
   ],
 };
 
@@ -36,18 +36,19 @@ const DIFFICULTIES: Record<ClassicDifficulty, { id: string; name: string }> = {
   hard: { id: "difficulty-hard", name: "Hard" },
 };
 
+/** The home worth fighting over. A rented room and a studio stay open to both. */
+const PREMIUM_HOUSING = ["housing-decent-apartment", "housing-house"];
+
 const RIVALS: Record<ClassicPersonality, { key: string; text: string }> = {
   steady: { key: "stable-life.rival.steady.name", text: "Gordon Pell, Who Has a Plan" },
   climber: { key: "stable-life.rival.climber.name", text: "Vivian Stahl, Already Early" },
 };
 
-/** The home worth fighting over. A rented room and a studio stay open to both. */
-const PREMIUM_HOUSING = ["housing-decent-apartment", "housing-house"];
-
 export interface ClassicVariant {
   id: string;
   difficulty: ClassicDifficulty;
   personality: ClassicPersonality;
+  rivalName: { key: string; text: string };
 }
 
 export const classicCampaignId = (difficulty: ClassicDifficulty, personality: ClassicPersonality): string =>
@@ -58,6 +59,7 @@ export const CLASSIC_VARIANTS: readonly ClassicVariant[] = (["standard", "hard"]
     id: classicCampaignId(difficulty, personality),
     difficulty,
     personality,
+    rivalName: RIVALS[personality],
   })));
 
 function sourceFor({ difficulty, personality }: ClassicVariant): SimulationCampaignSource {

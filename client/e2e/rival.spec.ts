@@ -21,7 +21,7 @@ test("Classic is chosen in two choices, with the advantages said before the star
   await classic(page, "Standard", GORDON);
   await expect(page.getByText("The rival starts with nothing that you do not.")).toBeVisible();
   await classic(page, "Hard", VIVIAN);
-  await expect(page.getByText("The rival starts with: Cooking +10, Programming +15, Discipline +10.")).toBeVisible();
+  await expect(page.getByText("The rival starts with: Cooking +30, Programming +30, Discipline +30.")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await page.getByRole("button", { name: "New game" }).click();
@@ -29,7 +29,7 @@ test("Classic is chosen in two choices, with the advantages said before the star
   await expect(card.getByRole("heading", { name: VIVIAN })).toBeVisible();
   await expect(card).toContainText("Still in the race.");
   await expect(card).toContainText(/Milestones\d+ of \d+/);
-  await expect(card).toContainText("Cooking +10, Programming +15, Discipline +10");
+  await expect(card).toContainText("Cooking +30, Programming +30, Discipline +30");
   await expect(card.getByRole("listitem").first()).toContainText(/not yet|achieved/);
   await expect(page.getByText(`Classic: you are racing ${VIVIAN}.`)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
