@@ -965,7 +965,7 @@ Reversibility: cheap
 ### 2026-12-29 — S31: Classic is four campaigns, and Hard is skills and discipline
 Context: The owner decided difficulty and rival personality are chosen separately, with a quarter and a half as provisional rival win rates, declared advantages only, and one place each for professional and senior posts and the premium homes.
 Chosen: One campaign per difficulty and personality, built from Stable Life. Hard gives the rival +30 cooking, +30 programming and +30 discipline. Rival progress is measured against a player who only works, over 104 seeds, because a player who wins early cuts the rival's year short.
-Rejected: **New-game options in the engine**, a contract change for the same choice. **Starting cash on Hard**, which the engine refuses and the owner did not want for a win rate. **Exact win rates as test thresholds**, which the owner ruled out; the tests hold that Standard is a contest and Hard is harder on each seed set.
+Rejected: **New-game options in the engine**, a contract change for the same choice. **Starting cash on Hard**, which the engine refuses and the owner did not want for a win rate. **Exact win rates as test thresholds**, which the owner ruled out; the tests hold that Standard is a contest and Hard is harder on each seed set. **A premium-home contest no rival takes part in**: `climber` now moves to a better home when the money is made and the happiness is not.
 Reversibility: cheap; balance is measured again after savings, raises and performance.
 
 ### 2026-12-29 — Harmful events act at once
