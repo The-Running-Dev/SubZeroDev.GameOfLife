@@ -105,7 +105,7 @@ and, for saves from before, `client/test/harm.test.ts`.
 | **H6** | A flu that takes the last of the player's health | Week end | The game is over before an answer can be given |
 | **H7** | A save from before, with one of the five waiting | Open and answer | The owed harm applies, and the answer comes to what it did there |
 | **H8** | Any of the five as a week ends that would have won | Week end | The win is blocked or delayed. In week 1, measured at the start of the week: health 63 to 72 (flu), 63 to 68 (dentist), 63 to 66 (boiler); happiness 62 to 65 (favour), 62 to 64 (fridge) |
-| **H9** | A save from before, waiting, at low health | Open and answer | The answer may leave up to 6 (flu), 5 (dentist) or 3 (boiler) more health than it did there; health can show 0 while the game is still playable |
+| **H9** | A save from before, waiting, at low health | Open and answer | The answer may leave more health than it did there (largest found in the tested range: 6 flu, 6 dentist, 3 boiler), and a few such saves that ended the game there play on (flu ending at 7 health, boiler at 4); health can show 0 while the game is still playable |
 
 A week is judged in this order: events, then goals, then failure. A goal and a failure met together count as a
 win (`goals_win`, unchanged). So the harm can block or delay a win (H8) but cannot turn a winning week into a
