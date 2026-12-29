@@ -30,9 +30,31 @@
           },
           "requirements": [],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "cooking",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 45,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [
             {
@@ -53,7 +75,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "contested": false,
@@ -88,9 +111,31 @@
             }
           ],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "cooking",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 50,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [
             {
@@ -122,7 +167,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "hiringCheck": {
@@ -161,9 +207,31 @@
             }
           ],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "management",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 55,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [],
           "terminationRules": [
@@ -175,7 +243,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "hiringCheck": {
@@ -204,9 +273,31 @@
           },
           "requirements": [],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "programming",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 45,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [
             {
@@ -243,7 +334,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "contested": false,
@@ -293,9 +385,31 @@
             }
           ],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "programming",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 50,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [
             {
@@ -342,7 +456,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "hiringCheck": {
@@ -396,9 +511,31 @@
             }
           ],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "programming",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 55,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [
             {
@@ -445,7 +582,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "hiringCheck": {
@@ -500,9 +638,31 @@
             }
           ],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "management",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 55,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [],
           "terminationRules": [
@@ -514,7 +674,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "hiringCheck": {
@@ -543,9 +704,31 @@
           },
           "requirements": [],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "cooking",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 45,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [],
           "terminationRules": [
@@ -557,7 +740,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "contested": false,
@@ -582,9 +766,31 @@
           },
           "requirements": [],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "programming",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 45,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [],
           "terminationRules": [
@@ -596,7 +802,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "contested": false,
@@ -621,9 +828,31 @@
           },
           "requirements": [],
           "performance": {
-            "factors": [],
+            "factors": [
+              {
+                "source": "attendance",
+                "key": "attendanceRatio",
+                "weight": 40
+              },
+              {
+                "source": "skill",
+                "key": "management",
+                "weight": 30
+              },
+              {
+                "source": "need",
+                "key": "energy",
+                "weight": 15
+              },
+              {
+                "source": "need",
+                "key": "stress",
+                "weight": -15
+              }
+            ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 30
+            "minimumAcceptable": 45,
+            "warningsBeforeTermination": 2
           },
           "promotionPaths": [],
           "terminationRules": [
@@ -635,7 +864,8 @@
                 "value": 60
               },
               "warningsBeforeTermination": 1,
-              "messageKey": "stable-life.job.termination.attendance"
+              "messageKey": "stable-life.job.termination.attendance",
+              "warningMessageKey": "stable-life.job.warning.attendance"
             }
           ],
           "contested": false,
@@ -3569,7 +3799,7 @@
           "conditions": {
             "all": [
               {
-                "field": "player.finances.cashCents",
+                "field": "player.finances.cashAndSavingsCents",
                 "operator": "greater_or_equal",
                 "value": 200000
               },
@@ -3801,7 +4031,7 @@
         {
           "id": "achievement-financial-cushion",
           "condition": {
-            "field": "player.finances.cashCents",
+            "field": "player.finances.cashAndSavingsCents",
             "operator": "greater_or_equal",
             "value": 50000
           },
@@ -4007,7 +4237,8 @@
           "actionTypes": [
             "travel",
             "work",
-            "work_overtime"
+            "work_overtime",
+            "negotiate_job_terms"
           ],
           "nameKey": "stable-life.location.workplace.name",
           "descriptionKey": "stable-life.location.workplace.description"
@@ -4039,7 +4270,9 @@
             "travel",
             "borrow_money",
             "repay_debt",
-            "pay_bills"
+            "pay_bills",
+            "deposit_savings",
+            "withdraw_savings"
           ],
           "nameKey": "stable-life.location.bank.name",
           "descriptionKey": "stable-life.location.bank.description"
@@ -4335,6 +4568,13 @@
         "payWeeks": 4,
         "percentOfPay": 50
       },
+      "raises": {
+        "waitWeeks": 8,
+        "ceilingBasisPoints": 1500,
+        "charismaPercent": 50,
+        "performancePercent": 50
+      },
+      "performanceRules": "factors",
       "traitEffects": "apply",
       "locationGatedActions": [
         "eat",
@@ -4663,6 +4903,7 @@
     "stable-life.job.systems-administrator.requirement.programming": "Systems work needs Programming 25.",
     "stable-life.job.systems-administrator.title": "Systems Administrator",
     "stable-life.job.termination.attendance": "You have been absent often enough that the absence has been made permanent.",
+    "stable-life.job.warning.attendance": "A note about your attendance. It was left on your chair, where you would have found it sooner had you been in.",
     "stable-life.job.wifi-scapegoat.description": "Senior tier — §6.1: scarce, track record plus reputation. §6.6's own joke ending for this chain.",
     "stable-life.job.wifi-scapegoat.requirement.management": "Being blamed at this level needs Management 45.",
     "stable-life.job.wifi-scapegoat.title": "Person Blamed When Wi-Fi Stops",

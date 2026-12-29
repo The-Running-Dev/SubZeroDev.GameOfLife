@@ -142,7 +142,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["home", "market", "recreation-area"],
     travelTimeUnits: 1,
-    actionTypes: ["travel", "work", "work_overtime"],
+    actionTypes: ["travel", "work", "work_overtime", "negotiate_job_terms"],
   },
   {
     id: "market",
@@ -164,7 +164,7 @@ const locations: SimulationCampaignSource["locations"] = [
     },
     connections: ["market", "employment-office"],
     travelTimeUnits: 1,
-    actionTypes: ["travel", "borrow_money", "repay_debt", "pay_bills"],
+    actionTypes: ["travel", "borrow_money", "repay_debt", "pay_bills", "deposit_savings", "withdraw_savings"],
   },
   {
     id: "employment-office",
@@ -736,7 +736,24 @@ const attendanceRule: SimulationCampaignSource["jobs"][number]["terminationRules
   condition: { field: "player.career.currentEmployment.attendanceRatio", operator: "less_than", value: 60 },
   warningsBeforeTermination: 1,
   messageKey: "stable-life.job.termination.attendance",
+  warningMessageKey: "stable-life.job.warning.attendance",
 };
+
+/** §6.3 — the four things a job scores, weighted: turning up most, then its own skill, then the
+ *  state the player arrives in. Stress counts against, hence the negative weight. */
+function scored(skill: string, minimumAcceptable: number): SimulationCampaignSource["jobs"][number]["performance"] {
+  return {
+    factors: [
+      { source: "attendance", key: "attendanceRatio", weight: 40 },
+      { source: "skill", key: skill, weight: 30 },
+      { source: "need", key: "energy", weight: 15 },
+      { source: "need", key: "stress", weight: -15 },
+    ],
+    weeklyDriftToward: 50,
+    minimumAcceptable,
+    warningsBeforeTermination: 2,
+  };
+}
 
 /** §10.2 — skilled and higher clerical work requires owning the uniform. */
 const uniformRequirement: SimulationCampaignSource["jobs"][number]["requirements"][number] = {
@@ -994,7 +1011,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     schedule: { weeklyTimeCost: 10, flexibility: 10 },
     compensation: { baseWeeklyPayCents: WAGE_TABLE_CENTS.entry },
     requirements: [],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("cooking", 45),
     promotionPaths: [
       {
         toJobId: "job-line-cook",
@@ -1029,7 +1046,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
         messageKey: "stable-life.job.line-cook.requirement.cooking",
       },
     ],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("cooking", 50),
     promotionPaths: [
       {
         toJobId: "job-shift-supervisor",
@@ -1072,7 +1089,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
         messageKey: "stable-life.job.shift-supervisor.requirement.management",
       },
     ],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("management", 55),
     promotionPaths: [],
     terminationRules: [attendanceRule],
     hiringCheck: { skill: "management", difficulty: 45 },
@@ -1095,7 +1112,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     schedule: { weeklyTimeCost: 10, flexibility: 10 },
     compensation: { baseWeeklyPayCents: WAGE_TABLE_CENTS.entry },
     requirements: [],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("programming", 45),
     promotionPaths: [
       {
         toJobId: "job-systems-administrator",
@@ -1131,7 +1148,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
         messageKey: "stable-life.job.systems-administrator.requirement.programming",
       },
     ],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("programming", 50),
     promotionPaths: [
       {
         toJobId: "job-infrastructure-engineer",
@@ -1176,7 +1193,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
         messageKey: "stable-life.job.infrastructure-engineer.requirement.programming",
       },
     ],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("programming", 55),
     promotionPaths: [
       {
         toJobId: "job-wifi-scapegoat",
@@ -1224,7 +1241,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
         messageKey: "stable-life.job.wifi-scapegoat.requirement.management",
       },
     ],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("management", 55),
     promotionPaths: [],
     terminationRules: [attendanceRule],
     hiringCheck: { skill: "management", difficulty: 70 },
@@ -1246,7 +1263,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     schedule: { weeklyTimeCost: PART_TIME_UNITS, flexibility: 40 },
     compensation: { baseWeeklyPayCents: PART_TIME_PAY_CENTS },
     requirements: [],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("cooking", 45),
     promotionPaths: [],
     terminationRules: [attendanceRule],
     contested: false,
@@ -1265,7 +1282,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     schedule: { weeklyTimeCost: PART_TIME_UNITS, flexibility: 40 },
     compensation: { baseWeeklyPayCents: PART_TIME_PAY_CENTS },
     requirements: [],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("programming", 45),
     promotionPaths: [],
     terminationRules: [attendanceRule],
     contested: false,
@@ -1286,7 +1303,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     schedule: { weeklyTimeCost: 10, flexibility: 15 },
     compensation: { baseWeeklyPayCents: WAGE_TABLE_CENTS.entry },
     requirements: [],
-    performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
+    performance: scored("management", 45),
     promotionPaths: [],
     terminationRules: [attendanceRule],
     contested: false,
@@ -2855,7 +2872,7 @@ const goals: SimulationCampaignSource["goals"] = [
     category: "scenario",
     conditions: {
       all: [
-        { field: "player.finances.cashCents", operator: "greater_or_equal", value: DOLLARS(2000) },
+        { field: "player.finances.cashAndSavingsCents", operator: "greater_or_equal", value: DOLLARS(2000) },
         {
           any: [
             { field: "player.career.highestTierAchieved", operator: "equals", value: "skilled" },
@@ -2896,7 +2913,7 @@ const achievements: SimulationCampaignSource["achievements"] = [
     id: "achievement-financial-cushion",
     name: { key: "stable-life.achievement.financial-cushion.name", text: "Financially Less Concerning" },
     description: { key: "stable-life.achievement.financial-cushion.description", text: "Held five hundred dollars at the end of a week." },
-    condition: { field: "player.finances.cashCents", operator: "greater_or_equal", value: DOLLARS(500) },
+    condition: { field: "player.finances.cashAndSavingsCents", operator: "greater_or_equal", value: DOLLARS(500) },
     hidden: false,
     scope: "profile",
   },
@@ -3288,6 +3305,9 @@ export const stableLifeSource: SimulationCampaignSource = {
   ],
   employmentRules: { commitsTime: true, payRequiresAttendance: true, allowJobChange: true, enforceTermination: true },
   eventEffects: "once",
+  performanceRules: "factors",
+  // Once in eight weeks, won or lost, and never past 15% above the job's own wage.
+  raises: { waitWeeks: 8, ceilingBasisPoints: 1500, charismaPercent: 50, performancePercent: 50 },
   rentShortfall: "arrears",
   corrections: "apply",
   // Enough to reach Home from anywhere and rest.

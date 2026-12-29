@@ -5,6 +5,7 @@
  * `stable-life.playthrough.test.ts` fails if any key in the published campaign has no text.
  */
 export const NESTED_TEXT: ReadonlyArray<{ key: string; text: string }> = Object.entries({
+  "stable-life.job.warning.attendance": "A note about your attendance. It was left on your chair, where you would have found it sooner had you been in.",
   "stable-life.event.apartment-viewing-offered.outcome.message": "A studio is available. You picture yourself in it, to scale.",
   "stable-life.event.appliance-breaks.choice.live-without": "Live without it",
   "stable-life.event.appliance-breaks.choice.replace-it": "Replace it ($35)",
