@@ -486,9 +486,9 @@ for (const theft of CASES) {
       page = await restart(data);
       await offered();
       await button().getByRole("button").click();
-      await expect(week()).toContainText("Respond");
+      await expect(week()).toContainText(`: ${theft.choice}`);
       page = await restart(data);
-      await expect(week()).toContainText("Respond");
+      await expect(week()).toContainText(`: ${theft.choice}`);
     }
 
     await week().getByRole("button", { name: "End week" }).click();
@@ -518,6 +518,8 @@ test("theft case in the application: two of the same event, each answered by its
   await page.getByRole("dialog").getByRole("button").click();
   await answer(takenCents[1], "Write it off").click();
   await expect(week().getByRole("listitem").filter({ hasText: "Respond" })).toHaveCount(2);
+  await expect(week().getByRole("listitem").filter({ hasText: ": Report it" })).toHaveCount(1);
+  await expect(week().getByRole("listitem").filter({ hasText: ": Write it off" })).toHaveCount(1);
 
   await week().getByRole("button", { name: "End week" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();

@@ -121,6 +121,12 @@ function optionButton(option: PlanOption, model: Model, label = optionLabel(opti
   return `<li class="option">${amount}${action("plan", { ...data, key }, `<span>${esc(label)}</span><small>${esc(AMOUNT_ACTIONS.has(option.actionType) ? cost(option.timeCost, 0) : fee)}</small>`, option.available ? "" : 'aria-disabled="true"')}${brings}${why ? `<p class="why">${esc(why)}</p>` : ""}</li>`;
 }
 
+function choiceName(responseId: string, choiceId: string, { view, content, names }: Model): string {
+  const eventId = view.pendingEventResponses.find((r) => r.id === responseId)?.eventId;
+  const event = content.events.find((e) => e.id === eventId) as { choices?: { id: string; labelKey: string }[] } | undefined;
+  return names.text(event?.choices?.find((c) => c.id === choiceId)?.labelKey, choiceId);
+}
+
 function events(model: Model): string {
   const { view, content, names } = model;
   if (view.pendingEventResponses.length === 0) return "";
@@ -134,7 +140,7 @@ function events(model: Model): string {
         const option = view.planning.options.find(
           (o) => o.actionType === "respond_to_event" && o.targetId === response.id && o.choiceId === choiceId,
         ) ?? { actionType: "respond_to_event", targetId: response.id, choiceId, available: true, timeCost: 0, moneyCostCents: 0 };
-        return optionButton(option, model, names.text(event?.choices?.find((c) => c.id === choiceId)?.labelKey, choiceId));
+        return optionButton(option, model, choiceName(response.id, choiceId, model));
       });
       // Already gone when the event asks, so it is said once and is no choice's price.
       const taken = [...view.planning.options, ...view.planning.entries.map((e) => ({ ...e, targetId: view.plan.actions[e.index]?.targetId }))]
@@ -276,7 +282,9 @@ function plan(model: Model): string {
     const preview = planning.entries.find((e) => e.index === index);
     const amount = (planned.parameters as { amountCents?: number }).amountCents;
     const target = planned.targetId ? targetName(planned.targetId, model) : amount ? money(amount) : "";
-    const label = `${actionWord(planned.type)} ${target}`.trim();
+    // An answer names its choice, so two events of one kind do not read alike.
+    const choiceId = (planned.parameters as { choiceId?: string }).choiceId;
+    const label = `${actionWord(planned.type)} ${target}`.trim() + (choiceId ? `: ${choiceName(planned.targetId!, choiceId, model)}` : "");
     const odds = [
       preview?.successChance === undefined ? "" : chanceNote(preview),
       preview?.certainty === "conditional" ? t("plan.depends") : "",
@@ -364,12 +372,12 @@ function goalLine(condition: Condition, note: View["goals"][number]["progressNot
   let target = show(note.targetValue);
   let key: Key = first.operator === "greater_or_equal" ? "goals.atLeast" : first.operator === "less_or_equal" ? "goals.atMost" : "goals.values";
   if (condition.any) {
-    current = show(model.view.career.highestTierAchieved);
-    target = condition.any.map((c) => show(c.value)).join(", ");
+    current = term("tier", model.view.career.highestTierAchieved);
+    target = condition.any.map((c) => term("tier", String(c.value))).join(", ");
     key = "goals.oneOf";
   } else if (condition.exists) {
     current = model.view.education.credentials.map((c) => term("level", c.level)).join(", ");
-    target = [condition.exists.where?.value].flat().map(show).join(", ");
+    target = [condition.exists.where?.value].flat().map((v) => term("level", String(v))).join(", ");
     key = "goals.oneOf";
   }
   const detail = target ? ` (${t(key, { current: current || t("goals.none"), target })})` : "";

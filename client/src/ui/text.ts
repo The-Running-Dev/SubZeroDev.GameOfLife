@@ -70,7 +70,7 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
     return { ...line(t("change.work", { what: humanize(last).toLowerCase() }), signed(String(value))), why: t("change.warningCleared") };
   }
   if (/^player\.career\.currentEmployment\.(performance|attendanceRatio|warnings)$/.test(path)) return line(t("change.work", { what: humanize(last).toLowerCase() }), signed(String(value)));
-  if (path === "player.career.highestTierAchieved") return line(t("change.tier"), humanize(String(value)));
+  if (path === "player.career.highestTierAchieved") return line(t("change.tier"), term("tier", String(value)));
   if ((m = path.match(/^player\.career\.history\.(.+)$/))) return line(t("change.leftJob"), names.name(m[1]!));
   if (/^player\.career\.pendingApplications\..+\.resolvesWeek$/.test(path)) return line(t("change.applied", { job: names.name(id) }), t("change.answer", { week: Number(value) }));
   if (/^player\.education\.enrollments\..+\.status$/.test(path)) return line(names.name(id), humanize(String(value)));
