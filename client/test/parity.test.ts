@@ -17,11 +17,11 @@ import { GameSessions } from "../src/platform/session.js";
 import { TextGame, VERBS } from "../src/text/game.js";
 import type { View } from "../src/ui/game-view.js";
 import { comparable, type Parity } from "./parity.js";
-import { content, work } from "./work-campaign.js";
+import { content, goWhere } from "./published.js";
 
 type Step = Parity["actions"][number];
 const SEED = "parity";
-const CAMPAIGN = "test-work";
+const CAMPAIGN = content.campaignId;
 const open = () => new GameSessions({ engine: content.engine, registry: content.registry, storage: new MemorySaveStorage(), campaignId: content.campaignId });
 
 /** Plays on the engine's session, keeping only what it accepted. */
@@ -37,13 +37,17 @@ async function record(): Promise<Parity> {
   };
   for (const step of player.state.actionLog as unknown as Step[]) await play({ actionId: step.actionId, ...(step.params ? { params: step.params } : {}) });
   const add = (actionType: string, extra: Record<string, unknown> = {}) => play({ actionId: "plan.add", params: { actionType, ...extra } as Record<string, string> });
+  const go = (actionType: string) => goWhere(games, actionType, (targetId) => add("travel", { targetId }));
   for (let week = 0; week < 3; week++) {
     const view = (await games.snapshot()).scene.view.kindView as View;
     for (const event of view.pendingEventResponses) {
       if (!view.plan.actions.some((a) => a.targetId === event.id)) await add("respond_to_event", { targetId: event.id, choiceId: event.availableChoiceIds[0] });
     }
+    await go("deposit_savings");
     await add("deposit_savings", { amountCents: 1234 });
+    await go("withdraw_savings");
     await add("withdraw_savings", { amountCents: 500 });
+    await go("negotiate_job_terms");
     await add("negotiate_job_terms");
     await play({ actionId: "end_week" });
   }
@@ -115,9 +119,8 @@ async function throughMcp(game: Parity, campaignFile: string): Promise<string> {
 
 it("S32: engine, text client and MCP reach the same save", { timeout: 60_000 }, async () => {
   const game = await record();
-  const campaignFile = fileURLToPath(new URL("../test-data/campaigns/work.json", import.meta.url));
-  mkdirSync(new URL("../test-data/campaigns/", import.meta.url), { recursive: true });
-  writeFileSync(campaignFile, JSON.stringify(work));
+  const campaignFile = fileURLToPath(new URL("../../content/stable-life.json", import.meta.url));
+  mkdirSync(new URL("../test-data/", import.meta.url), { recursive: true });
   writeFileSync(new URL("../test-data/parity.json", import.meta.url), JSON.stringify(game));
   expect(comparable(await throughText(game))).toBe(game.expected);
   expect(comparable(await throughMcp(game, campaignFile))).toBe(game.expected);

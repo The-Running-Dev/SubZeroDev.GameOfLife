@@ -7,12 +7,6 @@ import manifest from "../../content/manifest.json";
 
 const published = import.meta.glob<PortableCampaign>("../../content/*.json", { eager: true, import: "default" });
 
-/** Campaigns awaiting export, made by `test/campaigns.test.ts`. Present only in a test build. */
-const pending = import.meta.env["VITE_TEST_CAMPAIGNS"]
-  ? import.meta.glob<PortableCampaign>("../test-data/campaigns/*.json", { eager: true, import: "default" })
-  : {};
-
-export const portableCampaigns: PortableCampaign[] = [
-  ...(manifest as unknown as PortableManifest).campaigns.map((entry) => published[`../../content/${entry.file}`]!),
-  ...Object.keys(pending).sort().map((path) => pending[path]!),
-];
+export const portableCampaigns: PortableCampaign[] = (manifest as unknown as PortableManifest).campaigns.map(
+  (entry) => published[`../../content/${entry.file}`]!,
+);

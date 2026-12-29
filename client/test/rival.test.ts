@@ -1,38 +1,20 @@
-/**
- * The Classic campaigns as the browser tests carry them, and a save that stands one week before the
- * rival wins. The export does not publish these campaigns yet, so they are built here from the same
- * sources with the same call.
- */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+/** The Classic campaigns as exported, and a save that stands one week before the rival wins. */
+import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import type { PortableCampaign } from "@the-running-dev/game-engine";
-import { toPortable } from "@the-running-dev/game-engine/authoring";
 
-import { buildClassicCampaign, classicCatalog, CLASSIC_VARIANTS } from "../../src/campaigns/classic.js";
+import { buildClassicCampaign, CLASSIC_VARIANTS } from "../../src/campaigns/classic.js";
 import { FOOD_SERVICE, Player, playWeek } from "../../src/campaigns/stable-life.player.js";
-import { loadGameContent } from "../src/content.js";
 import { MemorySaveStorage } from "../src/platform/memory.js";
 import { GameSessions } from "../src/platform/session.js";
 import { choose, disclosure } from "../src/ui/choice.js";
 import type { View } from "../src/ui/game-view.js";
 import { describeChange, naming } from "../src/ui/text.js";
+import { content } from "./published.js";
 
-const solo = JSON.parse(readFileSync(new URL("../../content/stable-life.json", import.meta.url), "utf8")) as PortableCampaign;
 const variants = Object.values(CLASSIC_VARIANTS);
-const classics = variants.map((variant) => {
-  const built = buildClassicCampaign(variant);
-  if (!built.ok || !built.value) throw new Error(built.errors.map((e) => e.code).join(", "));
-  return toPortable(built.value, classicCatalog(variant));
-});
-const content = loadGameContent(solo, ...classics);
 
 const open = (storage = new MemorySaveStorage()) =>
   new GameSessions({ engine: content.engine, registry: content.registry, storage, campaignId: content.campaignId });
-
-it("writes the Classic campaigns for the browser build", () => {
-  mkdirSync(new URL("../test-data/campaigns/", import.meta.url), { recursive: true });
-  classics.forEach((portable, i) => writeFileSync(new URL(`../test-data/campaigns/${i}.json`, import.meta.url), JSON.stringify(portable)));
-});
 
 it("leads two choices to one campaign each, and says what the rival starts with", () => {
   expect(choose(content.campaigns, {}).campaign.id).toBe(content.campaignId);
@@ -81,6 +63,7 @@ it("records a week that a rival is about to win", async () => {
     const view = scene.view.kindView as View;
     expect(scene.status).not.toBe("active");
     expect(view.resolution?.resolution).toBe("rival_won");
+    mkdirSync(new URL("../test-data/", import.meta.url), { recursive: true });
     writeFileSync(new URL("../test-data/rival-win.json", import.meta.url), JSON.stringify({ envelope, rival: variant.rivalName.text }));
     return;
   }

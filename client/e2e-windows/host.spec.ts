@@ -229,6 +229,23 @@ test("S32: the application reaches the save the engine, text client and MCP reac
   expect(savedBytes(saved!.current)).toBe(expected);
 });
 
+test("Classic in the application: the advantages before the start, then the rival", async () => {
+  const page = await launch(await scratch());
+  await page.getByLabel("Game", { exact: true }).selectOption("Classic: race a rival");
+  await page.getByLabel("Difficulty").selectOption("Hard");
+  await page.getByLabel("Rival", { exact: true }).selectOption("Vivian Stahl, Already Early");
+  await expect(page.getByText("The rival starts with: Cooking +30, Programming +30, Discipline +30.")).toBeVisible();
+  await page.getByRole("button", { name: "New game" }).click();
+  await expect(page.getByRole("region", { name: "Rival" })).toContainText("Still in the race.");
+});
+
+test("the Bulgaria pack in the application reads in euros", async () => {
+  const page = await launch(await scratch());
+  await page.getByLabel("Setting").selectOption("Sofia, Bulgaria");
+  await page.getByRole("button", { name: "New game" }).click();
+  await expect(page.getByRole("region", { name: "This week" })).toContainText("€");
+});
+
 test("plays a whole won year in the application", async () => {
   test.setTimeout(300_000);
   const games = JSON.parse(await readFile(new URL("../test-data/games.json", import.meta.url), "utf8")) as Recorded[];

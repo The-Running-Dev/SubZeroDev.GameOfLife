@@ -55,13 +55,6 @@ jobs:
       - run: dotnet test host/tests/FastLane.Host.Core.Tests
       # The release build first, kept aside, to check that it is locked down.
       - run: dotnet build host/src/FastLane.Host -c Release -o host/out/release
-      # The test build also carries the campaign that no export publishes yet; the release build does not.
-      - run: npx vitest run test/work.test.ts test/parity.test.ts
-        working-directory: client
-      - run: npm run build
-        working-directory: client
-        env:
-          VITE_TEST_CAMPAIGNS: "1"
       - run: dotnet build host/src/FastLane.Host -c Release -p:TestBuild=true --no-incremental
       - run: npx playwright install chromium
         working-directory: client

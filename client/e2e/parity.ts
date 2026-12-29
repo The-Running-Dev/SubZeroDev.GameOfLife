@@ -8,7 +8,6 @@ import { replay } from "./replay.js";
 /** Clicks the whole log, and returns what the save must come to. */
 export async function playParity(page: Page): Promise<string> {
   const game = JSON.parse(readFileSync(new URL("../test-data/parity.json", import.meta.url), "utf8")) as Parity;
-  await page.getByLabel("Setting").selectOption("Test euros");
   await page.getByText("Game seed (optional)").click();
   await page.getByRole("textbox").fill(game.seed);
   await page.getByRole("button", { name: "New game" }).click();
