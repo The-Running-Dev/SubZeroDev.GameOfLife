@@ -62,7 +62,7 @@ test("O21: shows each course's weeks left, attendance, missed sessions, study an
   await expect(courses).toContainText(/Attendance \d+%, needs \d+%/);
   await expect(courses).toContainText(/Missed sessions \d+ of \d+ allowed/);
   await expect(courses).toContainText(/Study \d+ of \d+ units/);
-  await expect(courses).toContainText(/On course to pass|At risk of failing|Cannot be passed/);
+  await expect(courses).toContainText(/On course to pass|At risk of failing|Cannot be passed|Completes this week|Fails at the end/);
 });
 
 test("O5: prices every other place and plans a farther one with one click", async ({ page }) => {
@@ -113,7 +113,7 @@ test("O2: each plan entry shows what it is expected to change", async ({ page })
   await page.getByRole("button", { name: /^Market/ }).click();
   await page.getByRole("button", { name: /^Buy Basic Groceries/ }).click();
   const entry = page.getByRole("region", { name: "This week" }).getByRole("listitem").filter({ hasText: "Buy Basic Groceries" });
-  await expect(entry).toContainText(/Expected: .*Cash .*\d+ time left after it\./);
+  await expect(entry).toContainText(/Sure to happen: .*Cash .*\d+ time left after it\./);
 });
 
 test("N-1, N-2: a course planned but not yet paid shows its rules, as of the end of the week", async ({ page }) => {

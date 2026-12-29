@@ -78,14 +78,14 @@ it("P7: shows a checked entry's chance in the plan and in the confirmation", asy
   const view = snapshot.scene.view.kindView as SimulationView;
   view.planning.entries[0]!.successChance = 40;
   const names = naming(content.content, snapshot.strings);
-  const note = "40% chance. This preview shows what happens if it fails.";
+  const note = "40% chance, decided as the week ends.";
 
   expect(gameView({ snapshot, view, status: "saved", history: [], content: content.content, names })).toContain(note);
   expect(endWeekLines(view, names).join("\n")).toContain(note);
 
   view.planning.entries[0]!.successChance = 100;
   expect(endWeekLines(view, names).join("\n")).toContain("Certain to succeed.");
-  expect(endWeekLines(view, names).join("\n")).not.toContain("if it fails");
+  expect(endWeekLines(view, names).join("\n")).not.toContain("decided as the week ends");
 });
 
 it("shows the week without a forecast when the engine sends none", async () => {

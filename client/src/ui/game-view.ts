@@ -70,7 +70,12 @@ function reasons(option: { messageKey?: string; reasonCode?: string; unmet?: str
 /** Where else an action is offered, in the engine's order, nearest first. */
 function offered(option: PlanOption, model: Model): string {
   if (option.available || !option.offeredAt) return "";
-  return option.offeredAt.length ? t("where.at", { places: option.offeredAt.map(model.names.name).join(", ") }) : t("where.atNowhere");
+  const places = option.offeredAt.map((place) => {
+    const name = model.names.name(place.locationId);
+    // Where it is, and why this week no longer allows the way, both as the engine says.
+    return place.reachableNow ? name : `${name} (${reasons(place, model).replace(/\.$/, "")})`;
+  });
+  return places.length ? t("where.at", { places: places.join(", ") }) : t("where.atNowhere");
 }
 
 function optionButton(option: PlanOption, model: Model, label = optionLabel(option, model)): string {
@@ -180,16 +185,39 @@ function courses({ view, names }: Model): string {
       <li>${esc(t("course.weeks", { count: c.weeksLeft }))}</li>
       <li>${esc(t("course.attendance", { attendance: c.attendancePercent, needed: c.minimumAttendancePercent }))}</li>
       <li>${esc(t("course.missed", { missed: c.missedSessions, allowed: c.maximumMissedSessions }))}</li>
+      ${c.weekOutcome === "continues" && c.risk !== "certain" ? `<li>${esc(t("course.missesLeft", { count: c.missesLeft }))}</li>` : ""}
       <li>${esc(t("course.study", { done: c.studyUnits, needed: c.requiredStudyUnits }))}</li>
       <li>${esc(t("course.class", { state: term("class", c.classThisWeek) }))}</li>
       ${c.studySessionsNeeded ? `<li>${esc(t("course.studyMore", { count: c.studySessionsNeeded }))}</li>` : ""}
-      <li class="${c.risk === "none" ? "" : "bad"}">${esc(t(`risk.${c.risk}`) + because)}</li></ul>`;
+      <li class="${c.risk === "none" ? "" : "bad"}">${esc(t(c.weekOutcome === "continues" ? `risk.${c.risk}` : `risk.${c.weekOutcome}`) + because)}</li></ul>`;
   });
   return `<section class="card" aria-label="${t("course.label")}"><h2>${t("course.title")}</h2>${rows.join("")}</section>`;
 }
 
-const chanceNote = (chance: number): string =>
-  chance >= 100 ? t("chance.certain") : t("chance.some", { chance });
+type Entry = View["planning"]["entries"][number];
+
+/** An entry that will run, with a chance and no outcomes of its own, is decided with the week. */
+function chanceNote({ successChance: chance = 0, ok, outcomes }: Entry): string {
+  if (chance >= 100) return t("chance.certain");
+  if (chance <= 0) return t("chance.none");
+  return t(ok && !outcomes ? "chance.atEnd" : "chance.some", { chance });
+}
+
+/**
+ * What the entry would change, kept apart by what each list rests on. None of it has happened, so
+ * none of it borrows the weekly report's reasons.
+ */
+function effects(preview: Entry, names: Naming): string[] {
+  const list = (changes: Entry["changes"]) =>
+    changes.flatMap((change) => describeChange(change, names) ?? []).map(({ what, amount }) => `${what} ${amount}`).join(", ");
+  const sure = list(preview.changes);
+  const conditional = list(preview.conditionalChanges);
+  return [
+    sure ? t("plan.sure", { what: sure }) : "",
+    ...(preview.outcomes ?? []).map((o) => t(o.result === "success" ? "plan.works" : "plan.fails", { what: list(o.changes) || t("plan.nothingMore") })),
+    conditional ? t("plan.conditional", { what: conditional }) : "",
+  ].filter(Boolean);
+}
 
 /** What the player is told before ending the week: what is due, what is eaten, what is wasted. */
 export function endWeekLines({ planning }: View, names: Naming): string[] {
@@ -204,7 +232,7 @@ export function endWeekLines({ planning }: View, names: Naming): string[] {
     forecast?.dismissed ? t("end.dismissed") : "",
     refused ? t("end.refused", { count: refused }) : "",
     ...planning.entries.flatMap((e) =>
-      e.successChance === undefined ? [] : [`${actionWord(e.actionType)}${e.targetId ? ` ${names.name(e.targetId)}` : ""}: ${chanceNote(e.successChance)}`],
+      e.successChance === undefined ? [] : [`${actionWord(e.actionType)}${e.targetId ? ` ${names.name(e.targetId)}` : ""}: ${chanceNote(e)}`],
     ),
   ].filter(Boolean);
 }
@@ -218,14 +246,16 @@ function plan(model: Model): string {
     const target = planned.targetId ? targetName(planned.targetId, model) : amount ? money(amount) : "";
     const label = `${actionWord(planned.type)} ${target}`.trim();
     const odds = [
-      preview?.successChance === undefined ? "" : chanceNote(preview.successChance),
+      preview?.successChance === undefined ? "" : chanceNote(preview),
       preview?.certainty === "conditional" ? t("plan.depends") : "",
     ].filter(Boolean).map((text) => `<p class="why">${esc(text)}</p>`).join("");
     const note = preview && !preview.ok ? `<p class="why">${esc(t("plan.refused", { reason: names.text(preview.messageKey, preview.reasonCode ?? t("plan.notPossible")) }))}</p>` : "";
-    // What the entry itself would change, in the words of the weekly report.
-    const results = (preview?.changes ?? []).flatMap((change) => describeChange(change, names) ?? []).map(({ what, amount }) => `${what} ${amount}`);
+    // Time and money left assume every draw before this point fails.
+    const drawn = planning.entries.some((e) => e.index <= index && e.outcomes);
     const result = preview?.ok
-      ? `<p class="result">${esc([results.length ? t("plan.result", { what: results.join(", ") }) + "." : "", t("plan.left", { count: preview.remainingTimeUnits })].filter(Boolean).join(" "))}</p>`
+      ? [...effects(preview, names), t(drawn ? "plan.leftIfFails" : "plan.left", { count: preview.remainingTimeUnits })]
+          .map((line) => `<p class="result">${esc(line)}</p>`)
+          .join("")
       : "";
     return `<li><span>${esc(label)}</span><small>${preview ? esc(cost(preview.timeCost, preview.moneyCostCents)) : ""}</small>
       ${action("remove", { index: String(index), key: `remove:${index}` }, t("plan.remove"), `aria-label="${esc(t("plan.removeLabel", { label }))}"`)}${odds}${note}${result}</li>`;
