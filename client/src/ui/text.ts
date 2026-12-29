@@ -74,6 +74,15 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
   if (/^player\.(finances|housing)\.\w+Cents$/.test(path)) return line(humanize(last.replace(/Cents$/, "")), signed(money(Number(value))));
   if (path === "player.housing.evictionStage") return line(t("change.eviction"), term("eviction", String(value)));
   if (path === "player.housing.definitionId") return line(t("change.home"), names.name(String(value)));
+  // What became of a promotion, naming the post: won, missed, held back or gone to the rival.
+  const promotion = change.reason === "job_promoted" && path === "player.career.currentEmployment.jobId"
+    ? { job: String(value), outcome: "won" }
+    : { job: path.match(/^player\.career\.promotion\.(.+)\.outcome$/)?.[1], outcome: String(value) };
+  if (promotion.job) {
+    const what = promotion.outcome === "position_filled" ? "change.contest" : "change.promotion";
+    const said = promotion.outcome === "position_filled" ? "change.taken" : `change.${promotion.outcome}` as Key;
+    return line(t(what, { job: names.name(promotion.job) }), t(said));
+  }
   if (path === "player.career.currentEmployment.jobId") return line(t("change.job"), value ? names.name(String(value)) : t("life.none"));
   if (path === "player.career.currentEmployment.weeklyPayCents") return line(t("change.pay"), signed(money(Number(value))));
   // A warning taken back arrives with the reason a warning is given for.
