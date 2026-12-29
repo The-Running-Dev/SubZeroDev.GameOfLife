@@ -7,7 +7,7 @@ import type { Campaign, GameContent } from "../content.js";
 import type { GameSessions } from "../platform/session.js";
 import { money, useCulture } from "../ui/money.js";
 import { t, term } from "../ui/strings.js";
-import { describeChange, describeMessage, humanize, naming, toCents, type Naming } from "../ui/text.js";
+import { describeChange, describeMessage, holding, humanize, naming, toCents, type Naming } from "../ui/text.js";
 import { cashWarning, lastWarning, limitLines } from "../ui/work.js";
 import { requirement, type Condition, type View } from "../ui/game-view.js";
 
@@ -65,7 +65,7 @@ export class TextGame {
     const { scene, strings } = await this.games.snapshot();
     const campaign = this.campaign();
     useCulture(campaign.culture);
-    return { view: scene.view.kindView as View, names: naming(campaign.content, strings), active: scene.status === "active" };
+    return { view: scene.view.kindView as View, names: holding(naming(campaign.content, strings), scene.view.kindView as View), active: scene.status === "active" };
   }
 
   /** One line in, what a player reads out. */
@@ -226,7 +226,7 @@ export class TextGame {
 
   private report(happened: { changes: Parameters<typeof describeChange>[0][]; messages: Parameters<typeof describeMessage>[0][] }, names: Naming): string[] {
     return [
-      ...happened.messages.filter((m) => m.visible).map((m) => describeMessage(m, names)),
+      ...happened.messages.filter((m) => m.visible).map((m) => describeMessage(m, names, happened.changes)),
       ...happened.changes.filter((c) => c.visible).flatMap((change) => {
         const line = describeChange(change, names);
         return line ? [`${line.what} ${line.amount} (${line.why})`] : [];

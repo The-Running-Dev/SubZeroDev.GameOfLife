@@ -5,7 +5,7 @@ import type { PlanningOption as PlanOption, SimulationView } from "@the-running-
 import type { GameContent } from "../content.js";
 import type { GameSessions, SaveStatus, Snapshot } from "../platform/session.js";
 import { t, term, type Key } from "./strings.js";
-import { describeChange, describeMessage, esc, humanize, money, type Naming } from "./text.js";
+import { describeChange, describeMessage, esc, holding, humanize, money, type Naming } from "./text.js";
 
 export type View = SimulationView;
 export type Week = NonNullable<ReturnType<GameSessions["history"]>>[number];
@@ -85,6 +85,10 @@ function takenBy(kind: "job" | "home" | "course", targetId: string | undefined, 
 /** The kind of place an action would take. */
 const TAKES: Partial<Record<string, "job" | "home" | "course">> = { apply_for_job: "job", move_housing: "home", enroll_course: "course" };
 
+/** A place someone else holds has no chance to show, whatever odds the check would have had. */
+const isTaken = ({ planning }: Pick<View, "planning">, actionType: string, targetId: string | undefined): boolean =>
+  planning.taken?.some((p) => p.kind === TAKES[actionType] && p.targetId === targetId) ?? false;
+
 /** Said before anything is planned for it, however far the player is from where it is offered. */
 function takenCard(model: Model): string {
   const taken = model.view.planning.taken;
@@ -163,7 +167,7 @@ function optionButton(option: PlanOption, model: Model, label = optionLabel(opti
     AMOUNT_ACTIONS.has(option.actionType) && option.available
       ? `<label class="amount">${esc(t("option.amount", { currency: currencySymbol() }))} <input type="number" min="0.01" step="0.01" inputmode="decimal" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="${suggested}"${most === undefined ? "" : ` max="${(most / 100).toFixed(2)}"`} /></label>${most === undefined ? "" : `<p class="result">${esc(t("option.upTo", { amount: money(most) }))}</p>`}`
       : "";
-  const fee = option.successChance === undefined ? price(option) : `${price(option)} · ${odds(option, option.successChance)}`;
+  const fee = option.successChance === undefined || holder ? price(option) : `${price(option)} · ${odds(option, option.successChance)}`;
   const brings = (option.answer ? answerLines(option.answer) : []).map((line) => `<p class="result">${esc(line)}</p>`).join("");
   // A chosen amount is priced once it is in the plan, not on the button.
   return `<li class="option">${amount}${action("plan", { ...data, key }, `<span>${esc(label)}</span><small>${esc(AMOUNT_ACTIONS.has(option.actionType) ? cost(option.timeCost, 0) : fee)}</small>`, option.available ? "" : 'aria-disabled="true"')}${brings}${why ? `<p class="why">${esc(why)}</p>` : ""}</li>`;
@@ -321,7 +325,7 @@ export function endWeekLines({ planning }: View, names: Naming): string[] {
     forecast?.dismissed ? t("end.dismissed") : "",
     refused ? t("end.refused", { count: refused }) : "",
     ...planning.entries.flatMap((e) =>
-      e.successChance === undefined ? [] : [`${actionWord(e.actionType)}${e.targetId ? ` ${names.name(e.targetId)}` : ""}: ${chanceNote(e)}`],
+      e.successChance === undefined || isTaken({ planning }, e.actionType, e.targetId) ? [] : [`${actionWord(e.actionType)}${e.targetId ? ` ${names.name(e.targetId)}` : ""}: ${chanceNote(e)}`],
     ),
   ].filter(Boolean);
 }
@@ -339,7 +343,7 @@ function plan(model: Model): string {
     const choiceId = (planned.parameters as { choiceId?: string }).choiceId;
     const label = `${actionWord(planned.type)} ${target}`.trim() + (choiceId ? `: ${choiceName(planned.targetId!, choiceId, model)}` : "");
     const odds = [
-      preview?.successChance === undefined ? "" : chanceNote(preview),
+      preview?.successChance === undefined || isTaken(view, planned.type, planned.targetId) ? "" : chanceNote(preview),
       preview?.certainty === "conditional" ? t("plan.depends") : "",
     ].filter(Boolean).map((text) => `<p class="why">${esc(text)}</p>`).join("");
     const note = preview && !preview.ok ? `<p class="why">${esc(t("plan.refused", { reason: names.text(preview.messageKey, preview.reasonCode ?? t("plan.notPossible")) }))}</p>` : "";
@@ -552,7 +556,7 @@ export function report(week: Week, number: number, names: Naming, owned: View["i
     return `<tr><th scope="row">${esc(what)}</th><td>${esc(amount)}</td><td>${esc(why)}</td></tr>`;
   });
   return `<h3>${t("report.week", { week: number })}</h3>
-    ${week.messages.map((m) => `<p>${esc(describeMessage(m, names))}</p>`).join("")}
+    ${week.messages.map((m) => `<p>${esc(describeMessage(m, names, week.changes))}</p>`).join("")}
     ${rows.length ? `<table><thead><tr><th>${t("report.what")}</th><th>${t("report.change")}</th><th>${t("report.why")}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<p>${t("report.nothing")}</p>`}`;
 }
 
@@ -578,7 +582,8 @@ function banner({ status, nearLimit }: Model): string {
     <div class="row">${fix}${action("export", { key: "export-unsaved" }, t("banner.export"))}</div></div>`;
 }
 
-export function gameView(model: Model): string {
+export function gameView(given: Model): string {
+  const model = { ...given, names: holding(given.names, given.view) };
   const { view, snapshot, content } = model;
   const needs = (["health", "energy", "happiness", "satiety", "stress"] as const)
     .map((need) => `<label>${t(`need.${need}`)}<meter min="0" max="100" value="${view.needs[need]}" ${need === "stress" ? 'low="40" high="80" optimum="0"' : 'low="20" high="60" optimum="100"'}></meter><span>${view.needs[need]}</span></label>`)

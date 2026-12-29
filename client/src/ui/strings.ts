@@ -380,6 +380,7 @@ export const EN = {
   "change.home": "Home",
   "change.pay": "Weekly pay",
   "change.job": "Job",
+  "change.heldBy": "{who} has that place.",
   "change.promotion": "Promotion: {job}",
   "change.won": "won",
   "change.passed_over": "missed",

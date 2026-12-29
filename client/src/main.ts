@@ -6,7 +6,7 @@ import { GameSessions, LoadError, MAX_SEED_CHARS, SaveBlockedError, SaveTooLarge
 import { SlotConflictError, SlotDamagedError, type ReadResult, type RemoveMode, type Revision, type SlotSummary } from "./platform/storage.js";
 import { t } from "./ui/strings.js";
 import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
-import { esc, money, naming, toCents, type Naming } from "./ui/text.js";
+import { esc, holding, money, naming, toCents, type Naming } from "./ui/text.js";
 import { choose, disclosure, onePlace, variantName, type Picked } from "./ui/choice.js";
 import { useCulture } from "./ui/money.js";
 import "./styles.css";
@@ -182,7 +182,7 @@ async function submit(actionId: string, params?: Record<string, string | number>
   };
   if (happened.changes.length || happened.messages.length) {
     const view = (await games.snapshot()).scene.view.kindView as View;
-    showDialog(t("dialog.happened"), report(happened, view.calendar.currentWeek, names, view.inventory), closeButton(t("dialog.carryOn")));
+    showDialog(t("dialog.happened"), report(happened, view.calendar.currentWeek, holding(names, view), view.inventory), closeButton(t("dialog.carryOn")));
   }
   return true;
 }
@@ -325,7 +325,9 @@ async function handle(button: HTMLElement): Promise<void> {
         changes: result.changes.filter((change) => change.visible),
         messages: result.messages.filter((message) => message.visible),
       };
-      showDialog(t("dialog.happened"), report(week, before.calendar.currentWeek, names, before.inventory), closeButton(t("dialog.carryOn")));
+      // Who holds a place is read after the week has run: that is when it was lost.
+      const after = (await games.snapshot()).scene.view.kindView as View;
+      showDialog(t("dialog.happened"), report(week, before.calendar.currentWeek, holding(names, after), before.inventory), closeButton(t("dialog.carryOn")));
       return;
     }
   }

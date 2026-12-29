@@ -1,4 +1,4 @@
-import type { SessionActionResult, StateChange, StringTable } from "@the-running-dev/game-engine";
+import type { SessionActionResult, SimulationView, StateChange, StringTable } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
 import { money } from "./money.js";
 import { t, term, type Key } from "./strings.js";
@@ -40,7 +40,25 @@ export function naming(content: GameContent["content"], strings: StringTable) {
   };
 }
 
-export type Naming = ReturnType<typeof naming>;
+export type Naming = ReturnType<typeof naming> & {
+  /** Who holds a taken post, where `holding` has been given the view that says. */
+  holder?: (id: string) => string | undefined;
+};
+
+/** Names that can also say who holds a post, as far as the view gives it. */
+export function holding(names: Naming, { planning, rivals }: Pick<SimulationView, "planning" | "rivals">): Naming {
+  return {
+    ...names,
+    holder: (id) => {
+      const by = planning.taken?.find((p) => p.kind === "job" && p.targetId === id)?.by ?? [];
+      return by.map((actor) => names.text(rivals?.find((r) => r.id === actor)?.displayNameKey, actor)).join(", ") || undefined;
+    },
+  };
+}
+
+/** The post a change says went to someone else. */
+const lostPost = ({ path, value }: StateChange): string | undefined =>
+  value === "position_filled" ? /^player\.career\.(?:contests\.(.+)|(?:pendingApplications|promotion)\.(.+)\.outcome)$/.exec(path)?.slice(1).find(Boolean) : undefined;
 
 export interface Line {
   what: string;
@@ -54,10 +72,12 @@ export interface Line {
  */
 export function describeChange(change: StateChange, names: Naming): Line | undefined {
   const { path, value, previous, op } = change;
+  const lost = lostPost(change);
+  const holder = lost ? names.holder?.(lost) : undefined;
   const line = (what: string, amount: string): Line => ({
     what,
     amount,
-    why: names.text(`simulation.reason.${change.reason}`, change.reason),
+    why: holder ? t("change.heldBy", { who: holder }) : names.text(`simulation.reason.${change.reason}`, change.reason),
   });
   const segments = path.split(".");
   const last = segments.at(-1)!;
@@ -110,5 +130,11 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
   return undefined;
 }
 
-export const describeMessage = (message: SessionActionResult["messages"][number], names: Naming): string =>
-  names.text(message.key, message.key.split(".").slice(-2).join(" "));
+/** `changes` are the same week's: they say which post a lost place was, so its holder can be named. */
+export const describeMessage = (message: SessionActionResult["messages"][number], names: Naming, changes: readonly StateChange[] = []): string => {
+  if (message.key === "simulation.reason.position_filled") {
+    const holders = [...new Set(changes.map(lostPost).map((post) => (post ? names.holder?.(post) : undefined)).filter(Boolean))];
+    if (holders.length === 1) return t("change.heldBy", { who: holders[0]! });
+  }
+  return names.text(message.key, message.key.split(".").slice(-2).join(" "));
+};
