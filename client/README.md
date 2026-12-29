@@ -15,6 +15,12 @@ One TypeScript and Vite web app, served to browsers as static files and bundled 
 `src/platform/` has no game specifics (session, save storage, host bridge), so it can be extracted if a
 second game needs it. `src/ui/` is this game's presentation.
 
+## Saves that change or cannot be written
+
+A write or a deletion names exactly what was read, so a slot that was changed, re-created or damaged since
+is left alone. While the open game is not saved, leaving it asks first, and closing the tab or the window
+warns as far as the platform allows. A save that cannot be read is listed as such and never written.
+
 ## Damaged saves
 
 A damaged slot is never rewritten. It is reported on the title screen across restarts, its backup (the
@@ -27,4 +33,4 @@ Measured 2026-12-28 on engine e04e9c8 and unchanged on 3a990ab, whole years clic
 46,692 characters (a year of 411 actions that tries everything), a won year was 42,273 at most across both career paths, a year lost at week 52 was 40,011, and the slowest single
 action, including the save, took under 300 ms. The limit is 2 Mi characters, about 45 times the largest,
 because the action log also grows each time a plan is changed. The host enforces the same number. Windows
-write time has not been measured.
+write time for a won year was 12 ms median and 36 ms at worst in CI on 2026-12-29.

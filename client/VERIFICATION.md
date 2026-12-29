@@ -2,9 +2,8 @@
 
 Items are those of `design/40-initial-release.md` §7. This says what was checked; it accepts nothing.
 
-**Checked:** commit `5c37197`, engine `a2eaeb4`, a development pin on GameEngine PR 842 which is **not merged**, CI run
-[52386243114](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52386243114). The measurements
-below are from commit `b1d1b6c` and were not taken again.
+**Checked:** commit `b8cd82c`, engine `1993a02`, a development pin on GameEngine PR 842 which is **not merged**, CI run
+[52485085812](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52485085812).
 Browser tests run in Chromium on Linux at a desktop and a phone (390 px) viewport. Windows tests run the built
 application on a GitHub Windows runner, driven over remote debugging. Nothing below was done by a person.
 
@@ -21,6 +20,9 @@ application on a GitHub Windows runner, driven over remote debugging. Nothing be
 | Named controls and accessibility scan | Passed | axe, no serious or critical finding, on the screens `e2e/game.spec.ts` scans |
 | Save exported here and loaded on Windows | Passed, without the file dialogs | CL4 |
 | Conflict and damaged save | Passed | second tab, damaged record and backup cases in `e2e/game.spec.ts` |
+| A slot deleted and re-created, or spoiled, under an open game | Passed | the shared storage suite, `test/session.test.ts`, `e2e/game.spec.ts` |
+| A deletion confirmed after the save changed | Passed | `e2e/game.spec.ts`: nothing is removed and the list is redrawn |
+| Leaving with unsaved progress | Passed | `test/session.test.ts`; `e2e/game.spec.ts` (menu, reload of the other window's game, the close warning's event) |
 | Failed write | Passed | `e2e/game.spec.ts` makes IndexedDB refuse the write: the player is told, the previous save is unchanged, nothing else is accepted, and a retry saves |
 | Load time, command time, save size | Recorded | see *Measurements* |
 | §7 check 8: a full game played **by hand**, with screenshots | **Not run** | automated play is not this |
@@ -38,9 +40,12 @@ application on a GitHub Windows runner, driven over remote debugging. Nothing be
 | 7 | Same seed and actions match the web client; saves load both ways | Passed | CL4 |
 | 8 | Plays with networking off | **Unverified** with the adapter off | passes with the page set offline over remote debugging |
 | 9 | Outside navigation and requests blocked; bad bridge messages refused | Passed | CL11 |
+| — | Two app instances on one save folder; a file changed on disk | Passed | `e2e-windows/host.spec.ts` |
+| — | A locked file and an unreadable entry: other saves and New game still work | Passed | `e2e-windows/host.spec.ts`; access denied by permissions was not set up on Windows |
+| — | Closing the window with unsaved progress | Passed as far as the window staying open | the Yes and No buttons of the question were **not** pressed |
 
 Also unverified, each with its steps and evidence in [`host/README.md`](../host/README.md#acceptance-by-hand):
-the native export and import dialogs, and developer-tools keys and right-click in a release build. So Windows
+the native export and import dialogs, the buttons of the close question, and developer-tools keys and right-click in a release build. So Windows
 acceptance is **not complete**.
 
 ## Measurements
@@ -48,9 +53,9 @@ acceptance is **not complete**.
 | Measure | Browser (Linux CI) | Windows CI |
 |---|---|---|
 | Largest save seen | 46,692 characters (limit 2 Mi, about 45 times that) | 41,832 (won year) |
-| Slowest single action | 262 ms | 236 ms |
-| Reload and open a saved game | 107–215 ms | not recorded |
-| Write a finished year's save, 20 writes | median ≤ 1 ms, worst 15 ms | median 10 ms, worst 21 ms |
+| Slowest single action | 290 ms | 222 ms |
+| Reload and open a saved game | 106–227 ms | not recorded |
+| Write a finished year's save, 20 writes | median ≤ 1 ms, worst 3 ms | median 12 ms, worst 36 ms |
 
 Screenshots from the Windows job are in its `windows-acceptance` artifact; the browser
 job keeps its own as `browser-acceptance`.
