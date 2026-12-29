@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { Player, published } from "./stable-life.player.js";
+import { Player, unlimited, published } from "./stable-life.player.js";
 
 interface Home {
   id: string;
@@ -26,7 +26,7 @@ const weekly = (home: Home) => home.weeklyCostCents + home.utilitiesCents + home
 
 /** A week in: at the bank, borrowing what the move needs, then home again. */
 function funded(cents: number): Player {
-  const player = new Player("homes");
+  const player = new Player("homes", unlimited);
   player.goTo("bank").plan("borrow_money", undefined, { amountCents: cents }).goTo("home").endWeek();
   return player.answer();
 }
@@ -93,7 +93,7 @@ describe("the four homes", () => {
   });
 
   it("refuses a move while rent is owed", () => {
-    const player = new Player("homes");
+    const player = new Player("homes", unlimited);
     while (player.kind.player.housing.overdueRentCents === 0 && !player.over) player.answer().endWeek();
     expect(player.over).toBe(false);
     expect(refusal(player.answer(), "housing-cheap-studio")).toBe("requirement_unmet");

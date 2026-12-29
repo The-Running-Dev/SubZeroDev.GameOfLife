@@ -1,0 +1,352 @@
+import type { PortableCampaign, ValidationError } from "@the-running-dev/game-engine";
+import portable from "../../content/stable-life.json";
+import { loadGameContent } from "./content.js";
+import { detectPlatform, type Platform } from "./platform/detect.js";
+import { GameSessions, LoadError, MAX_SEED_CHARS, SaveBlockedError, SaveTooLargeError, SeedTooLongError, UnsavedError } from "./platform/session.js";
+import { SlotConflictError, SlotDamagedError, type ReadResult, type RemoveMode, type Revision, type SlotSummary } from "./platform/storage.js";
+import { t } from "./ui/strings.js";
+import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
+import { esc, money, naming, toCents, type Naming } from "./ui/text.js";
+import "./styles.css";
+
+const app = document.querySelector<HTMLElement>("#app")!;
+const dialog = document.querySelector<HTMLDialogElement>("#dialog")!;
+const announcer = document.querySelector<HTMLElement>("#announcer")!;
+
+const content = loadGameContent(portable as unknown as PortableCampaign);
+const startingCash = (content.content.scenarios.find((s) => s.id === content.content.scenarioId) as { startingCashCents?: number } | undefined)?.startingCashCents ?? 0;
+let platform: Platform;
+let games: GameSessions;
+let names: Naming;
+let busy = false;
+
+const announce = (text: string): void => {
+  announcer.textContent = "";
+  requestAnimationFrame(() => (announcer.textContent = text));
+};
+
+// At the end of a game the control that opened a dialog is gone, and browsers differ on where
+// focus lands, so it is put on the ending.
+dialog.addEventListener("close", () => app.querySelector<HTMLElement>("#ending")?.focus());
+
+function showDialog(title: string, body: string, buttons: string): void {
+  dialog.innerHTML = `<h2 id="dialog-title">${esc(title)}</h2>${body}<div class="row">${buttons}</div>`;
+  if (!dialog.open) dialog.showModal();
+}
+
+const closeButton = (label: string = t("dialog.close")): string => `<button type="button" data-do="close">${label}</button>`;
+
+/** Re-renders in place, keeping keyboard focus on the control that was used. */
+function paint(html: string): void {
+  const key = (document.activeElement as HTMLElement | null)?.dataset["key"];
+  const open = [...app.querySelectorAll<HTMLDetailsElement>("details[open][data-key]")].map((d) => d.dataset["key"]!);
+  app.innerHTML = html;
+  for (const name of open) {
+    const details = app.querySelector<HTMLDetailsElement>(`details[data-key="${CSS.escape(name)}"]`);
+    if (details) details.open = true;
+  }
+  if (key) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus();
+}
+
+/** What the title screen showed for each slot: a confirmation applies to that and nothing later. */
+const shown = new Map<string, Revision>();
+let confirming: { slotId: string; revision: Revision; mode: RemoveMode } | undefined;
+
+/** Leaving the game on screen, when it is not saved: every way out, and staying. */
+function askToLeave(then: "menu" | "reload"): void {
+  const button = (name: string, text: string) => `<button type="button" data-do="${name}" data-then="${then}">${text}</button>`;
+  showDialog(t("dialog.unsavedTitle"), `<p>${t(then === "menu" ? "dialog.unsavedMenu" : "dialog.unsavedReload")}</p>`,
+    closeButton(t("dialog.stay")) +
+    (then === "menu" && games.status === "failed" ? button("retry", t("banner.retry")) : "") +
+    button("keep", t("banner.keep")) +
+    button("export", t("banner.export")) +
+    button("discard", t("dialog.discard")));
+}
+
+/** Set by creating a game and cleared by opening any other. */
+let started = false;
+
+async function showGame(): Promise<void> {
+  const snapshot = await games.snapshot();
+  names = naming(content.content, snapshot.strings);
+  paint(
+    gameView({
+      snapshot,
+      view: snapshot.scene.view.kindView as View,
+      status: games.status,
+      nearLimit: games.nearLimit,
+      history: games.history(),
+      content: content.content,
+      names,
+      started,
+    }),
+  );
+}
+
+const said = (error: unknown): string => (error instanceof LoadError ? t(`load.${error.problem}`) : (error as Error).message);
+
+async function showTitle(problem = ""): Promise<void> {
+  let listed: readonly SlotSummary[] = [];
+  try {
+    listed = await platform.storage.list();
+  } catch {
+    problem = t("title.noList");
+  }
+  shown.clear();
+  const slots = [...listed].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  const describe = async (slot: SlotSummary) => {
+    // One slot that cannot even be read must not take the title screen down with it.
+    const result = await platform.storage.read(slot.slotId).catch((): ReadResult => ({ status: "inaccessible", cause: "read failed" }));
+    if (result.status === "ok" || result.status === "recovered" || result.status === "damaged") shown.set(slot.slotId, result.revision);
+    const record = result.status === "ok" || result.status === "recovered" ? result.record : undefined;
+    const damaged = result.status === "recovered"
+      ? t("save.recoverable")
+      : result.status === "damaged" ? t("save.damaged") : result.status === "inaccessible" ? t("save.inaccessible") : "";
+    if (!record) return { slot, label: t("save.unreadable"), problem: damaged, loadable: false, hasPrevious: false };
+    const hasPrevious = record.previous !== undefined;
+    try {
+      const week = await games.inspect(record.current, (scene) => (scene.view.kindView as View).calendar.currentWeek);
+      return { slot, label: t("save.week", { week }), problem: damaged, loadable: true, hasPrevious };
+    } catch (error) {
+      return { slot, label: t("save.unreadable"), problem: said(error), loadable: false, hasPrevious };
+    }
+  };
+  const saves = await Promise.all(slots.map(describe));
+  const latest = saves.find((s) => s.slot.slotId.startsWith("auto-") && s.loadable);
+  const row = ({ slot, label, problem, loadable, hasPrevious }: Awaited<ReturnType<typeof describe>>) => {
+    const kind = t(slot.slotId.startsWith("manual-") ? "save.copy" : "save.auto");
+    const when = slot.savedAt ? new Date(slot.savedAt).toLocaleString() : t("save.unknownTime");
+    const button = (name: string, text: string) =>
+      `<button type="button" data-do="${name}" data-slot="${esc(slot.slotId)}"${problem ? " data-damaged" : ""} data-key="${name}:${esc(slot.slotId)}" aria-label="${esc(t("save.label", { action: text, kind, label, when }))}">${text}</button>`;
+    return `<li><span><strong>${esc(label)}</strong> ${kind}, ${esc(when)}</span><div class="row">
+      ${loadable ? button("load", t(slot.status === "ok" ? "save.load" : "save.loadBackup")) : ""}${!loadable && hasPrevious ? button("recover", t("save.loadPrevious")) : ""}${shown.has(slot.slotId) ? button("delete", t("save.delete")) : ""}</div>
+      ${problem ? `<p class="why">${esc(problem)}</p>` : ""}</li>`;
+  };
+  paint(`<section class="title card">
+    <h1>${t("app.title")}</h1>
+    <p>${esc(t("title.pitch", { cash: money(startingCash) }))}</p>
+    ${platform.warning ? `<p class="banner">${t("title.noStorage")}</p>` : ""}
+    ${problem ? `<p class="banner" role="alert">${esc(problem)}</p>` : ""}
+    <div class="row">
+      ${latest ? `<button type="button" class="primary" data-do="load" data-slot="${esc(latest.slot.slotId)}" data-key="continue">${t("title.continue")}</button>` : ""}
+      <button type="button" ${latest ? "" : 'class="primary"'} data-do="new" data-key="new">${t("title.new")}</button>
+      <button type="button" data-do="import" data-key="import">${t("title.import")}</button>
+    </div>
+    <details data-key="seed"><summary>${t("title.seed")}</summary><label>${t("title.seedHelp")} <input id="seed" autocomplete="off" /></label></details>
+    ${saves.length ? `<h2>${t("title.saves")}</h2><ul class="saves">${saves.map(row).join("")}</ul>` : ""}
+  </section>`);
+}
+
+function refused(errors: readonly ValidationError[]): void {
+  const first = errors[0]!;
+  const planIndex = (first.details as { planIndex?: number } | undefined)?.planIndex;
+  const reason = names.text(first.messageKey, first.code);
+  const said = planIndex === undefined ? reason : t("dialog.refusedEntry", { number: planIndex + 1, reason });
+  showDialog(t("dialog.refusedTitle"), `<p>${esc(said)}</p>`, closeButton());
+}
+
+async function submit(actionId: string, params?: Record<string, string | number>): Promise<boolean> {
+  const result = await games.submit(actionId, params);
+  if (!result.ok) {
+    refused(result.errors);
+    return false;
+  }
+  // Planning changes nothing by itself, but a save made under older rules can owe a loss that the
+  // first accepted action settles.
+  const happened = {
+    changes: result.changes.filter((change) => change.visible),
+    messages: result.messages.filter((message) => message.visible),
+  };
+  if (happened.changes.length || happened.messages.length) {
+    const view = (await games.snapshot()).scene.view.kindView as View;
+    showDialog(t("dialog.happened"), report(happened, view.calendar.currentWeek, names, view.inventory), closeButton(t("dialog.carryOn")));
+  }
+  return true;
+}
+
+async function handle(button: HTMLElement): Promise<void> {
+  const data = button.dataset;
+  switch (data["do"]) {
+    case "close":
+      return dialog.close();
+    case "discard":
+      dialog.close();
+      if (data["then"] === "reload") {
+        await games.load(games.slotId!, "current", { discard: true });
+        started = false;
+        return showGame();
+      }
+      await games.close({ discard: true });
+      return showTitle();
+    case "new": {
+      const seed = app.querySelector<HTMLInputElement>("#seed")?.value.trim();
+      await games.newGame(seed || undefined);
+      started = true;
+      return showGame();
+    }
+    case "load": {
+      const { recovered } = await games.load(data["slot"]!);
+      started = false;
+      await showGame();
+      if (recovered) {
+        showDialog(t("dialog.backupTitle"), `<p>${t("dialog.backupBody")}</p>`, closeButton(t("dialog.carryOn")));
+      }
+      return;
+    }
+    case "recover":
+      await games.load(data["slot"]!, "previous");
+      started = false;
+      return showGame();
+    case "delete": {
+      const slotId = data["slot"]!;
+      const revision = shown.get(slotId);
+      if (revision === undefined) return showTitle(t("title.changed"));
+      const damaged = data["damaged"] !== undefined;
+      confirming = { slotId, revision, mode: damaged ? "quarantine" : "delete" };
+      return showDialog(t(damaged ? "dialog.removeTitle" : "dialog.deleteTitle"),
+        `<p>${t(damaged ? "dialog.removeBody" : "dialog.deleteBody")}</p>`,
+        `${closeButton(t("dialog.keepIt"))}<button type="button" data-do="delete-now">${t(damaged ? "dialog.remove" : "dialog.delete")}</button>`);
+    }
+    case "delete-now": {
+      const { slotId, revision, mode } = confirming!;
+      try {
+        await platform.storage.remove(slotId, revision, mode);
+      } catch (error) {
+        if (!(error instanceof SlotConflictError || error instanceof SlotDamagedError)) throw error;
+        dialog.close();
+        return showTitle(t("title.changed"));
+      }
+      dialog.close();
+      return showTitle();
+    }
+    case "import": {
+      const file = await platform.importFile();
+      if (file === undefined) return;
+      await games.importEnvelope(file);
+      started = false;
+      return showGame();
+    }
+    case "export":
+      return platform.exportFile("fast-lane-save.json", games.exportEnvelope());
+    case "copy":
+      await games.saveCopy();
+      return announce(t("announce.copied"));
+    case "menu":
+      if (games.status !== "saved") return askToLeave("menu");
+      await games.close();
+      return showTitle();
+    case "retry":
+    case "keep":
+      if (dialog.open) dialog.close();
+      await (data["do"] === "retry" ? games.retry() : games.keepAsNewSlot());
+      if (data["then"] === "menu") {
+        await games.close();
+        return showTitle();
+      }
+      return showGame();
+    case "reload":
+      if (games.status !== "saved") return askToLeave("reload");
+      await games.load(games.slotId!);
+      started = false;
+      return showGame();
+    case "plan": {
+      if (button.getAttribute("aria-disabled") === "true") return;
+      const params: Record<string, string | number> = { actionType: data["type"]! };
+      if (data["target"]) params["targetId"] = data["target"];
+      if (data["choice"]) params["choiceId"] = data["choice"];
+      const amount = app.querySelector<HTMLInputElement>(`input[data-amount="${CSS.escape(data["type"]!)}"]`);
+      if (amount) {
+        const cents = toCents(amount.value);
+        if (cents === undefined) return showDialog(t("dialog.refusedTitle"), `<p>${t("dialog.amount")}</p>`, closeButton());
+        Object.assign(params, { amountCents: cents });
+      }
+      if (await submit("plan.add", params)) announce(t("announce.added"));
+      return showGame();
+    }
+    case "route": {
+      if (button.getAttribute("aria-disabled") === "true") return;
+      const view = (await games.snapshot()).scene.view.kindView as View;
+      const route = view.planning.destinations.find((d) => d.locationId === data["target"])?.route ?? [];
+      for (const targetId of route) if (!(await submit("plan.add", { actionType: "travel", targetId }))) break;
+      announce(t("announce.added"));
+      return showGame();
+    }
+    case "remove":
+      await submit("plan.remove", { index: Number(data["index"]) });
+      return showGame();
+    case "clear":
+      await submit("plan.clear");
+      return showGame();
+    case "end": {
+      const view = (await games.snapshot()).scene.view.kindView as View;
+      const unanswered = view.pendingEventResponses.filter(
+        (event) => !view.plan.actions.some((a) => a.type === "respond_to_event" && a.targetId === event.id),
+      ).length;
+      if (unanswered) {
+        const waiting = unanswered === 1 ? t("dialog.answerOne") : t("dialog.answerMany", { count: unanswered });
+        return showDialog(t("dialog.answerTitle"), `<p>${waiting}</p>`, closeButton());
+      }
+      const lines = endWeekLines(view, names);
+      // The engine would refuse the week, so ending it is not offered while an entry is refused.
+      const confirm = view.planning.entries.every((e) => e.ok) ? `<button type="button" class="primary" data-do="end-now">${t("plan.end")}</button>` : "";
+      return showDialog(t("dialog.endTitle"), lines.map((l) => `<p>${esc(l)}</p>`).join("") || `<p>${t("end.plain")}</p>`,
+        `${closeButton(t("dialog.notYet"))}${confirm}`);
+    }
+    case "end-now": {
+      dialog.close();
+      const before = (await games.snapshot()).scene.view.kindView as View;
+      const result = await games.submit("end_week");
+      if (!result.ok) return refused(result.errors);
+      await showGame();
+      const week = {
+        changes: result.changes.filter((change) => change.visible),
+        messages: result.messages.filter((message) => message.visible),
+      };
+      showDialog(t("dialog.happened"), report(week, before.calendar.currentWeek, names, before.inventory), closeButton(t("dialog.carryOn")));
+      return;
+    }
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLElement>("[data-do]");
+  if (!button || busy) return;
+  busy = true;
+  void handle(button)
+    .catch(async (error: unknown) => {
+      if (dialog.open) dialog.close();
+      if ((error instanceof SaveBlockedError || error instanceof UnsavedError) && games.isOpen) return showGame();
+      if (error instanceof LoadError && !games.isOpen) return showTitle(said(error));
+      if (error instanceof SaveTooLargeError) {
+        // Part of a route may already have been taken.
+        await showGame();
+        return showDialog(t("dialog.fullTitle"), `<p>${t("dialog.full")}</p>`, `<button type="button" data-do="export">${t("banner.export")}</button>${closeButton()}`);
+      }
+      if (error instanceof SeedTooLongError) {
+        const length = app.querySelector<HTMLInputElement>("#seed")!.value.trim().length;
+        return showDialog(t("dialog.refusedTitle"), `<p>${esc(t("dialog.seed", { max: MAX_SEED_CHARS, count: length }))}</p>`, closeButton());
+      }
+      showDialog(t("dialog.wrong"), `<p>${esc(said(error))}</p>`, closeButton());
+    })
+    .finally(() => (busy = false));
+});
+
+async function boot(): Promise<void> {
+  platform = await detectPlatform("life-in-the-fast-lane");
+  games = new GameSessions({
+    engine: content.engine,
+    registry: content.registry,
+    storage: platform.storage,
+    campaignId: content.campaignId,
+    ...(platform.setUnsaved ? { onUnsaved: platform.setUnsaved } : {}),
+  });
+  // The browser shows its own wording, and a closed tab or a killed process may skip it.
+  window.addEventListener("beforeunload", (event) => {
+    if (games.unsaved) event.preventDefault();
+  });
+  await showTitle();
+}
+
+void boot().catch((error: unknown) => {
+  app.innerHTML = `<p class="banner" role="alert">${esc(t("app.failed", { reason: (error as Error).message }))}</p>`;
+});

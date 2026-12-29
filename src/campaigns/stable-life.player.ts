@@ -28,6 +28,11 @@ export function published() {
 /** The published campaign, or a copy of it that a test has cut down to the situation it needs. */
 export type Published = ReturnType<typeof published>;
 
+/** For a case that borrows to set itself up, and is not about the limit. */
+export function unlimited(portable: Published): void {
+  delete (portable.campaign.content as unknown as { borrowing?: unknown }).borrowing;
+}
+
 export function register(portable: Published) {
   return buildValidatedContentRegistry([fromPortable(portable).built], kinds);
 }

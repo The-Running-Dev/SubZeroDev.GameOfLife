@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { FOOD_SERVICE, Player, published, type Published } from "./stable-life.player.js";
+import { FOOD_SERVICE, Player, published, unlimited, type Published } from "./stable-life.player.js";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const content = (portable: Published) => portable.campaign.content as unknown as Json;
@@ -230,6 +230,7 @@ function agree(player: Player) {
 function drawless(cashCents: number, groceries: number) {
   return (p: Published) => {
     quiet(p);
+    unlimited(p);
     scenario(p).startingCashCents = cashCents;
     content(p).opportunities = [];
     for (const j of content(p).jobs) j.promotionPaths = [];

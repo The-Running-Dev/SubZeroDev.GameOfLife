@@ -198,6 +198,51 @@ describe("theft and borrowing", () => {
   });
 });
 
+describe("job requirements", () => {
+  /** Skill rewards raise a skill to their value, so the best single reward is the ceiling. */
+  it("can every one be met with the content that exists, to apply and to be promoted", () => {
+    const { jobs, courses, items, backgrounds } = content(published());
+    const ceiling = (skill: string) => Math.max(0, ...backgrounds.map((b: Json) => b.startingSkills?.[skill] ?? 0), ...courses
+      .flatMap((c: Json) => c.rewards)
+      .filter((r: Json) => r.type === "skill" && r.target === skill).map((r: Json) => r.value));
+    const reachable = (requirement: Json): boolean => {
+      if (requirement.type === "skill") {
+        const { field, operator, value } = requirement.condition;
+        return operator === "greater_or_equal" && ceiling(field.replace("player.skills.", "")) >= value;
+      }
+      if (requirement.type === "item") {
+        const wanted = requirement.condition.exists.where.value;
+        return items.some((i: Json) => i.id === wanted && i.purchasePriceCents !== undefined);
+      }
+      return false; // A kind of requirement this test does not know has not been shown reachable.
+    };
+    const unreachable = jobs.flatMap((job: Json) => [
+      ...job.requirements.map((r: Json) => [job.id, r]),
+      ...job.promotionPaths.flatMap((path: Json) => path.requirements.map((r: Json) => [`${job.id} to ${path.toJobId}`, r])),
+    ]).filter(([, r]: Json) => !reachable(r)).map(([where, r]: Json) => `${where}: ${JSON.stringify(r.condition)}`);
+    expect(unreachable).toEqual([]);
+  });
+});
+
+describe("the top-paid job", () => {
+  it("asks for more skill than any job below it, at a level a course can give, and can say no", () => {
+    const { jobs, courses } = content(published());
+    const skillNeeded = (job: Json) => Math.max(0, ...job.requirements
+      .filter((r: Json) => r.type === "skill").map((r: Json) => r.condition.value));
+    const [top, ...rest] = [...jobs].sort((a: Json, b: Json) =>
+      b.compensation.baseWeeklyPayCents - a.compensation.baseWeeklyPayCents);
+    expect(top.id).toBe("job-wifi-scapegoat");
+    for (const job of rest) expect(skillNeeded(top), job.id).toBeGreaterThan(skillNeeded(job));
+    const taught = courses.flatMap((c: Json) => c.rewards)
+      .filter((r: Json) => r.type === "skill" && r.target === top.hiringCheck.skill).map((r: Json) => r.value);
+    expect(Math.max(...taught)).toBeGreaterThanOrEqual(skillNeeded(top));
+    expect(top.hiringCheck.difficulty).toBeGreaterThan(skillNeeded(top));
+    // Being promoted into it asks no less than applying.
+    const promotions = rest.flatMap((job: Json) => job.promotionPaths).filter((p: Json) => p.toJobId === top.id);
+    for (const path of promotions) expect(skillNeeded(path)).toBe(skillNeeded(top));
+  });
+});
+
 describe("reward values", () => {
   /** One valid and one bad form of each reward type. */
   const rewards: [string, Json, Json][] = [

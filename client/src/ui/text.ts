@@ -1,0 +1,102 @@
+import type { SessionActionResult, StateChange, StringTable } from "@the-running-dev/game-engine";
+import type { GameContent } from "../content.js";
+import { t, term, type Key } from "./strings.js";
+
+const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+export const esc = (value: unknown): string => String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]!);
+
+/**
+ * The cents an amount field's text names, or `undefined` when it names none exactly. Read from
+ * the digits, so nothing is rounded: whether the amount is allowed is the engine's to say.
+ */
+export function toCents(text: string): number | undefined {
+  const match = /^(\d*)(?:\.(\d{0,2}))?$/.exec(text.trim());
+  if (!match || !(match[1] || match[2])) return undefined;
+  const cents = Number(match[1] || "0") * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents > 0 && Number.isSafeInteger(cents) ? cents : undefined;
+}
+
+export const money = (cents: number): string =>
+  `${cents < 0 ? "−" : ""}$${(Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+
+export const humanize = (id: string): string => {
+  const words = id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_\-.]+/g, " ").trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+type Named = { id: string; nameKey?: string; titleKey?: string; labelKey?: string };
+
+export function naming(content: GameContent["content"], strings: StringTable) {
+  const byId = new Map<string, Named>();
+  const definitions = [content.jobs, content.courses, content.housing, content.items, content.events, content.npcs, content.locations, content.skills, content.employers, content.opportunities, content.goals, content.achievements] as unknown as Named[][];
+  for (const list of definitions) for (const entry of list ?? []) byId.set(entry.id, entry);
+  const text = (key: string | undefined, fallback: string): string => (key && strings[key]) || humanize(fallback);
+  return {
+    text,
+    name: (id: string): string => {
+      const entry = byId.get(id);
+      return text(entry?.titleKey ?? entry?.nameKey ?? entry?.labelKey, id);
+    },
+  };
+}
+
+export type Naming = ReturnType<typeof naming>;
+
+export interface Line {
+  what: string;
+  amount: string;
+  why: string;
+}
+
+/**
+ * One line of a week's report, or `undefined` for a change that is the engine's own bookkeeping.
+ * Only what is listed here is shown, so a new kind of state stays out until it is given words.
+ */
+export function describeChange(change: StateChange, names: Naming): Line | undefined {
+  const { path, value, previous, op } = change;
+  const line = (what: string, amount: string): Line => ({
+    what,
+    amount,
+    why: names.text(`simulation.reason.${change.reason}`, change.reason),
+  });
+  const segments = path.split(".");
+  const last = segments.at(-1)!;
+  const id = segments.at(-2) ?? "";
+  const before = previous === undefined ? "" : `${/Cents$/.test(last) ? money(Number(previous)) : humanize(String(previous))} → `;
+  const signed = (amount: string) => (op === "increment" ? `+${amount}` : op === "decrement" ? `−${amount}` : `${before}${amount}`);
+  let m: RegExpMatchArray | null;
+
+  if ((m = path.match(/^player\.needs\.(\w+)$/))) {
+    // The change only: the meters include belongings and traits, so totals here would disagree.
+    const delta = op === "set" ? Number(value) - Number(previous ?? value) : op === "decrement" ? -Number(value) : Number(value);
+    return delta === 0 ? undefined : line(t(`need.${m[1]}` as Key), `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`);
+  }
+  if (/^player\.(finances|housing)\.\w+Cents$/.test(path)) return line(humanize(last.replace(/Cents$/, "")), signed(money(Number(value))));
+  if (path === "player.housing.evictionStage") return line(t("change.eviction"), term("eviction", String(value)));
+  if (path === "player.housing.definitionId") return line(t("change.home"), names.name(String(value)));
+  if (path === "player.career.currentEmployment.jobId") return line(t("change.job"), value ? names.name(String(value)) : t("life.none"));
+  if (path === "player.career.currentEmployment.weeklyPayCents") return line(t("change.pay"), signed(money(Number(value))));
+  // A warning taken back arrives with the reason a warning is given for.
+  if (path === "player.career.currentEmployment.warnings" && Number(value) < Number(previous)) {
+    return { ...line(t("change.work", { what: humanize(last).toLowerCase() }), signed(String(value))), why: t("change.warningCleared") };
+  }
+  if (/^player\.career\.currentEmployment\.(performance|attendanceRatio|warnings)$/.test(path)) return line(t("change.work", { what: humanize(last).toLowerCase() }), signed(String(value)));
+  if (path === "player.career.highestTierAchieved") return line(t("change.tier"), term("tier", String(value)));
+  if ((m = path.match(/^player\.career\.history\.(.+)$/))) return line(t("change.leftJob"), names.name(m[1]!));
+  if (/^player\.career\.pendingApplications\..+\.resolvesWeek$/.test(path)) return line(t("change.applied", { job: names.name(id) }), t("change.answer", { week: Number(value) }));
+  if (/^player\.education\.enrollments\..+\.status$/.test(path)) return line(names.name(id), humanize(String(value)));
+  if (/^player\.education\.enrollments\..+\.tuitionPaidCents$/.test(path)) return line(t("change.tuition", { course: names.name(id) }), money(Number(value)));
+  if (path === "player.education.credentials") return line(t("change.qualification"), t("change.earned"));
+  if ((m = path.match(/^player\.skills\.(.+)$/))) return line(t("change.skill", { skill: humanize(m[1]!.split(".").at(-1)!) }), signed(String(value)));
+  if (/^player\.inventory\..+\.definitionId$/.test(path)) return line(t("change.acquired"), names.name(String(value)));
+  if (path.startsWith("activeOpportunities.")) {
+    return line(t(change.reason === "opportunity_expired" ? "change.gone" : "change.opportunity"), names.name(String(value)));
+  }
+  if ((m = path.match(/^achieved\.(.+)$/))) return line(t("change.achievement"), names.name(m[1]!));
+  if ((m = path.match(/^checks\.([^.]+)/))) return line(t("change.chance", { name: names.name(m[1]!) }), humanize(String(value)));
+  if (path === "calendar.committedTimeUnits") return line(t("change.committed"), String(value));
+  return undefined;
+}
+
+export const describeMessage = (message: SessionActionResult["messages"][number], names: Naming): string =>
+  names.text(message.key, message.key.split(".").slice(-2).join(" "));

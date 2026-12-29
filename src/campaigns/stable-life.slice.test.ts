@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { StateChange } from "@the-running-dev/game-engine";
 
-import { CLERICAL, FOOD_SERVICE, Player, playWeek, published, type CareerPath } from "./stable-life.player.js";
+import { CLERICAL, FOOD_SERVICE, Player, unlimited, playWeek, published, type CareerPath } from "./stable-life.player.js";
 
 const resolution = (player: Player) => player.kind.resolution?.resolution;
 
@@ -136,7 +136,7 @@ describe("money, goods and the room", () => {
   });
 
   it("lends, charges interest and takes repayment", () => {
-    const player = new Player().goTo("bank").plan("borrow_money", undefined, { amountCents: 10_000 });
+    const player = new Player("playthrough", unlimited).goTo("bank").plan("borrow_money", undefined, { amountCents: 10_000 });
     const cash = player.cash;
     player.endWeek();
     // The loan arrives and the rent leaves in the same week.
@@ -151,13 +151,13 @@ describe("money, goods and the room", () => {
   });
 
   it("puts missed rent into arrears, lets it be paid, and evicts a tenant who never does", () => {
-    const payer = new Player().goTo("bank").plan("borrow_money", undefined, { amountCents: 100_000 });
+    const payer = new Player("playthrough", unlimited).goTo("bank").plan("borrow_money", undefined, { amountCents: 100_000 });
     payer.endWeek();
     const idle = new Player();
     for (let week = 0; week < 3; week++) idle.answer().endWeek();
     expect(idle.kind.player.housing.overdueRentCents).toBeGreaterThan(0);
 
-    const late = new Player().answer().endWeek().answer().endWeek().answer().endWeek();
+    const late = new Player("playthrough", unlimited).answer().endWeek().answer().endWeek().answer().endWeek();
     late.goTo("bank").plan("borrow_money", undefined, { amountCents: 100_000 }).plan("pay_bills").endWeek();
     expect(late.kind.player.housing.overdueRentCents).toBe(0);
 
