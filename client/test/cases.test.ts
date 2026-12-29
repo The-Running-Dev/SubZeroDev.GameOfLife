@@ -27,7 +27,7 @@ const sessions = (storage: MemorySaveStorage, game = content): GameSessions =>
 
 async function stored(envelope: string): Promise<MemorySaveStorage> {
   const storage = new MemorySaveStorage();
-  await storage.write("auto-x", envelope, 0);
+  await storage.write("auto-x", envelope, null);
   return storage;
 }
 

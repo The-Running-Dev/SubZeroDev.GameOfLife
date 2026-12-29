@@ -940,3 +940,14 @@ Context: the boiler event needed `player.housing.damage > 30` and the inspection
 Chosen: gate them on the week (the inspection also on living in the rented room), and lengthen their cooldown to 40 weeks. Scripted wins were 6/10 by food service and 6/10 clerical, against 6/10 and 7/10 before; the winning seeds in the slice tests changed.
 Rejected: a resentment drift rule, which would raise every relationship's resentment and change other events that read it; keeping the old cooldowns, which took food service to 3/10.
 Reversibility: cheap
+
+### 2026-12-29 — Saves are compared by what was read, not by a generation number
+Context: an independent review of the client found that generations restart when a slot is re-created, so a stale
+window could write over a replacement; that deletion read the latest generation after the player confirmed; and
+that an envelope corrupted under an unchanged generation could be overwritten.
+Chosen: storage returns an opaque revision naming the exact stored bytes, with a random id per write, and every
+write and removal must present it. The record format and the engine's envelope are unchanged.
+Rejected: a separate slot incarnation id, which fixes re-creation but not bytes changed under the same generation.
+A content hash of the envelope alone, which cannot tell a re-created slot from the one it replaced. A new record
+format, which would strand an earlier build for no gain.
+Reversibility: cheap before the first release.

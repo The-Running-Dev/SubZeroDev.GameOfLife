@@ -63,7 +63,12 @@ public partial class MainWindow : Window, IFileDialogs
             options.AdditionalBrowserArguments = $"--remote-debugging-port={int.Parse(port)}";
         Trace("creating WebView2 environment");
 #endif
-        var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(data, "webview"), options: options);
+        var webview = Path.Combine(data, "webview");
+#if TEST_BUILD
+        // Lets two instances share one save folder, each with its own browser and debug port.
+        if (Environment.GetEnvironmentVariable("FASTLANE_WEBVIEW_DIR") is { Length: > 0 } profile) webview = profile;
+#endif
+        var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: webview, options: options);
         await View.EnsureCoreWebView2Async(environment);
         var core = View.CoreWebView2;
 #if TEST_BUILD
@@ -81,6 +86,14 @@ public partial class MainWindow : Window, IFileDialogs
         core.SetVirtualHostNameToFolderMapping(HostName, Path.Combine(AppContext.BaseDirectory, "wwwroot"), CoreWebView2HostResourceAccessKind.DenyCors);
 
         core.NavigationStarting += (_, e) => e.Cancel = !IsBundled(e.Uri);
+        // A new document has no unsaved game. A cancelled navigation never gets this far.
+        core.ContentLoading += (_, _) => bridge.Unsaved = false;
+        Closing += (_, e) =>
+        {
+            if (!bridge.Unsaved) return;
+            e.Cancel = MessageBox.Show(this, "The latest change is not saved. Closing the window will lose it.\n\nClose anyway?",
+                Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes;
+        };
         core.NewWindowRequested += (_, e) => e.Handled = true;
         core.DownloadStarting += (_, e) => e.Cancel = true;
         core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;

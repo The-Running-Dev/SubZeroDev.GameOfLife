@@ -1,11 +1,11 @@
-import { SlotConflictError, SlotDamagedError, type ReadResult, type SaveStorage, type SlotSummary } from "./storage.js";
+import { SlotConflictError, SlotDamagedError, SlotInaccessibleError, type ReadResult, type RemoveMode, type Revision, type SaveStorage, type SlotSummary } from "./storage.js";
 
 /**
- * The client half of the Windows host bridge, protocol version 1. The other half is
+ * The client half of the Windows host bridge, protocol version 2. The other half is
  * `host/src/FastLane.Host.Core/Bridge.cs`. Every request carries an id and is answered exactly
  * once; a write succeeds only when the host has acknowledged the file replacement.
  */
-export const BRIDGE_VERSION = 1;
+export const BRIDGE_VERSION = 2;
 
 export interface BridgeTransport {
   postMessage(message: string): void;
@@ -61,6 +61,7 @@ export class Bridge implements SaveStorage {
         if (response.ok) resolve(response.result ?? undefined);
         else if (response.error?.code === "conflict") reject(new SlotConflictError(String(fields["slotId"])));
         else if (response.error?.code === "damaged") reject(new SlotDamagedError(String(fields["slotId"])));
+        else if (response.error?.code === "inaccessible") reject(new SlotInaccessibleError(String(fields["slotId"])));
         else reject(new BridgeError(response.error?.code ?? "unknown", response.error?.message ?? "The app refused."));
       });
       this.transport.postMessage(JSON.stringify({ v: BRIDGE_VERSION, id, op, ...fields }));
@@ -75,12 +76,17 @@ export class Bridge implements SaveStorage {
     return (await this.call("read", { slotId })) as ReadResult;
   }
 
-  async write(slotId: string, envelope: string, expectedGeneration: number): Promise<number> {
-    return (await this.call("write", { slotId, envelope, expectedGeneration })) as number;
+  async write(slotId: string, envelope: string, expected: Revision | null): Promise<Revision> {
+    return (await this.call("write", { slotId, envelope, expected })) as Revision;
   }
 
-  async remove(slotId: string, expectedGeneration: number | "damaged"): Promise<void> {
-    await this.call("remove", { slotId, expectedGeneration });
+  async remove(slotId: string, observed: Revision, mode: RemoveMode): Promise<void> {
+    await this.call("remove", { slotId, observed, mode });
+  }
+
+  /** So that closing the window can ask first. */
+  async setUnsaved(value: boolean): Promise<void> {
+    await this.call("unsaved", { value });
   }
 
   async exportFile(name: string, envelope: string): Promise<void> {

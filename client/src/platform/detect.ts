@@ -8,6 +8,8 @@ export interface Platform {
   /** Shown to the player when saves will not survive closing the window. */
   readonly warning?: string;
   exportFile(name: string, envelope: string): Promise<void>;
+  /** Told whenever the open game is or stops being unsaved, so closing can warn. */
+  setUnsaved?(value: boolean): void;
   /** The chosen file's text, or `undefined` when the player cancels. */
   importFile(): Promise<string | undefined>;
 }
@@ -37,7 +39,7 @@ export async function detectPlatform(database: string): Promise<Platform> {
   const transport = windowsTransport();
   if (transport) {
     const bridge = new Bridge(transport);
-    return { storage: bridge, exportFile: (n, e) => bridge.exportFile(n, e), importFile: () => bridge.importFile() };
+    return { storage: bridge, setUnsaved: (value) => void bridge.setUnsaved(value).catch(() => undefined), exportFile: (n, e) => bridge.exportFile(n, e), importFile: () => bridge.importFile() };
   }
   const files = { exportFile: download, importFile: pick };
   try {

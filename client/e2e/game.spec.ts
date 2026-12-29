@@ -245,16 +245,17 @@ test("keeps the title screen and New game when a slot cannot be read at all", as
           const request = JSON.parse(message) as { id: string; op: string };
           const reply =
             request.op === "list"
-              ? { ok: true, result: [{ slotId: "auto-x", generation: 0, savedAt: "", status: "damaged" }] }
+              ? { ok: true, result: [{ slotId: "auto-x", generation: 0, savedAt: "", status: "inaccessible" }] }
               : { ok: false, error: { code: "storage", message: "The file could not be written or read." } };
-          setTimeout(() => listeners.forEach((l) => l({ data: JSON.stringify({ v: 1, id: request.id, ...reply }) })), 5);
+          setTimeout(() => listeners.forEach((l) => l({ data: JSON.stringify({ v: 2, id: request.id, ...reply }) })), 5);
         },
       },
     };
   });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
-  await expect(page.getByRole("listitem")).toContainText("This save is damaged.");
+  await expect(page.getByRole("listitem")).toContainText("This save cannot be read right now.");
+  await expect(page.locator('[data-do="delete"]')).toHaveCount(0);
   await expect(page.locator("#app")).toContainText("$350.00");
 });
 
@@ -365,3 +366,121 @@ async function newGameFromMenu(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Menu" }).click();
   await newGame(page);
 }
+
+/** Changes the only stored record behind the app's back. */
+const rewrite = (page: Page, fields: Record<string, unknown>): Promise<string> =>
+  page.evaluate(
+    (changes) =>
+      new Promise<string>((resolve) => {
+        const open = indexedDB.open("life-in-the-fast-lane");
+        open.onsuccess = () => {
+          const table = open.result.transaction("slots", "readwrite").objectStore("slots");
+          const all = table.getAll();
+          all.onsuccess = () => {
+            const row = { ...all.result[0], ...changes };
+            table.put(row);
+            table.transaction.oncomplete = () => (open.result.close(), resolve(JSON.stringify(row)));
+          };
+        };
+      }),
+    fields,
+  );
+
+const records = (page: Page): Promise<string[]> =>
+  page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const open = indexedDB.open("life-in-the-fast-lane");
+        open.onsuccess = () => {
+          const all = open.result.transaction("slots").objectStore("slots").getAll();
+          all.onsuccess = () => (open.result.close(), resolve(all.result.map((row) => JSON.stringify(row))));
+        };
+      }),
+  );
+
+test("F3: does not write over a record spoiled under an unchanged generation", async ({ page }) => {
+  await newGame(page);
+  const spoiled = await rewrite(page, { current: "not a save" });
+  await option(page, /^Market/).click();
+  await expect(page.getByRole("alert")).toContainText("changed in another window");
+  expect(await records(page)).toEqual([spoiled]);
+});
+
+test("F2: a confirmation applies only to the save that was shown", async ({ page, context }) => {
+  await newGame(page);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.locator('[data-do="delete"]').click();
+
+  const other = await context.newPage();
+  await other.goto("/");
+  await other.getByRole("button", { name: "Continue" }).click();
+  await option(other, /^Market/).click();
+  await expect(plan(other)).toContainText("Travel to Market");
+  const theirs = await records(other);
+
+  await page.locator('[data-do="delete-now"]').click();
+  await expect(page.getByRole("alert")).toContainText("nothing was removed");
+  expect(await records(page)).toEqual(theirs);
+  // The list was refreshed, so the same choice now applies to what is there.
+  await page.locator('[data-do="delete"]').click();
+  await page.locator('[data-do="delete-now"]').click();
+  await expect(page.getByRole("listitem")).toHaveCount(0);
+});
+
+test("F4: does not drop unsaved progress without being told to", async ({ page }) => {
+  const warns = () =>
+    page.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+  await newGame(page);
+  expect(await warns()).toBe(false);
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    Object.assign(window, { restorePut: () => void (IDBObjectStore.prototype.put = put) });
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    };
+  });
+  await option(page, /^Market/).click();
+  await expect(page.getByRole("alert")).toContainText("Not saved");
+  expect(await warns()).toBe(true);
+
+  const asked = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(asked).toContainText("This game is not saved");
+  await asked.getByRole("button", { name: "Stay here" }).click();
+  await expect(plan(page)).toContainText("Travel to Market");
+
+  // Neither a failed save nor a download gives the game up.
+  await page.getByRole("button", { name: "Menu" }).click();
+  const download = page.waitForEvent("download");
+  await asked.getByRole("button", { name: "Export this game" }).click();
+  await download;
+  await asked.getByRole("button", { name: "Keep this game in a new slot" }).click();
+  await expect(page.getByRole("alert")).toContainText("Not saved");
+  await expect(plan(page)).toContainText("Travel to Market");
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await asked.getByRole("button", { name: "Discard my progress" }).click();
+  await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
+  expect(await warns()).toBe(false);
+});
+
+test("F4: asks before loading the other window's game over this one", async ({ page, context }) => {
+  await newGame(page);
+  const other = await context.newPage();
+  await other.goto("/");
+  await other.getByRole("button", { name: "Continue" }).click();
+  await option(other, /^Market/).click();
+  await expect(plan(other)).toContainText("Travel to Market");
+
+  await option(page, /^Recreation Area/).click();
+  await page.getByRole("button", { name: "Load the other one" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Stay here" }).click();
+  await expect(plan(page)).toContainText("Travel to Recreation Area");
+  await page.getByRole("button", { name: "Load the other one" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Discard my progress" }).click();
+  await expect(plan(page)).toContainText("Travel to Market");
+});

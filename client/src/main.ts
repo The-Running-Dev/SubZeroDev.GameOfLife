@@ -2,8 +2,8 @@ import type { PortableCampaign, ValidationError } from "@the-running-dev/game-en
 import portable from "../../content/stable-life.json";
 import { loadGameContent } from "./content.js";
 import { detectPlatform, type Platform } from "./platform/detect.js";
-import { GameSessions, LoadError, SaveBlockedError } from "./platform/session.js";
-import type { ReadResult, SlotSummary } from "./platform/storage.js";
+import { GameSessions, LoadError, SaveBlockedError, UnsavedError } from "./platform/session.js";
+import { SlotConflictError, SlotDamagedError, type ReadResult, type RemoveMode, type Revision, type SlotSummary } from "./platform/storage.js";
 import { t } from "./ui/strings.js";
 import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
 import { esc, money, naming, type Naming } from "./ui/text.js";
@@ -48,6 +48,21 @@ function paint(html: string): void {
   if (key) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus();
 }
 
+/** What the title screen showed for each slot: a confirmation applies to that and nothing later. */
+const shown = new Map<string, Revision>();
+let confirming: { slotId: string; revision: Revision; mode: RemoveMode } | undefined;
+
+/** Leaving the game on screen, when it is not saved: every way out, and staying. */
+function askToLeave(then: "menu" | "reload"): void {
+  const button = (name: string, text: string) => `<button type="button" data-do="${name}" data-then="${then}">${text}</button>`;
+  showDialog(t("dialog.unsavedTitle"), `<p>${t(then === "menu" ? "dialog.unsavedMenu" : "dialog.unsavedReload")}</p>`,
+    closeButton(t("dialog.stay")) +
+    (then === "menu" && games.status === "failed" ? button("retry", t("banner.retry")) : "") +
+    button("keep", t("banner.keep")) +
+    button("export", t("banner.export")) +
+    button("discard", t("dialog.discard")));
+}
+
 /** Set by creating a game and cleared by opening any other. */
 let started = false;
 
@@ -70,14 +85,22 @@ async function showGame(): Promise<void> {
 const said = (error: unknown): string => (error instanceof LoadError ? t(`load.${error.problem}`) : (error as Error).message);
 
 async function showTitle(problem = ""): Promise<void> {
-  const slots = [...(await platform.storage.list())].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  let listed: readonly SlotSummary[] = [];
+  try {
+    listed = await platform.storage.list();
+  } catch {
+    problem = t("title.noList");
+  }
+  shown.clear();
+  const slots = [...listed].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   const describe = async (slot: SlotSummary) => {
     // One slot that cannot even be read must not take the title screen down with it.
-    const result = await platform.storage.read(slot.slotId).catch((): ReadResult => ({ status: "damaged", cause: "read failed" }));
+    const result = await platform.storage.read(slot.slotId).catch((): ReadResult => ({ status: "inaccessible", cause: "read failed" }));
+    if (result.status === "ok" || result.status === "recovered" || result.status === "damaged") shown.set(slot.slotId, result.revision);
     const record = result.status === "ok" || result.status === "recovered" ? result.record : undefined;
     const damaged = result.status === "recovered"
       ? t("save.recoverable")
-      : result.status === "damaged" ? t("save.damaged") : "";
+      : result.status === "damaged" ? t("save.damaged") : result.status === "inaccessible" ? t("save.inaccessible") : "";
     if (!record) return { slot, label: t("save.unreadable"), problem: damaged, loadable: false, hasPrevious: false };
     const hasPrevious = record.previous !== undefined;
     try {
@@ -95,7 +118,7 @@ async function showTitle(problem = ""): Promise<void> {
     const button = (name: string, text: string) =>
       `<button type="button" data-do="${name}" data-slot="${esc(slot.slotId)}"${problem ? " data-damaged" : ""} data-key="${name}:${esc(slot.slotId)}" aria-label="${esc(t("save.label", { action: text, kind, label, when }))}">${text}</button>`;
     return `<li><span><strong>${esc(label)}</strong> ${kind}, ${esc(when)}</span><div class="row">
-      ${loadable ? button("load", t(slot.status === "ok" ? "save.load" : "save.loadBackup")) : ""}${!loadable && hasPrevious ? button("recover", t("save.loadPrevious")) : ""}${button("delete", t("save.delete"))}</div>
+      ${loadable ? button("load", t(slot.status === "ok" ? "save.load" : "save.loadBackup")) : ""}${!loadable && hasPrevious ? button("recover", t("save.loadPrevious")) : ""}${shown.has(slot.slotId) ? button("delete", t("save.delete")) : ""}</div>
       ${problem ? `<p class="why">${esc(problem)}</p>` : ""}</li>`;
   };
   paint(`<section class="title card">
@@ -132,6 +155,15 @@ async function handle(button: HTMLElement): Promise<void> {
   switch (data["do"]) {
     case "close":
       return dialog.close();
+    case "discard":
+      dialog.close();
+      if (data["then"] === "reload") {
+        await games.load(games.slotId!, "current", { discard: true });
+        started = false;
+        return showGame();
+      }
+      await games.close({ discard: true });
+      return showTitle();
     case "new": {
       const seed = app.querySelector<HTMLInputElement>("#seed")?.value.trim();
       await games.newGame(seed || undefined);
@@ -152,18 +184,23 @@ async function handle(button: HTMLElement): Promise<void> {
       started = false;
       return showGame();
     case "delete": {
+      const slotId = data["slot"]!;
+      const revision = shown.get(slotId);
+      if (revision === undefined) return showTitle(t("title.changed"));
       const damaged = data["damaged"] !== undefined;
+      confirming = { slotId, revision, mode: damaged ? "quarantine" : "delete" };
       return showDialog(t(damaged ? "dialog.removeTitle" : "dialog.deleteTitle"),
         `<p>${t(damaged ? "dialog.removeBody" : "dialog.deleteBody")}</p>`,
-        `${closeButton(t("dialog.keepIt"))}<button type="button" data-do="delete-now" data-slot="${esc(data["slot"]!)}"${damaged ? " data-damaged" : ""}>${t(damaged ? "dialog.remove" : "dialog.delete")}</button>`);
+        `${closeButton(t("dialog.keepIt"))}<button type="button" data-do="delete-now">${t(damaged ? "dialog.remove" : "dialog.delete")}</button>`);
     }
     case "delete-now": {
-      const slotId = data["slot"]!;
-      if (data["damaged"] !== undefined) {
-        await platform.storage.remove(slotId, "damaged");
-      } else {
-        const result = await platform.storage.read(slotId);
-        if (result.status === "ok") await platform.storage.remove(slotId, result.record.generation);
+      const { slotId, revision, mode } = confirming!;
+      try {
+        await platform.storage.remove(slotId, revision, mode);
+      } catch (error) {
+        if (!(error instanceof SlotConflictError || error instanceof SlotDamagedError)) throw error;
+        dialog.close();
+        return showTitle(t("title.changed"));
       }
       dialog.close();
       return showTitle();
@@ -181,14 +218,20 @@ async function handle(button: HTMLElement): Promise<void> {
       await games.saveCopy();
       return announce(t("announce.copied"));
     case "menu":
+      if (games.status !== "saved") return askToLeave("menu");
+      await games.close();
       return showTitle();
     case "retry":
-      await games.retry();
-      return showGame();
     case "keep":
-      await games.keepAsNewSlot();
+      if (dialog.open) dialog.close();
+      await (data["do"] === "retry" ? games.retry() : games.keepAsNewSlot());
+      if (data["then"] === "menu") {
+        await games.close();
+        return showTitle();
+      }
       return showGame();
     case "reload":
+      if (games.status !== "saved") return askToLeave("reload");
       await games.load(games.slotId!);
       started = false;
       return showGame();
@@ -258,7 +301,7 @@ document.addEventListener("click", (event) => {
   void handle(button)
     .catch(async (error: unknown) => {
       if (dialog.open) dialog.close();
-      if (error instanceof SaveBlockedError && games.isOpen) return showGame();
+      if ((error instanceof SaveBlockedError || error instanceof UnsavedError) && games.isOpen) return showGame();
       if (error instanceof LoadError && !games.isOpen) return showTitle(said(error));
       showDialog(t("dialog.wrong"), `<p>${esc(said(error))}</p>`, closeButton());
     })
@@ -272,6 +315,11 @@ async function boot(): Promise<void> {
     registry: content.registry,
     storage: platform.storage,
     campaignId: content.campaignId,
+    ...(platform.setUnsaved ? { onUnsaved: platform.setUnsaved } : {}),
+  });
+  // The browser shows its own wording, and a closed tab or a killed process may skip it.
+  window.addEventListener("beforeunload", (event) => {
+    if (games.unsaved) event.preventDefault();
   });
   await showTitle();
 }

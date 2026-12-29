@@ -19,7 +19,7 @@ import {
   type SessionPersistence,
   type StringTable,
 } from "@the-running-dev/game-engine";
-import { SlotConflictError, SlotDamagedError, type SaveStorage } from "./storage.js";
+import { SlotConflictError, SlotDamagedError, type Revision, type SaveStorage } from "./storage.js";
 
 type SaveRecord = Parameters<SessionPersistence["saves"]["put"]>[0];
 type SessionRecordValue = Parameters<SessionPersistence["sessions"]["put"]>[0];
@@ -27,7 +27,7 @@ type SessionRecordValue = Parameters<SessionPersistence["sessions"]["put"]>[0];
 /** A size check before parsing, over 40 times the largest measured year (client/README.md). */
 export const MAX_ENVELOPE_CHARS = 2 * 1024 * 1024;
 
-export type LoadProblem = "damaged" | "unreadable_version" | "other_game" | "too_large" | "missing";
+export type LoadProblem = "damaged" | "unreadable_version" | "other_game" | "too_large" | "missing" | "inaccessible";
 
 const MESSAGES: Record<LoadProblem, string> = {
   damaged: "The save is damaged.",
@@ -35,6 +35,7 @@ const MESSAGES: Record<LoadProblem, string> = {
   other_game: "The save is not for this game.",
   too_large: "The file is too large to be a save.",
   missing: "There is no save there.",
+  inaccessible: "The save cannot be read right now.",
 };
 
 export class LoadError extends Error {
@@ -75,6 +76,19 @@ export class SaveBlockedError extends Error {
   }
 }
 
+/** A step that would drop progress that is not saved anywhere, without being told to. */
+export class UnsavedError extends Error {
+  constructor() {
+    super("The game is not saved.");
+    this.name = "UnsavedError";
+  }
+}
+
+export interface Leave {
+  /** The player has chosen to lose the unsaved progress. */
+  discard?: boolean;
+}
+
 type Week = { changes: SessionActionResult["changes"]; messages: SessionActionResult["messages"] };
 
 /** The replay behind `history()`, kept so each repaint only replays what is new. */
@@ -88,7 +102,8 @@ interface Replayed {
 interface Open {
   sessionId: string;
   slotId: string;
-  generation: number;
+  /** What this window last read or wrote in the slot; `null` before its first write. */
+  revision: Revision | null;
   /** The latest envelope the engine produced, written or not. */
   envelope: string;
   status: SaveStatus;
@@ -102,7 +117,13 @@ export class GameSessions {
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
-    private readonly options: { engine: Engine; registry: ContentRegistry; storage: SaveStorage; campaignId: string },
+    private readonly options: {
+      engine: Engine;
+      registry: ContentRegistry;
+      storage: SaveStorage;
+      campaignId: string;
+      onUnsaved?: (value: boolean) => void;
+    },
   ) {
     const sessions = new Map<string, SessionRecordValue>();
     this.layer = createSessionLayer({
@@ -142,6 +163,33 @@ export class GameSessions {
 
   get status(): SaveStatus {
     return this.open?.status ?? "saved";
+  }
+
+  /** Whether closing now would lose progress. */
+  get unsaved(): boolean {
+    return this.reported;
+  }
+
+  private reported = false;
+
+  private report(unsaved: boolean): void {
+    if (unsaved === this.reported) return;
+    this.reported = unsaved;
+    this.options.onUnsaved?.(unsaved);
+  }
+
+  private guard({ discard }: Leave): void {
+    if (this.status !== "saved" && !discard) throw new UnsavedError();
+  }
+
+  /** Leaves the open game. Refuses while it is unsaved. */
+  close(leave: Leave = {}): Promise<void> {
+    return this.exclusive(async () => {
+      this.guard(leave);
+      if (this.open) await this.layer.deleteSession(this.open.sessionId);
+      this.open = undefined;
+      this.report(false);
+    });
   }
 
   get slotId(): string | undefined {
@@ -200,16 +248,20 @@ export class GameSessions {
   private async replaceOpen(open: Open): Promise<void> {
     if (this.open) await this.layer.deleteSession(this.open.sessionId);
     this.open = open;
+    this.report(open.status !== "saved");
   }
 
   private async flush(open: Open): Promise<void> {
+    this.report(true);
     try {
-      open.generation = await this.options.storage.write(open.slotId, open.envelope, open.generation);
+      open.revision = await this.options.storage.write(open.slotId, open.envelope, open.revision);
       open.status = "saved";
     } catch (error) {
       open.status = error instanceof SlotConflictError ? "conflict" : error instanceof SlotDamagedError ? "damaged" : "failed";
-      throw new SaveBlockedError(open.status);
     }
+    // What is at risk is the game on screen, which may not be the one just written.
+    this.report(this.status !== "saved");
+    if (open.status !== "saved") throw new SaveBlockedError(open.status);
   }
 
   /** A slot nothing is stored in, so it can be written without replacing anything. */
@@ -220,17 +272,14 @@ export class GameSessions {
     return slotId;
   }
 
-  newGame(seed?: string): Promise<void> {
+  newGame(seed?: string, leave: Leave = {}): Promise<void> {
     return this.exclusive(async () => {
+      this.guard(leave);
       const { sessionId } = await this.layer.createSession({
         campaignId: this.options.campaignId,
         ...(seed ? { seed } : {}),
       });
-      const envelope = await this.envelopeOf(sessionId);
-      const slotId = await this.freeSlot(`auto-${header(envelope).state.gameId}`.slice(0, 60));
-      const open: Open = { sessionId, slotId, generation: 0, envelope, status: "failed" };
-      await this.replaceOpen(open);
-      await this.flush(open);
+      await this.continueInNewSlot(sessionId, await this.envelopeOf(sessionId));
     });
   }
 
@@ -239,18 +288,20 @@ export class GameSessions {
    * save, a previous copy, a migrated or recovered game) continues in a new slot and the original
    * stays. `recovered` is the cause when the slot was damaged and its backup was loaded.
    */
-  load(slotId: string, copy: "current" | "previous" = "current"): Promise<{ recovered?: string }> {
+  load(slotId: string, copy: "current" | "previous" = "current", leave: Leave = {}): Promise<{ recovered?: string }> {
     return this.exclusive(async () => {
+      this.guard(leave);
       const result = await this.options.storage.read(slotId);
       if (result.status === "absent") throw new LoadError("missing");
       if (result.status === "damaged") throw new LoadError("damaged");
-      const { record } = result;
+      if (result.status === "inaccessible") throw new LoadError("inaccessible");
+      const { record, revision } = result;
       const stored = copy === "current" ? record.current : record.previous;
       if (stored === undefined) throw new LoadError("missing");
       const sessionId = await this.restore(stored);
       const envelope = await this.envelopeOf(sessionId);
       if (result.status === "ok" && copy === "current" && slotId.startsWith("auto-") && !migrated(stored, envelope)) {
-        await this.replaceOpen({ sessionId, slotId, generation: record.generation, envelope: stored, status: "saved" });
+        await this.replaceOpen({ sessionId, slotId, revision, envelope: stored, status: "saved" });
       } else {
         await this.continueInNewSlot(sessionId, envelope);
       }
@@ -258,8 +309,9 @@ export class GameSessions {
     });
   }
 
-  importEnvelope(envelope: string): Promise<void> {
+  importEnvelope(envelope: string, leave: Leave = {}): Promise<void> {
     return this.exclusive(async () => {
+      this.guard(leave);
       const sessionId = await this.restore(envelope);
       await this.continueInNewSlot(sessionId, await this.envelopeOf(sessionId));
     });
@@ -267,9 +319,17 @@ export class GameSessions {
 
   private async continueInNewSlot(sessionId: string, envelope: string): Promise<void> {
     const slotId = await this.freeSlot(`auto-${header(envelope).state.gameId}`.slice(0, 60));
-    const open: Open = { sessionId, slotId, generation: 0, envelope, status: "failed" };
-    await this.replaceOpen(open);
-    await this.flush(open);
+    const open: Open = { sessionId, slotId, revision: null, envelope, status: "failed" };
+    // An unsaved game is only given up once its replacement is safely written.
+    const keep = this.status !== "saved";
+    if (!keep) await this.replaceOpen(open);
+    try {
+      await this.flush(open);
+    } catch (error) {
+      if (keep) await this.layer.deleteSession(sessionId);
+      throw error;
+    }
+    if (keep) await this.replaceOpen(open);
   }
 
   /** A manual save: its own slot, never overwriting another. */
@@ -277,7 +337,7 @@ export class GameSessions {
     return this.exclusive(async () => {
       const open = this.current();
       const slotId = await this.freeSlot(`manual-${header(open.envelope).state.gameId}`.slice(0, 60));
-      await this.options.storage.write(slotId, open.envelope, 0);
+      await this.options.storage.write(slotId, open.envelope, null);
       return slotId;
     });
   }
@@ -292,7 +352,7 @@ export class GameSessions {
     return this.exclusive(async () => {
       const open = this.current();
       open.slotId = await this.freeSlot(`auto-${header(open.envelope).state.gameId}`.slice(0, 60));
-      open.generation = 0;
+      open.revision = null;
       await this.flush(open);
     });
   }

@@ -25,18 +25,25 @@ public sealed class BridgeTests : IDisposable
     private static string Code(JsonElement response) => response.GetProperty("error").GetProperty("code").GetString()!;
 
     [Fact]
-    public void WritesAndReadsASlot()
+    public void WritesReadsListsAndRemovesASlot()
     {
-        var written = Send("""{"v":1,"id":"a","op":"write","slotId":"auto-1","envelope":"{}","expectedGeneration":0}""");
+        var written = Send("""{"v":2,"id":"a","op":"write","slotId":"auto-1","envelope":"{}","expected":null}""");
         Assert.True(written.GetProperty("ok").GetBoolean());
-        Assert.Equal(1, written.GetProperty("result").GetInt32());
+        var revision = written.GetProperty("result").GetString()!;
 
-        var read = Send("""{"v":1,"id":"b","op":"read","slotId":"auto-1"}""").GetProperty("result");
+        var read = Send("""{"v":2,"id":"b","op":"read","slotId":"auto-1"}""").GetProperty("result");
         Assert.Equal("ok", read.GetProperty("status").GetString());
+        Assert.Equal(revision, read.GetProperty("revision").GetString());
         var record = read.GetProperty("record");
         Assert.Equal("{}", record.GetProperty("current").GetString());
         Assert.Equal(1, record.GetProperty("slotFormat").GetInt32());
         Assert.False(record.TryGetProperty("previous", out _));
+
+        var summary = Assert.Single(Send("""{"v":2,"id":"c","op":"list"}""").GetProperty("result").EnumerateArray().ToList());
+        Assert.Equal(("auto-1", "ok"), (summary.GetProperty("slotId").GetString(), summary.GetProperty("status").GetString()));
+
+        var removed = Send($$"""{"v":2,"id":"d","op":"remove","slotId":"auto-1","observed":"{{revision}}","mode":"delete"}""");
+        Assert.Equal(JsonValueKind.Null, removed.GetProperty("result").ValueKind);
     }
 
     [Fact]
@@ -44,11 +51,35 @@ public sealed class BridgeTests : IDisposable
     {
         File.WriteAllText(Path.Combine(_root, "auto-1.json"), "{ torn");
 
-        var read = Send("""{"v":1,"id":"a","op":"read","slotId":"auto-1"}""").GetProperty("result");
+        var read = Send("""{"v":2,"id":"a","op":"read","slotId":"auto-1"}""").GetProperty("result");
         Assert.Equal("damaged", read.GetProperty("status").GetString());
-        Assert.Equal("damaged", Code(Send("""{"v":1,"id":"b","op":"write","slotId":"auto-1","envelope":"{}","expectedGeneration":0}""")));
-        Assert.True(Send("""{"v":1,"id":"c","op":"remove","slotId":"auto-1","expectedGeneration":"damaged"}""").GetProperty("ok").GetBoolean());
+        var revision = read.GetProperty("revision").GetString();
+        Assert.Equal("damaged", Code(Send("""{"v":2,"id":"b","op":"write","slotId":"auto-1","envelope":"{}","expected":null}""")));
+        Assert.True(Send($$"""{"v":2,"id":"c","op":"remove","slotId":"auto-1","observed":"{{revision}}","mode":"quarantine"}""").GetProperty("ok").GetBoolean());
         Assert.Single(Directory.GetFiles(Path.Combine(_root, "quarantine")));
+    }
+
+    [Fact]
+    public void ReportsAnInaccessibleSlot()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "auto-1.json"));
+
+        var read = Send("""{"v":2,"id":"a","op":"read","slotId":"auto-1"}""").GetProperty("result");
+        Assert.Equal("inaccessible", read.GetProperty("status").GetString());
+        Assert.False(read.TryGetProperty("revision", out _));
+        Assert.Equal("inaccessible", Code(Send("""{"v":2,"id":"b","op":"write","slotId":"auto-1","envelope":"{}","expected":null}""")));
+    }
+
+    [Fact]
+    public void KeepsTheUnsavedFlag()
+    {
+        Assert.False(_bridge.Unsaved);
+        Assert.True(Send("""{"v":2,"id":"a","op":"unsaved","value":true}""").GetProperty("ok").GetBoolean());
+        Assert.True(_bridge.Unsaved);
+        Send("""{"v":2,"id":"b","op":"unsaved","value":"false"}""");
+        Assert.True(_bridge.Unsaved);
+        Send("""{"v":2,"id":"c","op":"unsaved","value":false}""");
+        Assert.False(_bridge.Unsaved);
     }
 
     [Theory]
@@ -57,20 +88,33 @@ public sealed class BridgeTests : IDisposable
     [InlineData("http://fastlane.local/")]
     [InlineData("file:///c:/index.html")]
     public void RefusesAnotherOrigin(string source) =>
-        Assert.Equal("bad_origin", Code(Send("""{"v":1,"id":"a","op":"list"}""", source)));
+        Assert.Equal("bad_origin", Code(Send("""{"v":2,"id":"a","op":"list"}""", source)));
 
     [Theory]
-    [InlineData("unsupported_version", """{"v":2,"id":"a","op":"list"}""")]
-    [InlineData("unknown_op", """{"v":1,"id":"a","op":"run"}""")]
-    [InlineData("bad_request", """{"v":1,"op":"list"}""")]
+    [InlineData("unsupported_version", """{"v":1,"id":"a","op":"list"}""")]
+    [InlineData("unknown_op", """{"v":2,"id":"a","op":"run"}""")]
+    [InlineData("bad_request", """{"v":2,"op":"list"}""")]
     [InlineData("bad_request", """[1]""")]
     [InlineData("bad_request", "not json")]
-    [InlineData("bad_request", """{"v":1,"id":"a","op":"read","slotId":"../../secrets"}""")]
-    [InlineData("bad_request", """{"v":1,"id":"a","op":"write","slotId":"auto-1","envelope":"{}"}""")]
-    [InlineData("bad_request", """{"v":1,"id":"a","op":"export","name":"..\\x.json","envelope":"{}"}""")]
-    [InlineData("conflict", """{"v":1,"id":"a","op":"write","slotId":"auto-1","envelope":"{}","expectedGeneration":3}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"read","slotId":"../../secrets"}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"write","slotId":"auto-1","envelope":"{}"}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"write","slotId":"auto-1","envelope":"{}","expected":0}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"write","slotId":"auto-1","envelope":"\ud800","expected":null}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"remove","slotId":"auto-1","mode":"delete"}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"remove","slotId":"auto-1","observed":null,"mode":"delete"}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"remove","slotId":"auto-1","observed":"x"}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"remove","slotId":"auto-1","observed":"x","mode":"purge"}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"unsaved"}""")]
+    [InlineData("bad_request", """{"v":2,"id":"a","op":"export","name":"..\\x.json","envelope":"{}"}""")]
+    [InlineData("conflict", """{"v":2,"id":"a","op":"write","slotId":"auto-1","envelope":"{}","expected":"gone"}""")]
+    [InlineData("conflict", """{"v":2,"id":"a","op":"remove","slotId":"auto-1","observed":"gone","mode":"delete"}""")]
     public void RefusesABadRequestWithATypedError(string code, string message) =>
         Assert.Equal(code, Code(Send(message)));
+
+    [Fact]
+    public void RefusesAnOverlongRevision() =>
+        Assert.Equal("too_large", Code(Send(
+            $$"""{"v":2,"id":"a","op":"remove","slotId":"auto-1","observed":"{{new string('a', Bridge.MaxRevisionChars + 1)}}","mode":"delete"}""")));
 
     [Fact]
     public void RefusesAnOversizedMessage() =>

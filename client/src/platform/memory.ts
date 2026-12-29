@@ -1,4 +1,4 @@
-import { SlotConflictError, classify, intact, nextRecord, summarize, type ReadResult, type SaveStorage, type SlotRecord, type SlotSummary } from "./storage.js";
+import { checkRemoval, classify, nextRecord, revisionOf, summarize, type ReadResult, type RemoveMode, type Revision, type SaveStorage, type SlotRecord, type SlotSummary } from "./storage.js";
 
 /** For tests, and for a browser that refuses IndexedDB (the player is told saves will not last). */
 export class MemorySaveStorage implements SaveStorage {
@@ -6,27 +6,24 @@ export class MemorySaveStorage implements SaveStorage {
   readonly quarantine: unknown[] = [];
 
   async list(): Promise<readonly SlotSummary[]> {
-    return [...this.slots].map(([slotId, stored]) => summarize(stored, slotId));
+    return [...this.slots].map(([slotId, stored]) => summarize(classify(stored, slotId), slotId));
   }
 
   async read(slotId: string): Promise<ReadResult> {
-    return classify(this.slots.get(slotId), slotId);
+    // A copy, as the other storages return: what the caller holds is not the stored object.
+    return classify(structuredClone(this.slots.get(slotId)), slotId);
   }
 
-  async write(slotId: string, envelope: string, expectedGeneration: number): Promise<number> {
-    const stored = intact(this.slots.get(slotId), slotId);
-    const record = nextRecord(stored, slotId, envelope, expectedGeneration, new Date().toISOString());
+  async write(slotId: string, envelope: string, expected: Revision | null): Promise<Revision> {
+    const record = nextRecord(this.slots.get(slotId), slotId, envelope, expected, new Date().toISOString());
     this.slots.set(slotId, record);
-    return record.generation;
+    return revisionOf(record);
   }
 
-  async remove(slotId: string, expectedGeneration: number | "damaged"): Promise<void> {
+  async remove(slotId: string, observed: Revision, mode: RemoveMode): Promise<void> {
     const stored = this.slots.get(slotId);
-    if (expectedGeneration === "damaged") {
-      if (stored !== undefined) this.quarantine.push(stored);
-    } else if (intact(stored, slotId)?.generation !== expectedGeneration) {
-      throw new SlotConflictError(slotId);
-    }
+    checkRemoval(stored, slotId, observed, mode);
+    if (mode === "quarantine") this.quarantine.push(stored);
     this.slots.delete(slotId);
   }
 }

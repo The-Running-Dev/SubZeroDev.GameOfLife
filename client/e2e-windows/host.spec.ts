@@ -6,7 +6,7 @@
  */
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -21,13 +21,21 @@ let app: ChildProcess | undefined;
 let browser: Browser | undefined;
 
 async function launch(data: string): Promise<Page> {
-  app = spawn(exe!, [], {
-    env: { ...process.env, FASTLANE_DATA_DIR: data, FASTLANE_DEBUG_PORT: String(PORT) },
+  const started = await start(data, PORT);
+  app = started.process;
+  browser = started.browser;
+  return started.page;
+}
+
+async function start(data: string, port: number, env: Record<string, string> = {}): Promise<{ process: ChildProcess; browser: Browser; page: Page }> {
+  const app = spawn(exe!, [], {
+    env: { ...process.env, FASTLANE_DATA_DIR: data, FASTLANE_DEBUG_PORT: String(port), ...env },
     stdio: "ignore",
   });
+  let browser: Browser | undefined;
   try {
     await expect(async () => {
-      browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
+      browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
     }).toPass({ timeout: 45_000 });
   } catch (error) {
     const log = await readFile(path.join(data, "startup.log"), "utf8").catch(() => "(no startup.log)");
@@ -39,7 +47,7 @@ async function launch(data: string): Promise<Page> {
     expect(page).toBeDefined();
   }).toPass({ timeout: 30_000 });
   await expect(page!.getByRole("heading", { name: "Life in the Fast Lane" })).toBeVisible();
-  return page!;
+  return { process: app, browser: browser!, page: page! };
 }
 
 /** Kills the process outright: the harshest way a session can end. */
@@ -187,7 +195,7 @@ test("CL11: blocks outside requests, navigation and windows, and refuses bad bri
         view.addEventListener("message", (e) => resolve((e as MessageEvent<string>).data), { once: true });
         view.postMessage(message);
       });
-    return [await ask("garbage"), await ask('{"v":1,"id":"x","op":"read","slotId":"../../secret"}'), await ask('{"v":9,"id":"y","op":"list"}')];
+    return [await ask("garbage"), await ask('{"v":2,"id":"x","op":"read","slotId":"../../secret"}'), await ask('{"v":9,"id":"y","op":"list"}')];
   });
   expect(answers.map((a) => (JSON.parse(a) as { error?: { code: string } }).error?.code)).toEqual([
     "bad_request",
@@ -262,4 +270,98 @@ test("refuses a save from a version it cannot read, and leaves the file alone", 
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
   expect(await readFile(file, "utf8")).toBe(before);
+});
+
+/** Holds a file open with no sharing, as a scanner or another program can, until released. */
+async function hold(file: string): Promise<() => Promise<void>> {
+  const script = `$f=[IO.File]::Open('${file}','OpenOrCreate','ReadWrite','None'); 'held'; [Console]::In.ReadLine() | Out-Null; $f.Dispose()`;
+  const holder = spawn("powershell", ["-NoProfile", "-Command", script], { stdio: ["pipe", "pipe", "inherit"] });
+  await new Promise<void>((resolve, reject) => {
+    holder.once("exit", (code) => reject(new Error(`could not hold the file: ${code}`)));
+    holder.stdout.once("data", () => resolve());
+  });
+  return () =>
+    new Promise((resolve) => {
+      holder.once("exit", () => resolve());
+      holder.stdin.end("\n");
+    });
+}
+
+test("F5: a locked or unreadable save does not hide the others, and is not replaced", async () => {
+  const data = await scratch();
+  let page = await launch(data);
+  await play(page);
+  const [saved] = await slots(data);
+  await kill();
+  const file = path.join(data, "saves", `${saved!.slotId}.json`);
+  const before = await readFile(file, "utf8");
+  await mkdir(path.join(data, "saves", "manual-folder.json"));
+  const release = await hold(file);
+  try {
+    page = await launch(data);
+    await expect(page.getByRole("listitem").filter({ hasText: "cannot be read right now" })).toHaveCount(2);
+    await expect(page.locator('[data-do="delete"]')).toHaveCount(0);
+    await page.getByRole("button", { name: "New game" }).click();
+    await expect(page.getByRole("heading", { name: "Week 1 of 52" })).toBeVisible();
+    expect((await readdir(path.join(data, "saves"))).filter((n) => n.startsWith("auto-") && n.endsWith(".json"))).toHaveLength(2);
+  } finally {
+    await release();
+  }
+  expect(await readFile(file, "utf8")).toBe(before);
+});
+
+test("F1, F3: two instances on one folder, and bytes changed on disk, never overwrite", async () => {
+  const data = await scratch();
+  const page = await launch(data);
+  await play(page);
+  const second = await start(data, PORT + 1, { FASTLANE_WEBVIEW_DIR: await scratch() });
+  try {
+    await second.page.getByRole("button", { name: "Continue" }).click();
+    const where = (p: Page) => p.getByRole("region", { name: "Where to go" });
+    await where(second.page).getByRole("button", { name: /^Market/ }).click();
+    await expect(second.page.getByRole("region", { name: "This week" })).toContainText("Travel to Market");
+    const [theirs] = await slots(data);
+
+    await where(page).getByRole("button", { name: /^Recreation Area/ }).click();
+    await expect(page.getByRole("alert")).toContainText("changed in another window");
+    expect((await slots(data))[0]).toEqual(theirs);
+
+    // Spoiled on disk under an unchanged generation.
+    const file = path.join(data, "saves", `${theirs!.slotId}.json`);
+    const spoiled = JSON.stringify({ ...theirs, current: "not a save" });
+    await writeFile(file, spoiled);
+    await where(second.page).getByRole("button", { name: /^Home/ }).click();
+    await expect(second.page.getByRole("alert")).toContainText("changed in another window");
+    expect(await readFile(file, "utf8")).toBe(spoiled);
+  } finally {
+    await second.browser.close().catch(() => undefined);
+    spawn("taskkill", ["/PID", String(second.process.pid), "/T", "/F"], { stdio: "ignore" });
+  }
+});
+
+test("F4: closing the window with unsaved progress asks first", async () => {
+  const data = await scratch();
+  const page = await launch(data);
+  await play(page);
+  const [saved] = await slots(data);
+  const release = await hold(path.join(data, "saves", `${saved!.slotId}.lock`));
+  try {
+    await page.getByRole("region", { name: "Where to go" }).getByRole("button", { name: /^Market/ }).click();
+    await expect(page.getByRole("alert")).toContainText("Not saved", { timeout: 15_000 });
+    // Without /F, taskkill asks the window to close, as its close button does.
+    spawn("taskkill", ["/PID", String(app!.pid)], { stdio: "ignore" });
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    expect(app!.exitCode).toBeNull();
+  } finally {
+    await release();
+  }
+});
+
+test("F4: closing the window with everything saved just closes", async () => {
+  const data = await scratch();
+  const page = await launch(data);
+  await play(page);
+  const gone = new Promise((resolve) => app!.once("exit", resolve));
+  spawn("taskkill", ["/PID", String(app!.pid)], { stdio: "ignore" });
+  await gone;
 });

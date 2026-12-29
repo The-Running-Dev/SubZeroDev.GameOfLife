@@ -12,18 +12,23 @@ public interface IFileDialogs
 }
 
 /// <summary>
-/// The host half of bridge protocol version 1 (client: <c>client/src/platform/bridge.ts</c>). It carries
-/// save storage and the two file dialogs and nothing else. The page never supplies a path.
+/// The host half of bridge protocol version 2 (client: <c>client/src/platform/bridge.ts</c>). It carries
+/// save storage, the two file dialogs and the page's "unsaved" flag, and nothing else. The page never supplies a path.
 /// </summary>
 public sealed class Bridge(SlotStore store, IFileDialogs dialogs, string origin)
 {
-    public const int Version = 1;
+    public const int Version = 2;
+    /// <summary>Longer than any revision the store issues.</summary>
+    public const int MaxRevisionChars = 200;
     /// <summary>The client's envelope limit; the measurement behind it is in client/README.md.</summary>
     public const int MaxEnvelopeChars = 2 * 1024 * 1024;
     /// <summary>An envelope escaped inside a JSON string can grow, so the message limit is higher.</summary>
     public const int MaxMessageChars = 2 * MaxEnvelopeChars;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Whether the page says the open game has a change that is not saved.</summary>
+    public bool Unsaved { get; set; }
 
     private sealed class Refusal(string code, string message) : Exception(message)
     {
@@ -53,8 +58,11 @@ public sealed class Bridge(SlotStore store, IFileDialogs dialogs, string origin)
         }
         catch (Refusal e) { return Error(id, e.Code, e.Message); }
         catch (JsonException) { return Error(id, "bad_request", "Not valid JSON."); }
+        // A string with a lone surrogate escape parses but cannot be read out.
+        catch (InvalidOperationException) { return Error(id, "bad_request", "Not valid text."); }
         catch (SlotConflictException e) { return Error(id, "conflict", e.Message); }
         catch (SlotDamagedException e) { return Error(id, "damaged", e.Message); }
+        catch (SlotInaccessibleException e) { return Error(id, "inaccessible", e.Message); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Error(id, "storage", "The file could not be written or read."); }
     }
 
@@ -65,8 +73,9 @@ public sealed class Bridge(SlotStore store, IFileDialogs dialogs, string origin)
     {
         "list" => store.List(),
         "read" => store.Read(SlotId(request)),
-        "write" => store.Write(SlotId(request), Text(request, "envelope", MaxEnvelopeChars), Generation(request)),
+        "write" => store.Write(SlotId(request), Text(request, "envelope", MaxEnvelopeChars), Expected(request)),
         "remove" => Remove(request),
+        "unsaved" => SetUnsaved(request),
         "export" => dialogs.Export(FileName(request), Text(request, "envelope", MaxEnvelopeChars)),
         "import" => dialogs.Import(MaxEnvelopeChars),
         _ => throw new Refusal("unknown_op", "Unknown operation."),
@@ -74,9 +83,21 @@ public sealed class Bridge(SlotStore store, IFileDialogs dialogs, string origin)
 
     private object? Remove(JsonElement request)
     {
-        var damaged = request.TryGetProperty("expectedGeneration", out var expected)
-            && expected.ValueKind == JsonValueKind.String && expected.GetString() == "damaged";
-        store.Remove(SlotId(request), damaged ? null : Generation(request));
+        var mode = Text(request, "mode", 16) switch
+        {
+            "delete" => RemoveMode.Delete,
+            "quarantine" => RemoveMode.Quarantine,
+            _ => throw new Refusal("bad_request", "Unknown removal mode."),
+        };
+        store.Remove(SlotId(request), Text(request, "observed", MaxRevisionChars), mode);
+        return null;
+    }
+
+    private object? SetUnsaved(JsonElement request)
+    {
+        Unsaved = request.TryGetProperty("value", out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? value.GetBoolean()
+            : throw new Refusal("bad_request", "'value' is missing.");
         return null;
     }
 
@@ -102,9 +123,9 @@ public sealed class Bridge(SlotStore store, IFileDialogs dialogs, string origin)
             : throw new Refusal("bad_request", "Invalid file name.");
     }
 
-    private static int Generation(JsonElement request) =>
-        request.TryGetProperty("expectedGeneration", out var value) && value.ValueKind == JsonValueKind.Number
-            && value.TryGetInt32(out var generation) && generation >= 0
-            ? generation
-            : throw new Refusal("bad_request", "'expectedGeneration' is missing.");
+    /// <summary>Required, and null only to create a slot.</summary>
+    private static string? Expected(JsonElement request) =>
+        request.TryGetProperty("expected", out var value) && value.ValueKind == JsonValueKind.Null
+            ? null
+            : Text(request, "expected", MaxRevisionChars);
 }

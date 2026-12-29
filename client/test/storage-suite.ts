@@ -10,30 +10,48 @@ export async function storageSuite(storage: SaveStorage): Promise<string[]> {
   const check = (name: string, ok: boolean) => void (ok || failures.push(name));
   const refused = (work: Promise<unknown>) => work.then(() => false, () => true);
   const slot = `suite-${Date.now().toString(36)}`;
-  const record = async () => {
-    const result = await storage.read(slot);
-    return result.status === "ok" ? result.record : undefined;
+  const read = async (id = slot) => {
+    const result = await storage.read(id);
+    return result.status === "ok" ? result : undefined;
   };
 
   check("an unused slot is absent", (await storage.read(slot)).status === "absent");
-  check("a first write is generation 1", (await storage.write(slot, "one", 0)) === 1);
-  check("a second write is generation 2", (await storage.write(slot, "two", 1)) === 2);
-  const stored = await record();
+  const first = await storage.write(slot, "one", null);
+  check("a write returns what a read then names", (await read())?.revision === first);
+  const second = await storage.write(slot, "two", first);
+  const stored = (await read())?.record;
+  check("generations count up", stored?.generation === 2);
   check("the previous envelope is kept", stored?.current === "two" && stored.previous === "one");
-  check("a stale write is refused", await refused(storage.write(slot, "stale", 1)));
-  check("a refused write changes nothing", (await record())?.current === "two");
+  check("a stale write is refused", await refused(storage.write(slot, "stale", first)));
+  check("creating over a save is refused", await refused(storage.write(slot, "stale", null)));
+  check("a stale deletion is refused", await refused(storage.remove(slot, first, "delete")));
+  check("a stale quarantine is refused", await refused(storage.remove(slot, first, "quarantine")));
+  check("a refused step changes nothing", (await read())?.record.current === "two");
   check("the slot is listed as ok", (await storage.list()).some((s) => s.slotId === slot && s.status === "ok" && s.generation === 2));
 
-  const race = await Promise.allSettled([storage.write(slot, "left", 2), storage.write(slot, "right", 2)]);
-  check("of two writers at one generation, one wins", race.filter((r) => r.status === "fulfilled").length === 1);
+  const race = await Promise.allSettled([storage.write(slot, "left", second), storage.write(slot, "right", second)]);
+  check("of two writers at one revision, one wins", race.filter((r) => r.status === "fulfilled").length === 1);
 
   const text = "é \u2028 \" \\ 😀".repeat(1000);
-  await storage.write(slot, text, 3);
-  check("an envelope comes back exactly", (await record())?.current === text);
+  const long = await storage.write(slot, text, (await read())!.revision);
+  check("an envelope comes back exactly", (await read())?.record.current === text);
 
-  check("a stale removal is refused", await refused(storage.remove(slot, 1)));
-  await storage.remove(slot, 4);
+  await storage.remove(slot, long, "delete");
   check("a removed slot is absent", (await storage.read(slot)).status === "absent");
-  check("a bad slot id is refused", await refused(storage.write("../escape", "x", 0)));
+  check("a write to a deleted slot is refused", await refused(storage.write(slot, "back", long)));
+
+  // The same id, the same envelope, the same generation: still a different save.
+  const old = await storage.write(slot, "same", null);
+  await storage.remove(slot, old, "delete");
+  const replacement = await storage.write(slot, "same", null);
+  check("a re-created slot has a new revision", replacement !== old && (await read())?.record.generation === 1);
+  check("a writer from before the re-creation is refused", await refused(storage.write(slot, "stale", old)));
+  check("a deletion confirmed before the re-creation is refused", await refused(storage.remove(slot, old, "delete")));
+  check("a quarantine confirmed before the re-creation is refused", await refused(storage.remove(slot, old, "quarantine")));
+  check("the replacement is untouched", (await read())?.revision === replacement);
+
+  await storage.remove(slot, replacement, "quarantine");
+  check("quarantine removes the slot", (await storage.read(slot)).status === "absent");
+  check("a bad slot id is refused", await refused(storage.write("../escape", "x", null)));
   return failures;
 }

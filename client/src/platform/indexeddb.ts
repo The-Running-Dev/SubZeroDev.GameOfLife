@@ -1,4 +1,4 @@
-import { SlotConflictError, classify, intact, nextRecord, summarize, type ReadResult, type SaveStorage, type SlotSummary } from "./storage.js";
+import { checkRemoval, classify, nextRecord, revisionOf, summarize, type ReadResult, type RemoveMode, type Revision, type SaveStorage, type SlotSummary } from "./storage.js";
 
 const TABLE = "slots";
 /** Removed damaged records. Nothing here is ever deleted. */
@@ -12,7 +12,7 @@ function result<T>(request: IDBRequest<T>): Promise<T> {
 }
 
 /**
- * IndexedDB rather than `localStorage`: a read, a generation check and a write inside one
+ * IndexedDB rather than `localStorage`: a read, a revision check and a write inside one
  * `readwrite` transaction are serialized across tabs, and the quota is not 5 MB of UTF-16.
  */
 export class IndexedDbSaveStorage implements SaveStorage {
@@ -36,22 +36,26 @@ export class IndexedDbSaveStorage implements SaveStorage {
   }
 
   async list(): Promise<readonly SlotSummary[]> {
-    const table = this.table();
-    const [keys, values] = await Promise.all([result(table.getAllKeys()), result(table.getAll())]);
-    return keys.map((key, i) => summarize(values[i], String(key)));
+    const keys = await result(this.table().getAllKeys());
+    // One value at a time, so one that cannot be read does not hide the others.
+    return Promise.all(keys.map(async (key) => summarize(await this.read(String(key)), String(key))));
   }
 
   async read(slotId: string): Promise<ReadResult> {
-    return classify(await result(this.table().get(slotId)), slotId);
+    try {
+      return classify(await result(this.table().get(slotId)), slotId);
+    } catch {
+      return { status: "inaccessible", cause: "The browser could not read it." };
+    }
   }
 
   /** Runs `change` against the stored record inside one transaction; a throw aborts it. */
-  private update(slotId: string, change: (stored: unknown, table: IDBObjectStore) => number): Promise<number> {
+  private update<T>(slotId: string, change: (stored: unknown, table: IDBObjectStore) => T): Promise<T> {
     // `durability: "strict"` asks the browser to flush before reporting success.
     const transaction = this.db.transaction([TABLE, QUARANTINE], "readwrite", { durability: "strict" });
     const table = transaction.objectStore(TABLE);
     return new Promise((resolve, reject) => {
-      let value = 0;
+      let value: T;
       let failure: unknown;
       transaction.oncomplete = () => resolve(value);
       transaction.onabort = () => reject(failure ?? transaction.error ?? new Error("The save was not written."));
@@ -67,23 +71,19 @@ export class IndexedDbSaveStorage implements SaveStorage {
     });
   }
 
-  write(slotId: string, envelope: string, expectedGeneration: number): Promise<number> {
+  write(slotId: string, envelope: string, expected: Revision | null): Promise<Revision> {
     return this.update(slotId, (stored, table) => {
-      const record = nextRecord(intact(stored, slotId), slotId, envelope, expectedGeneration, new Date().toISOString());
+      const record = nextRecord(stored, slotId, envelope, expected, new Date().toISOString());
       table.put(record);
-      return record.generation;
+      return revisionOf(record);
     });
   }
 
-  async remove(slotId: string, expectedGeneration: number | "damaged"): Promise<void> {
-    await this.update(slotId, (stored, table) => {
-      if (expectedGeneration === "damaged") {
-        if (stored !== undefined) table.transaction.objectStore(QUARANTINE).add(stored);
-      } else if (intact(stored, slotId)?.generation !== expectedGeneration) {
-        throw new SlotConflictError(slotId);
-      }
+  remove(slotId: string, observed: Revision, mode: RemoveMode): Promise<void> {
+    return this.update(slotId, (stored, table) => {
+      checkRemoval(stored, slotId, observed, mode);
+      if (mode === "quarantine") table.transaction.objectStore(QUARANTINE).add(stored);
       table.delete(slotId);
-      return 0;
     });
   }
 }
