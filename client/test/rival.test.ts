@@ -99,3 +99,38 @@ it("says that a post was taken", async () => {
   const line = describeChange({ path: `player.career.contests.${job.id}`, op: "set", value: "position_filled", reason: "position_filled", visible: true }, names);
   expect(line).toEqual({ what: `Post: ${names.name(job.id)}`, amount: "taken", why: "Someone else has that place." });
 });
+
+it("says a promotion that went to someone else", async () => {
+  const games = open();
+  await games.newGame("promotion", {}, variants[0]!.id);
+  const { strings } = await games.snapshot();
+  const campaign = content.campaigns.find((c) => c.id === games.campaignId)!;
+  const names = naming(campaign.content, strings);
+  const job = (campaign.content.jobs as unknown as { id: string }[])[0]!;
+  const line = describeChange({ path: `player.career.promotion.${job.id}.outcome`, op: "set", value: "position_filled", reason: "position_filled", visible: true }, names);
+  expect(line).toMatchObject({ what: `Post: ${names.name(job.id)}`, amount: "taken" });
+});
+
+it("records a week in which the rival holds a post or a home", async () => {
+  const variant = variants.at(-1)!;
+  for (let n = 0; n < 20; n++) {
+    const seed = `taken-${n}`;
+    const player = new Player(seed, { id: variant.id, build: () => buildClassicCampaign(variant) });
+    // A player who keeps a job stays in the game long enough for the rival to get ahead.
+    while (!player.over && !player.view.planning.taken) playWeek(player, FOOD_SERVICE, { study: false });
+    if (player.over) continue;
+
+    const games = open();
+    await games.newGame(seed, {}, variant.id);
+    for (const step of player.state.actionLog as unknown as { actionId: string; params?: Record<string, string | number> }[]) {
+      expect((await games.submit(step.actionId, step.params)).ok).toBe(true);
+    }
+    const { scene, strings } = await games.snapshot();
+    const taken = (scene.view.kindView as View).planning.taken![0]!;
+    const name = naming(content.campaigns.find((c) => c.id === variant.id)!.content, strings).name(taken.targetId);
+    mkdirSync(new URL("../test-data/", import.meta.url), { recursive: true });
+    writeFileSync(new URL("../test-data/rival-taken.json", import.meta.url), JSON.stringify({ envelope: games.exportEnvelope(), name, rival: variant.rivalName.text }));
+    return;
+  }
+  throw new Error("the rival took nothing in 20 games");
+});

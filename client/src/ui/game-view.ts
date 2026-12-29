@@ -72,6 +72,25 @@ function optionLabel(option: PlanOption, model: Model): string {
   return `${verb} ${targetName(option.targetId, model)}`;
 }
 
+/** Who holds a post or home the engine says is taken, or `""`. */
+function takenBy(kind: "job" | "home" | "course", targetId: string | undefined, { view, names }: Pick<Model, "view" | "names">): string {
+  const place = view.planning.taken?.find((p) => p.kind === kind && p.targetId === targetId);
+  if (!place) return "";
+  const holders = place.by.map((id) => names.text(view.rivals?.find((r) => r.id === id)?.displayNameKey, id));
+  return t("taken.by", { who: holders.join(", ") });
+}
+
+/** The kind of place an action would take. */
+const TAKES: Partial<Record<string, "job" | "home" | "course">> = { apply_for_job: "job", move_housing: "home", enroll_course: "course" };
+
+/** Said before anything is planned for it, however far the player is from where it is offered. */
+function takenCard(model: Model): string {
+  const taken = model.view.planning.taken;
+  if (!taken) return "";
+  const rows = taken.map((p) => `<li>${esc(`${model.names.name(p.targetId)}: ${takenBy(p.kind, p.targetId, model)}`)}</li>`);
+  return `<section class="card" aria-label="${t("taken.title")}"><h2>${t("taken.title")}</h2><ul>${rows.join("")}</ul></section>`;
+}
+
 /** An unavailable option stays visible and focusable, with the engine's reason beside it. */
 function reasons(option: { messageKey?: string; reasonCode?: string; unmet?: string[] }, model: Model): string {
   // The reason is often also the first unmet requirement, so each is said once, as a sentence.
@@ -125,7 +144,9 @@ const odds = (option: PlanOption, chance: number): string =>
   t(option.chanceMayChange ? "option.chanceNow" : "option.chance", { chance });
 
 function optionButton(option: PlanOption, model: Model, label = optionLabel(option, model)): string {
-  const why = option.available ? "" : [reasons(option, model), offered(option, model)].filter(Boolean).join(" ");
+  const kind = TAKES[option.actionType];
+  const holder = kind ? takenBy(kind, option.targetId, model) : "";
+  const why = [holder, option.available ? "" : reasons(option, model), offered(option, model)].filter(Boolean).join(" ");
   const data: Record<string, string> = { type: option.actionType };
   if (option.targetId) data["target"] = option.targetId;
   if (option.choiceId) data["choice"] = option.choiceId;
@@ -230,7 +251,7 @@ function jobs({ view, names }: Model): string {
         return `<li class="${r.met ? "good" : ""}">${r.met ? "✓" : "○"} ${esc(names.text(r.messageKey, r.type) + figures)}</li>`;
       })
       .join("");
-    return `<h3>${esc(names.name(job.jobId))} <small>${t(job.open ? "jobs.open" : "jobs.closed")}</small></h3><p>${esc(t("jobs.pay", { pay: money(job.weeklyPayCents), hours: job.weeklyTimeUnits }))}</p>${asks ? `<ul class="checks">${asks}</ul>` : `<p>${t("jobs.none")}</p>`}`;
+    return `<h3>${esc(names.name(job.jobId))} <small>${esc(takenBy("job", job.jobId, { view, names }) || t(job.open ? "jobs.open" : "jobs.closed"))}</small></h3><p>${esc(t("jobs.pay", { pay: money(job.weeklyPayCents), hours: job.weeklyTimeUnits }))}</p>${asks ? `<ul class="checks">${asks}</ul>` : `<p>${t("jobs.none")}</p>`}`;
   });
   return `<section class="card" aria-label="${t("jobs.label")}"><details data-key="jobs"><summary>${t("jobs.title")}</summary>${rows.join("")}</details></section>`;
 }
@@ -578,5 +599,5 @@ export function gameView(model: Model): string {
   const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
     ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", t("hint.traits")))} ${esc(traits.join(", "))}.</p>`
     : "";
-  return `${banner(model)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${rivals(model)}${jobs(model)}${life(model)}</div></div>${journal(model)}`;
+  return `${banner(model)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${rivals(model)}${takenCard(model)}${jobs(model)}${life(model)}</div></div>${journal(model)}`;
 }

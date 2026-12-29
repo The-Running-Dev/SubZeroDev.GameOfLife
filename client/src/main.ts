@@ -7,7 +7,7 @@ import { SlotConflictError, SlotDamagedError, type ReadResult, type RemoveMode, 
 import { t } from "./ui/strings.js";
 import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
 import { esc, money, naming, toCents, type Naming } from "./ui/text.js";
-import { choose, disclosure, variantName, type Picked } from "./ui/choice.js";
+import { choose, disclosure, onePlace, variantName, type Picked } from "./ui/choice.js";
 import "./styles.css";
 
 const app = document.querySelector<HTMLElement>("#app")!;
@@ -132,6 +132,7 @@ async function showTitle(problem = ""): Promise<void> {
   };
   const { campaign, html } = choose(content.campaigns, picked);
   const advantages = disclosure(campaign);
+  const limited = onePlace(campaign);
   paint(`<section class="title card">
     <h1>${t("app.title")}</h1>
     <p>${esc(t("title.pitch", { cash: money(startingCash(campaign)) }))}</p>
@@ -139,6 +140,7 @@ async function showTitle(problem = ""): Promise<void> {
     ${problem ? `<p class="banner" role="alert">${esc(problem)}</p>` : ""}
     ${html ? `<div class="row">${html}</div>` : ""}
     ${advantages ? `<p>${esc(advantages)}</p>` : ""}
+    ${limited ? `<p>${esc(limited)}</p>` : ""}
     <div class="row">
       ${latest ? `<button type="button" class="primary" data-do="load" data-slot="${esc(latest.slot.slotId)}" data-key="continue">${t("title.continue")}</button>` : ""}
       <button type="button" ${latest ? "" : 'class="primary"'} data-do="new" data-key="new">${t("title.new")}</button>
