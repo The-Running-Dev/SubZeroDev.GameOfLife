@@ -80,7 +80,7 @@ async function slots(data: string): Promise<Slot[]> {
 /** The same choices in either client. */
 async function play(page: Page): Promise<void> {
   await page.getByText("Game seed (optional)").click();
-  await page.getByRole("textbox").fill("parity-seed");
+  await page.getByRole("textbox").fill("parity-1");
   await page.getByRole("button", { name: "New game" }).click();
   const where = page.getByRole("region", { name: "Where to go" });
   const week = page.getByRole("region", { name: "This week" });

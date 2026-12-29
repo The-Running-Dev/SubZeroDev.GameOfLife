@@ -24,7 +24,7 @@ export const keyOf = (actionId: string, params?: Record<string, unknown>): strin
   if (actionId !== "plan.add") return [];
   const { actionType, targetId, choiceId } = params as { actionType: string; targetId?: string; choiceId?: string };
   if (actionType !== "respond_to_event") return [actionType];
-  const event = String(targetId).replace(/^pending-event-/, "").replace(/-\d+$/, "");
+  const event = String(targetId).replace(/^pending-event-/, "").replace(/(-\d+)+$/, "");
   return [actionType, `choice:${event}:${choiceId}`];
 };
 
@@ -47,7 +47,7 @@ function buyBicycle(player: Player): void {
 export function exploreWeek(player: Player, covered: Set<string>): void {
   const done = () => new Set([...covered, ...tried(player)]);
   for (const pending of player.kind.pendingEventResponses) {
-    const event = pending.id.replace(/^pending-event-/, "").replace(/-\d+$/, "");
+    const event = pending.id.replace(/^pending-event-/, "").replace(/(-\d+)+$/, "");
     const fresh = pending.availableChoiceIds.find((c) => !done().has(`choice:${event}:${c}`));
     if (fresh) player.offer("respond_to_event", pending.id, { choiceId: fresh });
   }
