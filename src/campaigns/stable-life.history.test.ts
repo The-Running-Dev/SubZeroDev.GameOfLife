@@ -76,6 +76,12 @@ describe("a 0.1.0 game with a week half planned", () => {
         if (player.kind.calendar.currentWeek === reloadAt) {
           player.state = player.engine.deserialize(player.engine.serialize(player.state)).value!;
         }
+        // A theft is reported rather than written off; `playWeek` answers everything else.
+        for (const pending of player.kind.pendingEventResponses) {
+          if (pending.eventId === "event-pickpocketed") {
+            player.offer("respond_to_event", pending.id, { choiceId: "report-it" });
+          }
+        }
         playWeek(player, FOOD_SERVICE);
       }
       return player;

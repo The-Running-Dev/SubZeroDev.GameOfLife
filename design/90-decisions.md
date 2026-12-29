@@ -922,6 +922,20 @@ Chosen: CP3 names that one script as an exception. The rule is unchanged for gam
 Rejected: rebuilding the export into another folder to check it, which would not test the files a publish would take; dropping CP3, which still keeps the content path from reading its own output.
 Reversibility: cheap
 
+### 2026-12-28 — The microwave gets its own event, and a theft can be reported
+Context: the solo pass found `design/41` O25 one item short (the bicycle and the neon sign) and O14 unmet (the pickpocket offered no mitigation). The neighbour also asked for a toolkit the player might not own.
+Chosen: a new event for the microwave, the 31st; the pickpocket is a choice between writing the loss off ($20, free) and reporting it ($8, one time unit); the neighbour asks to borrow "something".
+Rejected: gating "The Fridge Dies" on the microwave, which removed a penalty from everyone else and moved scripted wins from about 585 to 705 of 1,000; gating the neighbour on the toolkit, which removes the event from most players.
+Reversibility: cheap
+
+### 2026-12-29 — A theft is taken as it happens, and an answer only recovers it
+
+Context: review of PR 165. Both thefts were settled by the answer, a week later: spending first changed or avoided the loss, a theft in the last week never happened, and neither answer showed its cost. This replaces the pickpocket part of the 2026-12-28 entry on the microwave and reporting.
+Chosen: the event's `automaticOutcome` takes the money and the stress as it fires, and its choices only give back, under the engine's `corrections: "apply"` rule. Reporting a pickpocket returns what was taken less $8 (`keepCents`); a successful run from a mugging returns all of it and its stress. The mugging is included because it had the same three faults. Stress moves into `automaticOutcome` so that a game ending that week keeps it. The engine states what each answer brings, and the client shows that rather than working it out.
+Rejected: the loss as an answer's price, which would gate the free answer on cash; a fixed refund of $12, which gives money back that was never taken when less than $20 was held; settling unanswered choices when a game ends, which decides for the player; theft accounting in the client, which would be a second set of rules.
+Not changed: events that only offer choices still do nothing until answered, so one that fires in the last week is never applied.
+Reversibility: cheap
+
 ### 2026-12-29 — The Classic campaigns are built and tested but not exported
 Context: the release checks on `main` require the manifest to list exactly one campaign, and the rival is still provisional.
 Chosen: keep `classic` and `classic-hard` as sources with their tests, out of `content/`. A client cannot offer them until a release may carry them. This supersedes the export in the entry on Classic above.

@@ -146,6 +146,58 @@ describe("event reachability", () => {
   );
 });
 
+describe("purchases with their own events (design/41 O25)", () => {
+  it("has at least three items that each gate an event which cannot fire without them", () => {
+    const gating = content(published()).events
+      .map((e: Json) => e.conditions.exists)
+      .filter((q: Json) => q?.collection === "player.inventory")
+      .map((q: Json) => q.where.value);
+    expect(new Set(gating).size).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each([
+    ["event-car-breakdown", "item-used-bicycle"],
+    ["event-pigeon-territorial-dispute", "item-used-bicycle"],
+    ["event-neon-sign-misunderstanding", "item-novelty-neon-sign"],
+    ["event-microwave-objects", "item-microwave"],
+  ])("fires %s only for an owner of %s", (id, item) => {
+    const fires = (owned: boolean) => {
+      const player = new Player("a", (portable) => {
+        content(portable).events = content(portable).events.filter((e: Json) => e.id === id);
+        content(portable).eventChains = [];
+        scenario(portable).startingCashCents = 1_000_000;
+        scenario(portable).startingInventory = owned ? [{ definitionId: item, quantity: 1 }] : [];
+      });
+      let seen = false;
+      for (let week = 0; week < 20 && !seen && !player.over; week++) {
+        const result = player.submit("end_week");
+        expect(result.ok).toBe(true);
+        player.arrived();
+        seen = player.kind.pendingEventResponses.some((p) => p.eventId === id)
+          || JSON.stringify(player.kind).includes(id);
+      }
+      return seen;
+    };
+    expect([fires(true), fires(false)]).toEqual([true, false]);
+  });
+});
+
+describe("theft and borrowing", () => {
+  it("O14: gives every theft a way to soften it", () => {
+    const thefts = content(published()).events.filter((e: Json) => e.category === "crime");
+    expect(thefts.length).toBeGreaterThan(0);
+    for (const theft of thefts) expect(theft.choices?.length, theft.id).toBeGreaterThanOrEqual(2);
+  });
+
+  it("asks to borrow nothing the player may not own", () => {
+    const portable = published();
+    const text = Object.entries(portable.strings as Record<string, string>)
+      .filter(([key]) => key.startsWith("stable-life.event.neighbor-borrows-again."));
+    expect(text.length).toBeGreaterThan(0);
+    for (const [key, line] of text) expect(line, key).not.toMatch(/toolkit/i);
+  });
+});
+
 describe("reward values", () => {
   /** One valid and one bad form of each reward type. */
   const rewards: [string, Json, Json][] = [
