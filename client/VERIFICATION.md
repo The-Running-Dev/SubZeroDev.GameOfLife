@@ -4,10 +4,10 @@ Items are those of `design/40-initial-release.md` §7. This says what was checke
 
 | | |
 |---|---|
-| Tested code | `eb7da90` (GameOfLife PR 163, with `main` `a9ad716`, which has PR 165) |
+| Tested code | `60bb13b` (GameOfLife PR 163, with `main` `a9ad716`, which has PR 165) |
 | Engine | `0e7e88d` (GameEngine `main`, PR 844 merged) |
-| CI run | [52528438252](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52528438252) (web and Windows), content job 276 tests, `content/` matching the sources |
-| Results | Web: 55 unit tests and 103 browser tests passed, 9 skipped (phone copies of keyboard and desktop-only tests). Windows: 56 host tests and 22 application tests passed |
+| CI runs | [52545708169](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52545708169) (web and Windows), [52545708852](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52545708852) (content: 276 tests, `content/` matching the sources) |
+| Results | Web: 84 unit tests and 111 browser tests passed, 9 skipped (phone copies of keyboard and desktop-only tests). Windows: 58 host tests and 25 application tests passed |
 
 A later commit that changes only this report does not change what was tested.
 
@@ -83,15 +83,34 @@ that a player can meet it.
 | One cent over is refused; all of it is lent; the owed state matches the engine's | Passed, browser and Windows | same, on a save recorded by `test/borrowing.test.ts` |
 | Nothing is lent four weeks after the last wage | Passed, browser and Windows | same |
 | Repayment restores room; wage history, expiry and interest | Passed, content tests | `src/campaigns/stable-life.borrowing.test.ts`; the replayed years also click repay |
-| A chance that may still change is shown "as things stand", on the option and the plan | Passed, browser and Windows | the mugging cases. A job application carrying the flag is not reached by any scripted game |
+| A chance that may still change is shown "as things stand", on the option and the plan | Passed, browser and Windows | the mugging cases, and a job application (`e2e/application.spec.ts`) on a save **altered** to hold the cooking skill, which no scripted game reaches |
 | A planned purchase is named wherever it is offered | Passed | `e2e/findings.spec.ts` |
+
+## Largest save and typed amounts
+
+A save is at most 2,097,152 characters. Sizes near the limit are made with a long seed through the engine's own
+session layer (`test/limits.test.ts`).
+
+| Check | Result | Evidence |
+|---|---|---|
+| One character under the limit and exactly at it are written and load again; one over is refused | Passed | `test/limits.test.ts` |
+| No storage writes a save over the limit, and a refused write leaves the save and its backup | Passed, memory, IndexedDB and the Windows bridge | `test/storage-suite.ts`, with a save made of quotes and backslashes |
+| The host takes a request at the limit however much escaping grows it, and refuses one character more | Passed | `host/tests` |
+| A step that would not fit is refused; the last save stays, and can be exported, copied and reopened | Passed, browser and Windows | `test/limits.test.ts`, `e2e/limit.spec.ts`, `e2e-windows/host.spec.ts` |
+| The screen warns from nine tenths of the limit | Passed, browser and Windows | same |
+| A seed over 200 characters is refused, not cut; an oversized file is refused | Passed, browser | `e2e/limit.spec.ts` |
+| Amounts are read to the cent; a fraction of a cent is refused, not rounded | Passed | `test/amounts.test.ts` |
+| Less than a dollar of credit, and borrowing and repaying in odd cents, end in the engine's state | Passed, browser and Windows | `e2e/cents.ts` |
+
+Only borrowing and repayment are reachable in this campaign. A full 52-week game reaches about a fortieth of
+the limit. Once at it, smaller plan changes may still fit and are saved; ending the week may not.
 
 ## Save compatibility and replay
 
 | Check | Result | Evidence |
 |---|---|---|
-| Saves made by the previous build (engine `7ab8020`, commit `c2c543d`) load here unchanged | Passed, run once by script, not in CI | a 20-week game and one owing more than the new limit, imported through the web client's session layer |
-| Five more weeks from such a save reach the previous build's state | Passed, same script | equal apart from the new pay record |
+| Saves made by the previous build (engine `7ab8020`, commit `c2c543d`) load here unchanged | Passed | `test/previous-build.test.ts`, on recorded saves: a 20-week game and one owing more than the new limit |
+| Five more weeks from such a save reach the previous build's state | Passed | same; equal apart from the new pay record |
 | A 0.1.0 save loads into a new slot, the original stays, no history is offered | Passed | `test/cases.test.ts`, `src/campaigns/stable-life.migration.test.ts`, `stable-life.history.test.ts` |
 | A save too old to migrate is refused and left alone | Passed | `test/cases.test.ts` |
 | The same seed and actions reach the same state; a save continues identically | Passed | `test/session.test.ts`, `src/campaigns/stable-life.playthrough.test.ts` |
@@ -129,10 +148,11 @@ in the week's report; the report line does not name the event.
 
 | Measure | Browser (Linux CI) | Windows CI |
 |---|---|---|
-| Largest save seen | 46,216 characters (limit 2 Mi, about 45 times that) | 42,735 (won year) |
-| Slowest single action | 273 ms | 251 ms |
-| Reload and open a saved game | 108–218 ms | not recorded |
-| Write a finished year's save, 20 writes | median ≤ 1 ms, worst 3 ms | median 13 ms, worst 26 ms |
+| Largest save seen in play | 46,216 characters (limit 2 Mi, about 45 times that) | 42,735 (won year) |
+| Slowest single action in play | 409 ms | 1,333 ms |
+| Reload and open a saved game | 123–238 ms | not recorded |
+| Write a finished year's save, 20 writes | median ≤ 2 ms, worst 7 ms | median 17 ms, worst 22 ms |
+| A step on a save at the limit | 421–509 ms | 548–613 ms |
 
 Screenshots from the Windows job are in its `windows-acceptance` artifact; the browser
 job keeps its own as `browser-acceptance`.
