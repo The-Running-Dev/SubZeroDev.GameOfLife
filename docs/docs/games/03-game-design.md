@@ -887,14 +887,19 @@ who would have finished at health 62 finishes at 52 after the flu, short of the 
 the goal asks. Other events that ask for a decision, such as overtime, do nothing
 if they arrive then.
 
-**Victory and failure.** Goals and failure are judged after the arrival, so it can
-take away a win that the week would otherwise have brought, by dropping health or
-happiness below the goal. In an earlier week the game goes on, and a later week can
-still win. It cannot turn a winning week into a failed one: the goal needs health of
+**Victory and failure.** A week is judged in this order: events, then goals, then
+failure, and a goal and a failure met together count as a win. Any of the five can
+therefore block or delay a win that the week would otherwise have brought, by
+dropping health or happiness below the goal. In an earlier week the game goes on,
+and a later week can still win. It cannot turn a winning week into a failed one: the goal needs health of
 at least 60, no arrival takes more than 10, and failure needs health 0. A player
-whose health is already at 10 or less can be finished by the flu (6 or less by the
-dentist, 4 or less by the boiler) before being asked. Where a goal and a failure are
-both met in one week, §13.2 applies unchanged.
+whose health is 10 or less when the flu arrives is finished by it (6 or less for the
+dentist, 4 or less for the boiler) before being asked. With an ordinary week's own
+losses, that is about 13, 9 and 7 on screen as the week starts. See §13.2 for goals
+and failure.
+
+**Where the sums differ.** An answer gives back its whole amount even where the harm
+stopped at 0, and the earlier harm is seen by that week's thresholds.
 
 ### 11.6 Event Chains
 

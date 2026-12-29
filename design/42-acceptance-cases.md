@@ -98,16 +98,19 @@ and, for saves from before, `client/test/harm.test.ts`.
 | Id | Given | When | Then |
 |---|---|---|---|
 | **H1** | Any of the five | It fires | The harm has landed and the response waits |
-| **H2** | H1 | Answer either way | The two together come to what that answer came to before |
+| **H2** | H1 | Answer either way | The two together come to what that answer came to before, where no need stops at an end of its scale or crosses a weekly threshold (H5) |
 | **H3** | H1 | End the week without an answer | Refused `event_response_pending`; nothing is chosen |
 | **H4** | One of the five in the last week | Week end | The harm stands before the goals are judged; a flu can take 62 health below the goal of 60 |
-| **H5** | The friend's or fridge's harm stopped at happiness 0 | Answer the generous way | The whole amount still comes back, up to 4 and 3 points more than before |
+| **H5** | Harm that stopped at 0, or a threshold it now reaches a week earlier | Answer | The answer may leave more than before: happiness up to 4 (favour) or 3 (fridge); health up to 3 when stress of 80 or more takes it to 0 in the answer week (health about 19 or less). The free favour and fridge answers can cost 5 more stress |
 | **H6** | A flu that takes the last of the player's health | Week end | The game is over before an answer can be given |
 | **H7** | A save from before, with one of the five waiting | Open and answer | The owed harm applies, and the answer comes to what it did there |
+| **H8** | Any of the five as a week ends that would have won | Week end | The win is blocked or delayed. In week 1, measured at the start of the week: health 63 to 72 (flu), 63 to 68 (dentist), 63 to 66 (boiler); happiness 62 to 65 (favour), 62 to 64 (fridge) |
+| **H9** | A save from before, waiting, at low health | Open and answer | The answer may leave up to 6 (flu), 5 (dentist) or 3 (boiler) more health than it did there; health can show 0 while the game is still playable |
 
-Goals are judged after the harm, so it can take away a win (H4) but cannot turn a winning week into a failed
-one: the goal needs 60 health, the largest harm is 10 and failure needs 0. Precedence between a goal and a
-failure met in the same week is unchanged (`goals_win`). The player-facing statement is game design §11.5.
+A week is judged in this order: events, then goals, then failure. A goal and a failure met together count as a
+win (`goals_win`, unchanged). So the harm can block or delay a win (H8) but cannot turn a winning week into a
+failed one: the goal needs 60 health, the largest harm is 10 and failure needs 0. The player-facing statement is
+game design §11.5.
 
 ## Borrowing
 
