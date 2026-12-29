@@ -20,6 +20,7 @@ test("Classic is chosen in two choices, with the advantages said before the star
   await expect(page.getByLabel("Difficulty")).toHaveCount(0);
   await classic(page, "Standard", GORDON);
   await expect(page.getByText("The rival starts with nothing that you do not.")).toBeVisible();
+  await expect(page.getByText(/^Only one of you can hold each of these at a time: /)).toBeVisible();
   await classic(page, "Hard", VIVIAN);
   await expect(page.getByText("The rival starts with: Cooking +30, Programming +30, Discipline +30.")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -72,4 +73,14 @@ test("the rival finishing first is said as that", async ({ page }) => {
   await page.getByRole("button", { name: "Carry on" }).click();
   await expect(page.getByRole("heading", { name: `${rival} got there first.` })).toBeVisible();
   await expect(page.getByRole("region", { name: "Rival" })).toContainText("Has reached every goal.");
+});
+
+test("a post or home the rival holds is shown as taken before it is planned for", async ({ page }) => {
+  const { envelope, name, rival } = JSON.parse(readFileSync(new URL("../test-data/rival-taken.json", import.meta.url), "utf8")) as { envelope: string; name: string; rival: string };
+  await page.goto("/");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import a save" }).click();
+  await (await chooser).setFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(envelope) });
+  await expect(page.getByRole("region", { name: "Taken" })).toContainText(`${name}: Taken by ${rival}.`);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

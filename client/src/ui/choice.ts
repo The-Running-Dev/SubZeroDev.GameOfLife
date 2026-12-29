@@ -61,6 +61,17 @@ export const advantageWords = (advantages: readonly { target: string; operation:
     .map(({ target, operation, value }) => `${humanize(target.split(".").at(-1)!)} ${operation === "add" ? (value < 0 ? "−" : "+") : ""}${Math.abs(value)}`)
     .join(", ");
 
+type Limited = { titleKey?: string; nameKey?: string; id: string; positionsAvailable?: number; unitsAvailable?: number };
+
+/** The posts and homes only one actor can hold, said where a race is chosen. */
+export function onePlace(campaign: Campaign): string {
+  if (!isRace(campaign)) return "";
+  const { jobs, housing } = campaign.content as unknown as { jobs: Limited[]; housing: Limited[] };
+  const names = [...jobs.filter((j) => j.positionsAvailable === 1), ...housing.filter((h) => h.unitsAvailable === 1)]
+    .map((d) => text(campaign, d.titleKey ?? d.nameKey, humanize(d.id)));
+  return names.length ? t("choice.onePlace", { list: names.join(", ") }) : "";
+}
+
 /** What the rival of this campaign starts with, said before the game starts. */
 export function disclosure(campaign: Campaign): string {
   if (!isRace(campaign)) return "";

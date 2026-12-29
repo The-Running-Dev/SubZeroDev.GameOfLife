@@ -218,6 +218,7 @@ export const CLERICAL: CareerPath = {
 const NIGHT_CLASS = "course-night-class-supervision";
 /** Cash to hold before giving up full-time pay for the night class. */
 const STUDY_FUND_CENTS = 130_000;
+export const PREMIUM_HOME = "housing-decent-apartment";
 
 const owned = (player: Player, definitionId: string): number =>
   player.kind.player.inventory.filter((i) => i.definitionId === definitionId)
@@ -260,8 +261,19 @@ function exercise(player: Player): void {
   for (let n = 0; n < 2 && player.offer("exercise"); n++);
 }
 
+/** With the certificate and the goal's $2,000 in hand, the decent apartment, which lifts
+ *  happiness each week. */
+function takeHome(player: Player, certified: boolean): void {
+  if (!certified || player.cash < 200_000 || player.kind.player.housing.definitionId === PREMIUM_HOME) return;
+  if (player.reach("home")) player.offer("move_housing", PREMIUM_HOME);
+}
+
 /** One week of the route: climb to skilled, take the short certificate, then save. */
-export function playWeek(player: Player, path: CareerPath, { study = true, studyFundCents = STUDY_FUND_CENTS } = {}): void {
+export function playWeek(
+  player: Player,
+  path: CareerPath,
+  { study = true, studyFundCents = STUDY_FUND_CENTS, moveUp = false } = {},
+): void {
   player.answer();
   const { overdueRentCents } = player.kind.player.housing;
   // Arrears are cleared at the bank before anything else: they are how a room is lost.
@@ -273,8 +285,11 @@ export function playWeek(player: Player, path: CareerPath, { study = true, study
   const skilled = career.highestTierAchieved !== "entry" && career.highestTierAchieved !== undefined;
   const goStudy = study && skilled && !certified && (studying || player.cash >= studyFundCents);
   // With the money made, the hours are better spent getting well.
-  const recover = certified && player.cash >= 205_000;
+  // A player after the better home keeps the full-time wage, which its rent needs.
+  const recover = !moveUp && certified && player.cash >= 205_000;
   const wanted = goStudy || recover ? path.partTimeJob : path.entryJob;
+  // Signed at home, before the week's travel.
+  if (moveUp) takeHome(player, certified);
   const holdsFullTime = player.job !== undefined && player.job !== path.partTimeJob;
 
   const partTime = goStudy || recover;

@@ -14,7 +14,7 @@ import {
   type ClassicDifficulty,
   type ClassicPersonality,
 } from "./classic.js";
-import { CLERICAL, FOOD_SERVICE, Player, playWeek, type CareerPath } from "./stable-life.player.js";
+import { CLERICAL, FOOD_SERVICE, Player, playWeek, PREMIUM_HOME, type CareerPath } from "./stable-life.player.js";
 
 const campaign = (difficulty: ClassicDifficulty, personality: ClassicPersonality) => {
   const variant = CLASSIC_VARIANTS.find((v) => v.difficulty === difficulty && v.personality === personality)!;
@@ -24,9 +24,13 @@ type Variant = ReturnType<typeof campaign>;
 
 const PERSONALITIES = ["steady", "climber"] as const;
 
-/** Competent players: either career, taking the course on a thin fund or a full one. */
-const STRATEGIES = [FOOD_SERVICE, CLERICAL].flatMap((path) =>
-  [70_000, 130_000].map((studyFundCents) => ({ path, studyFundCents })));
+/** Competent players: either career; taking the course on a thin fund or a full one, or on a
+ *  full one and then moving to the decent apartment once the goal's money is in hand. */
+const STRATEGIES = [FOOD_SERVICE, CLERICAL].flatMap((path) => [
+  { path, studyFundCents: 70_000, moveUp: false },
+  { path, studyFundCents: 130_000, moveUp: false },
+  { path, studyFundCents: 130_000, moveUp: true },
+]);
 /** Two seed sets with nothing in common. */
 const SEED_SETS = ["rival-a", "rival-b"];
 const SEEDS_EACH = 12;
@@ -37,6 +41,8 @@ interface Game {
   tier: string;
   studied: boolean;
   worked: boolean;
+  playerHome: boolean;
+  rivalHome: boolean;
   /** Weeks in a row, at most, that the rival took no action while still playing. */
   longestIdle: number;
 }
@@ -47,14 +53,18 @@ const actionsTaken = (player: Player): number => Object.entries(rivalOf(player).
   .filter(([name]) => name.startsWith("action_"))
   .reduce((sum, [, count]) => sum + count, 0);
 
-function game(seed: string, variant: Variant, { path, studyFundCents }: (typeof STRATEGIES)[number], study = true): Game {
+function game(seed: string, variant: Variant, { path, studyFundCents, moveUp }: (typeof STRATEGIES)[number], study = true): Game {
   const player = new Player(seed, variant);
   let idle = 0;
   let longestIdle = 0;
+  let playerHome = false;
+  let rivalHome = false;
   while (!player.over) {
     const playing = rivalOf(player).life!.resolution === null;
     const before = actionsTaken(player);
-    playWeek(player, path, { studyFundCents, study });
+    playWeek(player, path, { studyFundCents, study, moveUp });
+    playerHome ||= player.kind.player.housing.definitionId === PREMIUM_HOME;
+    rivalHome ||= rivalOf(player).actor.housing.definitionId === PREMIUM_HOME;
     if (!playing) continue;
     idle = actionsTaken(player) === before ? idle + 1 : 0;
     longestIdle = Math.max(longestIdle, idle);
@@ -67,6 +77,8 @@ function game(seed: string, variant: Variant, { path, studyFundCents }: (typeof 
     studied: actor.education.completedCourseIds.length > 0,
     worked: (actor.counters["wage_payment"] ?? 0) > 0,
     longestIdle,
+    playerHome,
+    rivalHome,
   };
 }
 
@@ -85,18 +97,29 @@ describe.each(PERSONALITIES)("S31 — racing the %s rival", (personality) => {
     for (const difficulty of ["standard", "hard"] as const) {
       for (const set of SEED_SETS) played.set(`${difficulty}:${set}`, games(campaign(difficulty, personality), set));
     }
+    // The measurement the pull request quotes, printed so that a run repeats it.
+    for (const difficulty of ["standard", "hard"] as const) {
+      const races = SEED_SETS.flatMap((set) => played.get(`${difficulty}:${set}`)!);
+      process.stdout.write(`${difficulty} ${personality}: of ${races.length} games the rival won ${rivalWins(races)}, `
+        + `the player ${count(races, (g) => g.resolution === "goals_met")}; the decent apartment was taken by the `
+        + `player in ${count(races, (g) => g.playerHome)} and the rival in ${count(races, (g) => g.rivalHome)}\n`);
+    }
   }, 900_000);
   const all = (difficulty: ClassicDifficulty): Game[] => SEED_SETS.flatMap((set) => played.get(`${difficulty}:${set}`)!);
 
   /** A race the player wins early cuts the rival's year short, so its progress is measured
    *  against a player who only works and so cannot win. */
-  it("has it work, study and be promoted, over 104 seeds", () => {
-    const races = Array.from({ length: 104 }, (_, index) =>
-      game(`rival-progress-${index}`, campaign("standard", personality), STRATEGIES[index % STRATEGIES.length]!, false));
+  it.each(["standard", "hard"] as const)("has it work, study and be promoted on %s, over 104 seeds", (difficulty) => {
+    const races = Array.from({ length: 104 }, (_, index) => game(`rival-progress-${index}`, campaign(difficulty, personality),
+      { ...STRATEGIES[index % STRATEGIES.length]!, moveUp: false }, false));
     expect(count(races, (g) => g.worked)).toBeGreaterThanOrEqual(races.length * 0.95);
     expect(count(races, (g) => g.studied)).toBeGreaterThanOrEqual(races.length * 0.6);
     expect(count(races, (g) => g.tier !== "entry")).toBeGreaterThanOrEqual(races.length * 0.6);
   }, 900_000);
+
+  it("is played by a player who takes the premium home", () => {
+    expect(count([...all("standard"), ...all("hard")], (g) => g.playerHome)).toBeGreaterThan(0);
+  });
 
   it("is a contest on standard: each side wins some", () => {
     const races = all("standard");
