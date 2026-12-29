@@ -1678,11 +1678,18 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.appliance-breaks.title", text: "The Fridge Dies" },
     description: {
       key: "stable-life.event.appliance-breaks.description",
-      text: "It gives one last hum and stops. Everything in it has opinions about that now.",
+      text: "It gives one last hum and stops. Everything in it has opinions about that now. The loss is already felt. A replacement would make up for some of it.",
     },
     weight: 10,
     cooldownWeeks: 12,
     conditions: { all: [] },
+    automaticOutcome: {
+      effects: [
+        { target: "player.needs.happiness", operation: "subtract", value: 3, sourceId: "event-appliance-breaks" },
+      ],
+      rewards: [],
+      messages: [],
+    },
     choices: [
       {
         id: "replace-it",
@@ -1691,7 +1698,10 @@ const events: SimulationCampaignSource["events"] = [
         outcomes: [
           {
             outcome: {
-              effects: [{ target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-appliance-breaks" }],
+              effects: [
+                { target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-appliance-breaks" },
+                { target: "player.needs.happiness", operation: "add", value: 3, sourceId: "event-appliance-breaks" },
+              ],
               rewards: [],
               messages: [{ key: "stable-life.event.appliance-breaks.outcome.replaced", visible: true, tone: "neutral" }],
             },
@@ -1704,7 +1714,9 @@ const events: SimulationCampaignSource["events"] = [
         outcomes: [
           {
             outcome: {
-              effects: [{ target: "player.needs.stress", operation: "add", value: 4, sourceId: "event-appliance-breaks" }, { target: "player.needs.happiness", operation: "subtract", value: 3, sourceId: "event-appliance-breaks" }],
+              effects: [
+                { target: "player.needs.stress", operation: "add", value: 4, sourceId: "event-appliance-breaks" },
+              ],
               rewards: [],
               messages: [{ key: "stable-life.event.appliance-breaks.outcome.lived-without", visible: true, tone: "negative" }],
             },
@@ -2160,13 +2172,20 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.boiler-gives-up.title", text: "The Boiler Gives Up" },
     description: {
       key: "stable-life.event.boiler-gives-up.description",
-      text: "It had been making the noise for weeks. The noise has stopped, which is worse.",
+      text: "It had been making the noise for weeks. The noise has stopped, which is worse. The cold is already in. Heat would chase some of it out.",
     },
     weight: 8,
     cooldownWeeks: 40,
     // Gated on the week: nothing in the engine or this campaign raises `player.housing.damage`,
     // so a damage threshold could never pass.
     conditions: { field: "calendar.currentWeek", operator: "greater_than", value: 8 },
+    automaticOutcome: {
+      effects: [
+        { target: "player.needs.health", operation: "subtract", value: 4, sourceId: "event-boiler-gives-up" },
+      ],
+      rewards: [],
+      messages: [],
+    },
     choices: [
       {
         id: "call-a-plumber",
@@ -2175,7 +2194,10 @@ const events: SimulationCampaignSource["events"] = [
         outcomes: [
           {
             outcome: {
-              effects: [{ target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-boiler-gives-up" }],
+              effects: [
+                { target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-boiler-gives-up" },
+                { target: "player.needs.health", operation: "add", value: 4, sourceId: "event-boiler-gives-up" },
+              ],
               rewards: [],
               messages: [{ key: "stable-life.event.boiler-gives-up.outcome.repaired", visible: true, tone: "neutral" }],
             },
@@ -2188,7 +2210,9 @@ const events: SimulationCampaignSource["events"] = [
         outcomes: [
           {
             outcome: {
-              effects: [{ target: "player.needs.stress", operation: "add", value: 8, sourceId: "event-boiler-gives-up" }, { target: "player.needs.health", operation: "subtract", value: 4, sourceId: "event-boiler-gives-up" }],
+              effects: [
+                { target: "player.needs.stress", operation: "add", value: 8, sourceId: "event-boiler-gives-up" },
+              ],
               rewards: [],
               messages: [{ key: "stable-life.event.boiler-gives-up.outcome.coat", visible: true, tone: "negative" }],
             },
@@ -2280,13 +2304,21 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.winter-flu.title", text: "Winter Flu" },
     description: {
       key: "stable-life.event.winter-flu.description",
-      text: "Everyone at work had it. Now it is your turn, and the week has other plans.",
+      text: "Everyone at work had it. Now it is your turn, and the week has other plans. It has already helped itself to your health. Bed would win some of that back.",
     },
     weight: 11,
     cooldownWeeks: 12,
     // §11.3 — a plain scalar comparison on a derived need. `player.needs.health` resolves
     // through `resolveEffectiveField`, so this reads the same value the player is shown.
     conditions: { field: "player.needs.health", operator: "less_than", value: 70 },
+    automaticOutcome: {
+      effects: [
+        { target: "player.needs.health", operation: "subtract", value: 10, sourceId: "event-winter-flu" },
+        { target: "player.needs.energy", operation: "subtract", value: 4, sourceId: "event-winter-flu" },
+      ],
+      rewards: [],
+      messages: [],
+    },
     choices: [
       {
         id: "stay-in-bed",
@@ -2295,7 +2327,9 @@ const events: SimulationCampaignSource["events"] = [
         outcomes: [
           {
             outcome: {
-              effects: [{ target: "player.needs.health", operation: "subtract", value: 3, sourceId: "event-winter-flu" }, { target: "player.needs.energy", operation: "subtract", value: 4, sourceId: "event-winter-flu" }],
+              effects: [
+                { target: "player.needs.health", operation: "add", value: 7, sourceId: "event-winter-flu" },
+              ],
               rewards: [],
               messages: [{ key: "stable-life.event.winter-flu.outcome.rested", visible: true, tone: "neutral" }],
             },
@@ -2308,7 +2342,9 @@ const events: SimulationCampaignSource["events"] = [
         outcomes: [
           {
             outcome: {
-              effects: [{ target: "player.needs.health", operation: "subtract", value: 10, sourceId: "event-winter-flu" }, { target: "player.needs.energy", operation: "subtract", value: 12, sourceId: "event-winter-flu" }],
+              effects: [
+                { target: "player.needs.energy", operation: "subtract", value: 8, sourceId: "event-winter-flu" },
+              ],
               rewards: [],
               messages: [{ key: "stable-life.event.winter-flu.outcome.powered-through", visible: true, tone: "negative" }],
             },
@@ -2324,11 +2360,18 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.dental-emergency.title", text: "Dental Emergency" },
     description: {
       key: "stable-life.event.dental-emergency.description",
-      text: "A tooth that had been managing quietly for years decides to stop managing.",
+      text: "A tooth that had been managing quietly for years decides to stop managing. It already hurts. Treatment would undo the damage, and then some.",
     },
     weight: 4,
     cooldownWeeks: 20,
     conditions: { all: [] },
+    automaticOutcome: {
+      effects: [
+        { target: "player.needs.health", operation: "subtract", value: 6, sourceId: "event-dental-emergency" },
+      ],
+      rewards: [],
+      messages: [],
+    },
     choices: [
       {
         id: "pay-for-treatment",
@@ -2339,7 +2382,7 @@ const events: SimulationCampaignSource["events"] = [
           {
             outcome: {
               effects: [
-                { target: "player.needs.health", operation: "add", value: 8, sourceId: "event-dental-emergency" },
+                { target: "player.needs.health", operation: "add", value: 14, sourceId: "event-dental-emergency" },
               ],
               rewards: [],
               messages: [
@@ -2356,7 +2399,6 @@ const events: SimulationCampaignSource["events"] = [
           {
             outcome: {
               effects: [
-                { target: "player.needs.health", operation: "subtract", value: 6, sourceId: "event-dental-emergency" },
                 { target: "player.needs.stress", operation: "add", value: 9, sourceId: "event-dental-emergency" },
               ],
               rewards: [],
@@ -2378,7 +2420,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.friend-needs-a-favor.title", text: "A Friend Needs a Favor" },
     description: {
       key: "stable-life.event.friend-needs-a-favor.description",
-      text: "Priya asks for a Saturday. She has never asked for a Saturday before.",
+      text: "Priya asks for a Saturday. She has never asked for a Saturday before. You already feel bad at the thought of saying no.",
     },
     weight: 9,
     cooldownWeeks: 6,
@@ -2397,6 +2439,13 @@ const events: SimulationCampaignSource["events"] = [
         },
       },
     },
+    automaticOutcome: {
+      effects: [
+        { target: "player.needs.happiness", operation: "subtract", value: 4, sourceId: "event-friend-needs-a-favor" },
+      ],
+      rewards: [],
+      messages: [],
+    },
     choices: [
       {
         id: "help-out",
@@ -2406,18 +2455,8 @@ const events: SimulationCampaignSource["events"] = [
           {
             outcome: {
               effects: [
-                {
-                  target: "player.needs.happiness",
-                  operation: "add",
-                  value: 7,
-                  sourceId: "event-friend-needs-a-favor",
-                },
-                {
-                  target: "player.needs.energy",
-                  operation: "subtract",
-                  value: 8,
-                  sourceId: "event-friend-needs-a-favor",
-                },
+                { target: "player.needs.happiness", operation: "add", value: 11, sourceId: "event-friend-needs-a-favor" },
+                { target: "player.needs.energy", operation: "subtract", value: 8, sourceId: "event-friend-needs-a-favor" },
               ],
               rewards: [{ type: "relationship", target: "npc-old-friend", value: 6 }],
               messages: [
@@ -2433,14 +2472,7 @@ const events: SimulationCampaignSource["events"] = [
         outcomes: [
           {
             outcome: {
-              effects: [
-                {
-                  target: "player.needs.happiness",
-                  operation: "subtract",
-                  value: 4,
-                  sourceId: "event-friend-needs-a-favor",
-                },
-              ],
+              effects: [],
               rewards: [{ type: "relationship", target: "npc-old-friend", value: -4 }],
               messages: [
                 { key: "stable-life.event.friend-needs-a-favor.outcome.declined", visible: true, tone: "negative" },

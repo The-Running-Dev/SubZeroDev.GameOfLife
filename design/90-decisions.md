@@ -947,3 +947,11 @@ Context: the load path refused saves over 2 Mi characters, but the browser wrote
 Chosen: every storage refuses a save over the limit, and the session goes back to the last save when an action would produce one. Seeds are at most 200 characters.
 Rejected: playing on unsaved, which leaves progress that cannot be saved, exported into a loadable file or recovered; trimming the action log or the envelope, which breaks replay and the checksum; a higher limit, which only moves the point.
 Reversibility: cheap
+
+### 2026-12-29 — Harmful events act at once
+
+Context: an event that only offered choices did nothing until answered, so one firing in the last week was never applied: a player at health 62 met the flu and still won. The owner chose "harmful events act at once".
+Chosen: the flu, dental emergency, broken boiler, friend's favour and broken fridge take their harm to health and happiness in an `automaticOutcome`, in every week, and their answers give part back, as the thefts do. Stress stays on the answers, since no amount is common to both and it is not a goal. The flu takes the 4 energy both answers share, and powering through takes the other 8. No answer is chosen for the player. Because the harm now lands before the week's actions, anything that week does to a need acts on the reduced figure: exercise can win back harm that it would have wasted at full health. Two consequences are accepted: where happiness stops at 0 the generous answer still gives back its whole amount (up to 4 points more for the favour, 3 for the fridge), and a flu that finds health at 10 or less ends the game even for a player who would have stayed in bed.
+Rejected: choosing an answer for the player in the last week, which decides for them; harm only in the last week, which makes one week play by other rules; taking the whole free-answer stress or energy on arrival, which lets a clamped need give back more than was taken; changing the engine or the pin.
+Deferred: the engine records the money taken by an event and pays back no more (`takenCents`), but keeps no such record for a need. A recorded need loss with a capped give-back would remove both happiness edges.
+Reversibility: cheap

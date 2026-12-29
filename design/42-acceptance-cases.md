@@ -89,6 +89,22 @@ goals are judged. Cases are in `src/campaigns/stable-life.theft.test.ts`.
 | **T7** | A pending theft | Before answering | The amount taken and what each answer returns are shown, apart from the answer's time and price |
 | **T8** | A mugging | Go after them, and succeed | What was taken comes back with its stress; failing returns nothing and takes no more |
 
+## Other harmful events
+
+The flu, the dentist, the boiler, the friend's favour and the fridge take their harm to health and happiness as the
+event fires, and the flu takes the energy every answer shares. Cases are in `src/campaigns/stable-life.harm.test.ts`
+and, for saves from before, `client/test/harm.test.ts`.
+
+| Id | Given | When | Then |
+|---|---|---|---|
+| **H1** | Any of the five | It fires | The harm has landed and the response waits |
+| **H2** | H1 | Answer either way | The two together come to what that answer came to before |
+| **H3** | H1 | End the week without an answer | Refused `event_response_pending`; nothing is chosen |
+| **H4** | One of the five in the last week | Week end | The harm stands before the goals are judged; a flu can take 62 health below the goal of 60 |
+| **H5** | The friend's or fridge's harm stopped at happiness 0 | Answer the generous way | The whole amount still comes back, up to 4 and 3 points more than before |
+| **H6** | A flu that takes the last of the player's health | Week end | The game is over before an answer can be given |
+| **H7** | A save from before, with one of the five waiting | Open and answer | The owed harm applies, and the answer comes to what it did there |
+
 ## Borrowing
 
 The limit is half of the wages paid over the last four weeks, less the debt. Cases are in
