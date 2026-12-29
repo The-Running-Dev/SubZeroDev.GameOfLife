@@ -84,6 +84,9 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
   if (path === "player.career.highestTierAchieved") return line(t("change.tier"), term("tier", String(value)));
   if ((m = path.match(/^player\.career\.history\.(.+)$/))) return line(t("change.leftJob"), names.name(m[1]!));
   if (/^player\.career\.pendingApplications\..+\.resolvesWeek$/.test(path)) return line(t("change.applied", { job: names.name(id) }), t("change.answer", { week: Number(value) }));
+  if ((m = path.match(/^player\.career\.(?:contests\.(.+)|pendingApplications\.(.+)\.outcome)$/)) && value === "position_filled") {
+    return line(t("change.contest", { job: names.name(m[1] ?? m[2]!) }), t("change.taken"));
+  }
   if (/^player\.education\.enrollments\..+\.status$/.test(path)) return line(names.name(id), humanize(String(value)));
   if (/^player\.education\.enrollments\..+\.tuitionPaidCents$/.test(path)) return line(t("change.tuition", { course: names.name(id) }), money(Number(value)));
   if (path === "player.education.credentials") return line(t("change.qualification"), t("change.earned"));

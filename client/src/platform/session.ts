@@ -60,6 +60,16 @@ function problemFor(code: string): LoadProblem {
   return "damaged";
 }
 
+/** The campaign a save says it is from; `loadGame` then decides whether that is true. */
+function campaignOf(envelope: string): string | undefined {
+  try {
+    const { campaignId } = JSON.parse(envelope) as { campaignId?: unknown };
+    return typeof campaignId === "string" ? campaignId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The parts of an envelope the client reads to name slots and notice a migration. */
 interface EnvelopeHeader {
   campaignId: string;
@@ -228,7 +238,7 @@ export class GameSessions {
     const saveId = "restore";
     this.saves.set(saveId, {
       saveId,
-      campaignId: this.options.campaignId,
+      campaignId: campaignOf(envelope) ?? this.options.campaignId,
       blob: envelope,
       savedAt: new Date().toISOString(),
       savedAtSeq: 0,
@@ -281,12 +291,17 @@ export class GameSessions {
     return slotId;
   }
 
-  newGame(seed?: string, leave: Leave = {}): Promise<void> {
+  /** The campaign of the open game. */
+  get campaignId(): string | undefined {
+    return this.open && header(this.open.envelope).campaignId;
+  }
+
+  newGame(seed?: string, leave: Leave = {}, campaignId = this.options.campaignId): Promise<void> {
     return this.exclusive(async () => {
       this.guard(leave);
       if (seed && seed.length > MAX_SEED_CHARS) throw new SeedTooLongError(seed.length);
       const { sessionId } = await this.layer.createSession({
-        campaignId: this.options.campaignId,
+        campaignId,
         ...(seed ? { seed } : {}),
       });
       await this.continueInNewSlot(sessionId, await this.envelopeOf(sessionId));

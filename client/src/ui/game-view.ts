@@ -1,3 +1,4 @@
+import { advantageWords } from "./choice.js";
 import type { PlanningOption as PlanOption, SimulationView } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
 import type { GameSessions, SaveStatus, Snapshot } from "../platform/session.js";
@@ -384,17 +385,64 @@ interface Condition {
   exists?: { collection: string; where?: Condition };
 }
 
-function goalLine(condition: Condition, note: View["goals"][number]["progressNotes"][number], model: Model): string {
+/** A goal condition's first test, and the name of the field it asks about. */
+function asked(condition: Condition): { first: Condition; last: string } {
   const first = condition.any?.[0] ?? condition.exists?.where ?? condition;
   const field = condition.exists?.collection ?? first.field ?? "condition";
-  const last = field.split(".").at(-1)!;
+  return { first, last: field.split(".").at(-1)! };
+}
+
+const comparison = ({ operator }: Condition): Key => (operator === "greater_or_equal" ? "goals.atLeast" : operator === "less_or_equal" ? "goals.atMost" : "goals.values");
+
+/** What a condition asks for, with no one's current figure: a rival's are not public. */
+function requirement(condition: Condition): string {
+  const { first, last } = asked(condition);
+  const value = (v: unknown): string => (typeof v === "number" ? (/Cents$/.test(last) ? money(v) : String(v)) : typeof v === "string" ? humanize(v) : "");
+  const wanted = condition.any
+    ? condition.any.map((c) => term("tier", String(c.value))).join(", ")
+    : condition.exists
+      ? [condition.exists.where?.value].flat().map((v) => term("level", String(v))).join(", ")
+      : value(first.value);
+  const key = condition.any || condition.exists ? "rival.oneOf" : `rival.${comparison(first).split(".")[1]}`;
+  return `${term("field", last)}${wanted ? ` (${t(key as Key, { target: wanted })})` : ""}`;
+}
+
+function rivals(model: Model): string {
+  const { view, content, names } = model;
+  return (view.rivals ?? [])
+    .map((rival) => {
+      const name = names.text(rival.displayNameKey, rival.id);
+      const row = (label: Key, value: string) => `<dt>${t(label)}</dt><dd>${value}</dd>`;
+      const goalIds = [...new Set(rival.milestones.map((m) => m.goalId))];
+      const milestones = goalIds
+        .map((goalId) => {
+          const definition = content.goals.find((g) => g.id === goalId) as { conditions?: { all?: Condition[] } } | undefined;
+          const lines = rival.milestones
+            .filter((m) => m.goalId === goalId)
+            .map(({ index, met }) => `<li class="${met ? "good" : ""}">${met ? "✓" : "○"} ${esc(requirement(definition?.conditions?.all?.[index] ?? {}))} — ${t(met ? "rival.met" : "rival.notYet")}</li>`);
+          return `<h3>${esc(names.name(goalId))}</h3><ul class="checks">${lines.join("")}</ul>`;
+        })
+        .join("");
+      return `<section class="card" aria-label="${t("rival.title")}"><h2>${esc(name)}</h2><p>${t(`rival.status.${rival.status}`)}</p><dl>
+        ${row("life.job", esc(rival.jobId ? names.name(rival.jobId) : t("life.none")))}
+        ${row("life.tier", esc(term("tier", rival.highestTierAchieved)))}
+        ${row("life.credentials", esc(rival.credentialLevels.map((l) => term("level", l)).join(", ") || t("life.none")))}
+        ${row("rival.milestones", esc(t("rival.count", { met: rival.milestonesMet, total: rival.milestonesTotal })))}
+        ${row("rival.startedWith", esc(rival.advantages.length ? advantageWords(rival.advantages) : t("rival.nothingExtra")))}
+      </dl>${milestones}</section>`;
+    })
+    .join("");
+}
+
+function goalLine(condition: Condition, note: View["goals"][number]["progressNotes"][number], model: Model): string {
+  const { first, last } = asked(condition);
   const show = (v: unknown): string =>
     typeof v === "number" ? (/Cents$/.test(last) ? money(v) : String(v)) : typeof v === "string" ? humanize(v) : "";
   // For a choice of values or a member of a list the engine gives no figure, so the current one
   // is the view's own field and the wanted ones are content's.
   let current = show(note.currentValue);
   let target = show(note.targetValue);
-  let key: Key = first.operator === "greater_or_equal" ? "goals.atLeast" : first.operator === "less_or_equal" ? "goals.atMost" : "goals.values";
+  let key: Key = comparison(first);
   if (condition.any) {
     current = term("tier", model.view.career.highestTierAchieved);
     target = condition.any.map((c) => term("tier", String(c.value))).join(", ");
@@ -508,13 +556,17 @@ export function gameView(model: Model): string {
       <p class="figure">${money(view.finances.cashCents)}${planning.cashCents !== view.finances.cashCents ? ` <small>${t("head.afterPlan", { cash: money(planning.cashCents) })}</small>` : ""}</p>
       <p class="figure">${t("head.timeLeft", { count: planning.remainingTimeUnits })}</p>
       <div class="row menu">${action("copy", { key: "copy" }, t("head.copy"))}${action("export", { key: "export" }, t("head.export"))}${action("menu", { key: "menu" }, t("head.menu"))}</div></div>
-    <p><small>${t("head.mode")}</small></p>
+    <p><small>${esc(view.rivals?.length ? t("head.race", { rival: view.rivals.map((r) => model.names.text(r.displayNameKey, r.id)).join(", ") }) : t("head.mode"))}</small></p>
     <div class="needs">${needs}</div>
   </header>`;
 
   if (snapshot.scene.status !== "active") {
     const met = view.goals.some((g) => g.status === "completed");
-    return `${banner(model)}${head}<section class="card"><h2 id="ending" tabindex="-1">${t(met ? "ending.met" : "ending.missed")}</h2></section>${goals(model)}${life(model)}${journal(model)}`;
+    // The engine's own outcome: a year failed in the week a rival finishes is not a loss to the rival.
+    const outcome = view.resolution;
+    const winner = outcome?.resolution === "rival_won" ? view.rivals?.find((r) => r.id === outcome.winnerId) : undefined;
+    const ending = winner ? t("ending.rival", { rival: model.names.text(winner.displayNameKey, winner.id) }) : t(met ? "ending.met" : "ending.missed");
+    return `${banner(model)}${head}<section class="card"><h2 id="ending" tabindex="-1">${esc(ending)}</h2></section>${rivals(model)}${goals(model)}${life(model)}${journal(model)}`;
   }
   const hint =
     view.calendar.currentWeek === 1 && view.plan.actions.length === 0 && !view.career.currentEmployment
@@ -526,5 +578,5 @@ export function gameView(model: Model): string {
   const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
     ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", t("hint.traits")))} ${esc(traits.join(", "))}.</p>`
     : "";
-  return `${banner(model)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${jobs(model)}${life(model)}</div></div>${journal(model)}`;
+  return `${banner(model)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${rivals(model)}${jobs(model)}${life(model)}</div></div>${journal(model)}`;
 }

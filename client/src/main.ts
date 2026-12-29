@@ -1,20 +1,25 @@
 import type { PortableCampaign, ValidationError } from "@the-running-dev/game-engine";
-import portable from "../../content/stable-life.json";
-import { loadGameContent } from "./content.js";
+import { portableCampaigns } from "./campaigns.js";
+import { loadGameContent, type Campaign } from "./content.js";
 import { detectPlatform, type Platform } from "./platform/detect.js";
 import { GameSessions, LoadError, MAX_SEED_CHARS, SaveBlockedError, SaveTooLargeError, SeedTooLongError, UnsavedError } from "./platform/session.js";
 import { SlotConflictError, SlotDamagedError, type ReadResult, type RemoveMode, type Revision, type SlotSummary } from "./platform/storage.js";
 import { t } from "./ui/strings.js";
 import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
 import { esc, money, naming, toCents, type Naming } from "./ui/text.js";
+import { choose, disclosure, variantName, type Picked } from "./ui/choice.js";
 import "./styles.css";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const dialog = document.querySelector<HTMLDialogElement>("#dialog")!;
 const announcer = document.querySelector<HTMLElement>("#announcer")!;
 
-const content = loadGameContent(portable as unknown as PortableCampaign);
-const startingCash = (content.content.scenarios.find((s) => s.id === content.content.scenarioId) as { startingCashCents?: number } | undefined)?.startingCashCents ?? 0;
+const content = loadGameContent(...(portableCampaigns as [PortableCampaign, ...PortableCampaign[]]));
+const startingCash = ({ content: c }: Campaign): number =>
+  (c.scenarios.find((s) => s.id === c.scenarioId) as { startingCashCents?: number } | undefined)?.startingCashCents ?? 0;
+const campaignOf = (id: string | undefined): Campaign => content.campaigns.find((c) => c.id === id)!;
+/** The new-game choice, kept while the title screen is redrawn. */
+const picked: Picked = {};
 let platform: Platform;
 let games: GameSessions;
 let names: Naming;
@@ -68,7 +73,8 @@ let started = false;
 
 async function showGame(): Promise<void> {
   const snapshot = await games.snapshot();
-  names = naming(content.content, snapshot.strings);
+  const campaign = campaignOf(games.campaignId);
+  names = naming(campaign.content, snapshot.strings);
   paint(
     gameView({
       snapshot,
@@ -76,7 +82,7 @@ async function showGame(): Promise<void> {
       status: games.status,
       nearLimit: games.nearLimit,
       history: games.history(),
-      content: content.content,
+      content: campaign.content,
       names,
       started,
     }),
@@ -106,7 +112,9 @@ async function showTitle(problem = ""): Promise<void> {
     const hasPrevious = record.previous !== undefined;
     try {
       const week = await games.inspect(record.current, (scene) => (scene.view.kindView as View).calendar.currentWeek);
-      return { slot, label: t("save.week", { week }), problem: damaged, loadable: true, hasPrevious };
+      const campaign = content.campaigns.length > 1 ? campaignOf((JSON.parse(record.current) as { campaignId: string }).campaignId) : undefined;
+      const label = t("save.week", { week }) + (campaign ? ` (${variantName(content.campaigns, campaign)})` : "");
+      return { slot, label, problem: damaged, loadable: true, hasPrevious };
     } catch (error) {
       return { slot, label: t("save.unreadable"), problem: said(error), loadable: false, hasPrevious };
     }
@@ -122,11 +130,15 @@ async function showTitle(problem = ""): Promise<void> {
       ${loadable ? button("load", t(slot.status === "ok" ? "save.load" : "save.loadBackup")) : ""}${!loadable && hasPrevious ? button("recover", t("save.loadPrevious")) : ""}${shown.has(slot.slotId) ? button("delete", t("save.delete")) : ""}</div>
       ${problem ? `<p class="why">${esc(problem)}</p>` : ""}</li>`;
   };
+  const { campaign, html } = choose(content.campaigns, picked);
+  const advantages = disclosure(campaign);
   paint(`<section class="title card">
     <h1>${t("app.title")}</h1>
-    <p>${esc(t("title.pitch", { cash: money(startingCash) }))}</p>
+    <p>${esc(t("title.pitch", { cash: money(startingCash(campaign)) }))}</p>
     ${platform.warning ? `<p class="banner">${t("title.noStorage")}</p>` : ""}
     ${problem ? `<p class="banner" role="alert">${esc(problem)}</p>` : ""}
+    ${html ? `<div class="row">${html}</div>` : ""}
+    ${advantages ? `<p>${esc(advantages)}</p>` : ""}
     <div class="row">
       ${latest ? `<button type="button" class="primary" data-do="load" data-slot="${esc(latest.slot.slotId)}" data-key="continue">${t("title.continue")}</button>` : ""}
       <button type="button" ${latest ? "" : 'class="primary"'} data-do="new" data-key="new">${t("title.new")}</button>
@@ -180,7 +192,7 @@ async function handle(button: HTMLElement): Promise<void> {
       return showTitle();
     case "new": {
       const seed = app.querySelector<HTMLInputElement>("#seed")?.value.trim();
-      await games.newGame(seed || undefined);
+      await games.newGame(seed || undefined, {}, choose(content.campaigns, picked).campaign.id);
       started = true;
       return showGame();
     }
@@ -307,6 +319,22 @@ async function handle(button: HTMLElement): Promise<void> {
     }
   }
 }
+
+// The choice redraws the title screen, so that what it says is what "New game" will start.
+document.addEventListener("change", (event) => {
+  const select = event.target as HTMLSelectElement;
+  const name = select.dataset["choice"];
+  if (!name || busy) return;
+  picked[name] = select.value;
+  const seed = app.querySelector<HTMLInputElement>("#seed")?.value ?? "";
+  busy = true;
+  void showTitle()
+    .then(() => {
+      const field = app.querySelector<HTMLInputElement>("#seed");
+      if (field) field.value = seed;
+    })
+    .finally(() => (busy = false));
+});
 
 document.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLElement>("[data-do]");
