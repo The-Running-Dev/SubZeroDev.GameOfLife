@@ -16,7 +16,7 @@ import { suiteScript } from "../e2e/bundle.js";
 import { replay, type Recorded } from "../e2e/replay.js";
 import type { Borrowing } from "../e2e/borrowing.js";
 import { oddCents } from "../e2e/cents.js";
-import { fill, type Limit } from "../e2e/limit.js";
+import { fill, planned, type Limit } from "../e2e/limit.js";
 import { CASES, money, type Recorded as TheftCases, type Twins } from "../e2e/thefts.js";
 
 const exe = process.env["FASTLANE_EXE"];
@@ -609,25 +609,11 @@ test("job application in the application: its chance is shown as things stand, o
 test("size limit in the application: a step that would not fit is refused and the last save is kept", async () => {
   const { near } = JSON.parse(await readFile(new URL("../test-data/limit.json", import.meta.url), "utf8")) as Limit;
   const { data, page } = await resume(near);
-  page.on("console", (message) => console.log("DIAG", message.text()));
-  page.on("pageerror", (error) => console.log("DIAG error", String(error).slice(0, 300)));
-  await page.evaluate(() => {
-    const web = (window as unknown as { chrome: { webview: { postMessage(m: string): void; addEventListener(t: string, f: (e: { data: unknown }) => void): void } } }).chrome.webview;
-    const post = web.postMessage.bind(web);
-    web.postMessage = (m: string) => (console.log("request", m.slice(0, 60), m.length), post(m));
-    web.addEventListener("message", (e) => console.log("response", String(e.data).slice(0, 160)));
-    document.addEventListener("click", (e) => console.log("click", (e.target as HTMLElement).outerHTML.slice(0, 120)), true);
-  });
-  const taken = await fill(page).catch(async (error: unknown) => {
-    const [slot] = (await slots(data)).filter((s) => s.slotId === "auto-imported");
-    console.log("DIAG stored", slot!.generation, (JSON.parse(slot!.current) as { state: { actionLog: unknown[] } }).state.actionLog.length);
-    console.log("DIAG banner", await page.locator(".banner").allTextContents());
-    throw error;
-  });
+  const taken = await fill(page);
   expect(taken).toBeGreaterThan(0);
   const [saved] = (await slots(data)).filter((slot) => slot.slotId === "auto-imported");
   expect(saved!.current.length).toBeLessThanOrEqual(2 * 1024 * 1024);
 
   const reopened = await restart(data);
-  await expect(reopened.getByRole("region", { name: "This week" }).getByRole("listitem")).toHaveCount(taken);
+  await expect(planned(reopened)).toHaveCount(taken);
 });

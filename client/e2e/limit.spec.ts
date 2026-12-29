@@ -2,7 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-import { fill, type Limit } from "./limit.js";
+import { fill, planned, type Limit } from "./limit.js";
 
 const { near, over } = JSON.parse(readFileSync(new URL("../test-data/limit.json", import.meta.url), "utf8")) as Limit;
 const LARGEST = 2 * 1024 * 1024;
@@ -29,7 +29,7 @@ test("size limit: a step that would not fit is refused and the last save is kept
   expect(saved.length).toBeLessThanOrEqual(LARGEST);
   await page.reload();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("region", { name: "This week" }).getByRole("listitem")).toHaveCount(taken);
+  await expect(planned(page)).toHaveCount(taken);
   expect(await exported(page)).toBe(saved);
 });
 
