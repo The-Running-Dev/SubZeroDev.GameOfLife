@@ -96,7 +96,13 @@ export class TextGame {
     return query ?? this.command(verb, rest);
   }
 
-  private async status(): Promise<string> {
+  private lastWeek(names: Naming): string {
+    const week = this.games.history()?.at(-1);
+    return week ? this.report(week, names).join("\n") : "";
+  }
+
+  /** `lastWeek` is off where the week's report has just been said. */
+  private async status(lastWeek = true): Promise<string> {
     const { view, names, active } = await this.read();
     const job = view.career.currentEmployment as { jobId?: string } | undefined;
     const lines = [
@@ -109,7 +115,10 @@ export class TextGame {
       `${names.name(view.planning.locationId)}`,
       cashWarning(view.planning),
       lastWarning(view.planning),
+      ...(view.planning.taken ?? []).map((p) => `${names.name(p.targetId)}: ${this.takenBy(p.kind, p.targetId, view, names)}`),
       active ? "" : this.ending(view, names),
+      // A finished game says what its last week held, however it was opened.
+      active || !lastWeek ? "" : this.lastWeek(names),
     ];
     return [lines.filter(Boolean).join("\n"), this.waiting(view, names)].filter(Boolean).join("\n\n");
   }
@@ -119,6 +128,12 @@ export class TextGame {
     const winner = outcome?.resolution === "rival_won" ? view.rivals?.find((r) => r.id === outcome.winnerId) : undefined;
     if (winner) return t("ending.rival", { rival: names.text(winner.displayNameKey, winner.id) });
     return t(view.goals.some((g) => g.status === "completed") ? "ending.met" : "ending.missed");
+  }
+
+  private takenBy(kind: string, targetId: string, view: View, names: Naming): string {
+    const place = view.planning.taken?.find((p) => p.kind === kind && p.targetId === targetId);
+    if (!place) return "";
+    return t("taken.by", { who: place.by.map((id) => names.text(view.rivals?.find((r) => r.id === id)?.displayNameKey, id)).join(", ") });
   }
 
   /** Events asking for an answer, which nothing else gets past. */
@@ -179,7 +194,7 @@ export class TextGame {
           lastWarning(planning),
         ].filter(Boolean).join("\n");
       case "jobs":
-        return none(planning.jobs.map((j) => `${j.jobId}  ${names.name(j.jobId)}  ${money(j.weeklyPayCents)}  ${t(j.open ? "jobs.open" : "jobs.closed")}`));
+        return none(planning.jobs.map((j) => `${j.jobId}  ${names.name(j.jobId)}  ${money(j.weeklyPayCents)}  ${this.takenBy("job", j.jobId, view, names) || t(j.open ? "jobs.open" : "jobs.closed")}`));
       case "courses":
         return none(planning.courses.map((c) => `${c.courseId}  ${names.name(c.courseId)}  ${t("course.weeks", { count: c.weeksLeft })}`));
       case "work-standing": {
@@ -228,7 +243,7 @@ export class TextGame {
     const { view, names } = await this.read();
     if (!result.ok) return { ok: false, text: this.refusal(result.errors, names) };
     const said = actionId === "end_week"
-      ? [...this.report(result, names), "", await this.status()]
+      ? [...this.report(result, names), "", await this.status(false)]
       : [cashWarning(view.planning), lastWarning(view.planning), this.waiting(view, names)];
     return { ok: true, text: said.filter((line, i) => line || actionId === "end_week" && i > 0).join("\n") || t("text.done") };
   }
@@ -244,7 +259,8 @@ export class TextGame {
     }
     if (verb === "move") return this.move(Number(rest[0]) - 1, Number(rest[1]) - 1);
     if (verb === "respond") {
-      const open = view.pendingEventResponses;
+      // Only what is still unanswered: two events can offer a choice of the same name.
+      const open = view.pendingEventResponses.filter((r) => !view.plan.actions.some((a) => a.type === "respond_to_event" && a.targetId === r.id));
       const [first, second] = rest;
       const targetId = second ? first : open.find((r) => r.availableChoiceIds.includes(first ?? ""))?.id;
       const choiceId = second ?? first;

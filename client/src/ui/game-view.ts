@@ -556,6 +556,12 @@ export function report(week: Week, number: number, names: Naming, owned: View["i
     ${rows.length ? `<table><thead><tr><th>${t("report.what")}</th><th>${t("report.change")}</th><th>${t("report.why")}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<p>${t("report.nothing")}</p>`}`;
 }
 
+/** What happened in the week that ended the game, said beside the ending and not only in the journal. */
+function lastWeek({ history, names, view }: Model): string {
+  const week = history?.at(-1);
+  return week ? report(week, history!.length, names, view.inventory) : "";
+}
+
 function journal(model: Model): string {
   if (!model.history) return `<details class="card" data-key="journal"><summary>${t("journal.title")}</summary><p>${t("journal.unavailable")}</p></details>`;
   const weeks = model.history.map((week, i) => report(week, i + 1, model.names, model.view.inventory)).reverse();
@@ -596,7 +602,7 @@ export function gameView(model: Model): string {
     const outcome = view.resolution;
     const winner = outcome?.resolution === "rival_won" ? view.rivals?.find((r) => r.id === outcome.winnerId) : undefined;
     const ending = winner ? t("ending.rival", { rival: model.names.text(winner.displayNameKey, winner.id) }) : t(met ? "ending.met" : "ending.missed");
-    return `${banner(model)}${head}<section class="card"><h2 id="ending" tabindex="-1">${esc(ending)}</h2></section>${rivals(model)}${goals(model)}${life(model)}${journal(model)}`;
+    return `${banner(model)}${head}<section class="card"><h2 id="ending" tabindex="-1">${esc(ending)}</h2>${lastWeek(model)}</section>${rivals(model)}${goals(model)}${life(model)}${journal(model)}`;
   }
   const hint =
     view.calendar.currentWeek === 1 && view.plan.actions.length === 0 && !view.career.currentEmployment

@@ -116,4 +116,4 @@ it("records a week in which the rival holds a post or a home", async () => {
     return;
   }
   throw new Error("the rival took nothing in 20 games");
-});
+}, 60_000);

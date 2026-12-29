@@ -73,6 +73,12 @@ test("the rival finishing first is said as that", async ({ page }) => {
   await page.getByRole("button", { name: "Carry on" }).click();
   await expect(page.getByRole("heading", { name: `${rival} got there first.` })).toBeVisible();
   await expect(page.getByRole("region", { name: "Rival" })).toContainText("Has reached every goal.");
+  // The week that ended the game is said beside the ending, and still after opening the save again.
+  const ending = page.locator("section", { has: page.locator("#ending") });
+  await expect(ending).toContainText("Your rival got there first.");
+  await page.reload();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(ending).toContainText("Your rival got there first.");
 });
 
 test("a post or home the rival holds is shown as taken before it is planned for", async ({ page }) => {
