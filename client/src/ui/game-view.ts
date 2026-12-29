@@ -368,7 +368,7 @@ function goalLine(condition: Condition, note: View["goals"][number]["progressNot
     target = condition.any.map((c) => show(c.value)).join(", ");
     key = "goals.oneOf";
   } else if (condition.exists) {
-    current = model.view.education.credentials.map((c) => humanize(c.level)).join(", ");
+    current = model.view.education.credentials.map((c) => term("level", c.level)).join(", ");
     target = [condition.exists.where?.value].flat().map(show).join(", ");
     key = "goals.oneOf";
   }
@@ -411,11 +411,11 @@ function life(model: Model): string {
   });
   return `<section class="card" aria-label="${t("life.title")}"><h2>${t("life.title")}</h2><dl>
     ${row("life.job", works)}
-    ${row("life.tier", esc(humanize(view.career.highestTierAchieved)))}
+    ${row("life.tier", esc(term("tier", view.career.highestTierAchieved)))}
     ${row("life.studying", list(studying))}
-    ${row("life.credentials", list(view.education.credentials.map((c) => humanize(c.level))))}
+    ${row("life.credentials", list(view.education.credentials.map((c) => term("level", c.level))))}
     ${row("life.committed", esc(t("life.committedValue", { used: view.calendar.committedTimeUnits, total: view.calendar.totalTimeUnits })))}
-    ${row("life.eviction", esc(humanize((view.housing as { evictionStage?: string }).evictionStage ?? "none")))}
+    ${row("life.eviction", esc(term("eviction", (view.housing as { evictionStage?: string }).evictionStage ?? "none")))}
     ${row("life.home", `${esc(names.name(view.housing.definitionId))}${overdue}`)}
     ${row("life.debt", money(view.finances.debtCents))}
     ${row("life.belongings", list(belongings))}

@@ -1,6 +1,6 @@
 import type { SessionActionResult, StateChange, StringTable } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
-import { t, type Key } from "./strings.js";
+import { t, term, type Key } from "./strings.js";
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (value: unknown): string => String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]!);
@@ -61,7 +61,7 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
     return delta === 0 ? undefined : line(t(`need.${m[1]}` as Key), `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`);
   }
   if (/^player\.(finances|housing)\.\w+Cents$/.test(path)) return line(humanize(last.replace(/Cents$/, "")), signed(money(Number(value))));
-  if (path === "player.housing.evictionStage") return line(t("change.eviction"), humanize(String(value)));
+  if (path === "player.housing.evictionStage") return line(t("change.eviction"), term("eviction", String(value)));
   if (path === "player.housing.definitionId") return line(t("change.home"), names.name(String(value)));
   if (path === "player.career.currentEmployment.jobId") return line(t("change.job"), value ? names.name(String(value)) : t("life.none"));
   if (path === "player.career.currentEmployment.weeklyPayCents") return line(t("change.pay"), signed(money(Number(value))));

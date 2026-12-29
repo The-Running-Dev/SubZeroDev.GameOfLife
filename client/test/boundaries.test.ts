@@ -1,6 +1,7 @@
 /** Contract lines about what the client and host may depend on (design/20-contract.md). */
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, it } from "vitest";
+import { EN } from "../src/ui/strings.js";
 
 const root = new URL("../../", import.meta.url);
 const files = (folder: string): { path: string; text: string }[] =>
@@ -31,4 +32,13 @@ it("O37: the screens take their words from keys", () => {
     .filter((f) => /(ui\/game-view|main)\.ts$/.test(f.path))
     .flatMap((f) => [...f.text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "").matchAll(literal)].map((m) => `${f.path}: ${m[0]}`));
   expect(found).toEqual([]);
+});
+
+it("O37: tiers, credential levels and eviction stages have words of their own", () => {
+  const keys = [
+    ...["entry", "skilled", "professional", "senior"].map((v) => `tier.${v}`),
+    ...["none", "school", "certificate", "diploma", "degree", "postgraduate"].map((v) => `level.${v}`),
+    ...["none", "warning", "penalty", "formal_notice", "hearing_scheduled", "evicted"].map((v) => `eviction.${v}`),
+  ];
+  expect(keys.filter((key) => !(key in EN))).toEqual([]);
 });
