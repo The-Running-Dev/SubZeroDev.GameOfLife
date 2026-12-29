@@ -261,7 +261,7 @@ function exercise(player: Player): void {
 }
 
 /** One week of the route: climb to skilled, take the short certificate, then save. */
-export function playWeek(player: Player, path: CareerPath, { study = true } = {}): void {
+export function playWeek(player: Player, path: CareerPath, { study = true, studyFundCents = STUDY_FUND_CENTS } = {}): void {
   player.answer();
   const { overdueRentCents } = player.kind.player.housing;
   // Arrears are cleared at the bank before anything else: they are how a room is lost.
@@ -271,7 +271,7 @@ export function playWeek(player: Player, path: CareerPath, { study = true } = {}
   const certified = education.completedCourseIds.includes(NIGHT_CLASS);
   const studying = education.enrollments.some((e) => e.status === "active");
   const skilled = career.highestTierAchieved !== "entry" && career.highestTierAchieved !== undefined;
-  const goStudy = study && skilled && !certified && (studying || player.cash >= STUDY_FUND_CENTS);
+  const goStudy = study && skilled && !certified && (studying || player.cash >= studyFundCents);
   // With the money made, the hours are better spent getting well.
   const recover = certified && player.cash >= 205_000;
   const wanted = goStudy || recover ? path.partTimeJob : path.entryJob;

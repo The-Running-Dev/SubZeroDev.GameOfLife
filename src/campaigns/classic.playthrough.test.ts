@@ -9,16 +9,27 @@ import type { GameState } from "@the-running-dev/game-engine";
 
 import {
   buildClassicCampaign,
-  buildClassicHardCampaign,
-  CLASSIC_CAMPAIGN_ID,
-  CLASSIC_HARD_CAMPAIGN_ID,
+  CLASSIC_VARIANTS,
   RIVAL_ID,
+  type ClassicDifficulty,
+  type ClassicPersonality,
 } from "./classic.js";
 import { CLERICAL, FOOD_SERVICE, Player, playWeek, type CareerPath } from "./stable-life.player.js";
 
-const STANDARD = { id: CLASSIC_CAMPAIGN_ID, build: buildClassicCampaign };
-const HARD = { id: CLASSIC_HARD_CAMPAIGN_ID, build: buildClassicHardCampaign };
-const SEEDS = Array.from({ length: 100 }, (_, index) => `rival-${index}`);
+const campaign = (difficulty: ClassicDifficulty, personality: ClassicPersonality) => {
+  const variant = CLASSIC_VARIANTS.find((v) => v.difficulty === difficulty && v.personality === personality)!;
+  return { id: variant.id, build: () => buildClassicCampaign(variant) };
+};
+type Variant = ReturnType<typeof campaign>;
+
+const PERSONALITIES = ["steady", "climber"] as const;
+
+/** Competent players: either career, taking the course on a thin fund or a full one. */
+const STRATEGIES = [FOOD_SERVICE, CLERICAL].flatMap((path) =>
+  [70_000, 130_000].map((studyFundCents) => ({ path, studyFundCents })));
+/** Two seed sets with nothing in common. */
+const SEED_SETS = ["rival-a", "rival-b"];
+const SEEDS_EACH = 12;
 
 interface Game {
   resolution: string;
@@ -36,14 +47,14 @@ const actionsTaken = (player: Player): number => Object.entries(rivalOf(player).
   .filter(([name]) => name.startsWith("action_"))
   .reduce((sum, [, count]) => sum + count, 0);
 
-function game(seed: string, variant: typeof STANDARD, path: CareerPath, study: boolean): Game {
+function game(seed: string, variant: Variant, { path, studyFundCents }: (typeof STRATEGIES)[number]): Game {
   const player = new Player(seed, variant);
   let idle = 0;
   let longestIdle = 0;
   while (!player.over) {
     const playing = rivalOf(player).life!.resolution === null;
     const before = actionsTaken(player);
-    playWeek(player, path, { study });
+    playWeek(player, path, { studyFundCents });
     if (!playing) continue;
     idle = actionsTaken(player) === before ? idle + 1 : 0;
     longestIdle = Math.max(longestIdle, idle);
@@ -59,50 +70,56 @@ function game(seed: string, variant: typeof STANDARD, path: CareerPath, study: b
   };
 }
 
-const games = (variant: typeof STANDARD, study: boolean): Game[] =>
-  SEEDS.map((seed, index) => game(seed, variant, index % 2 === 0 ? FOOD_SERVICE : CLERICAL, study));
+/** Every strategy on every seed of a set. */
+const games = (variant: Variant, set: string): Game[] => STRATEGIES.flatMap((strategy) =>
+  Array.from({ length: SEEDS_EACH }, (_, index) => game(`${set}-${index}`, variant, strategy)));
 
 const count = (all: Game[], keep: (g: Game) => boolean): number => all.filter(keep).length;
+const rivalWins = (all: Game[]): number => count(all, (g) => g.resolution === "rival_won");
 
-describe.each([
-  { name: "standard", variant: STANDARD },
-  { name: "hard", variant: HARD },
-])("S31 — the rival on $name", ({ variant }) => {
-  let competent: Game[];
+/** The win-rate targets, a quarter on standard and a half on hard, are provisional (owner,
+ *  2026-12-29), so what is held here is that standard is a contest and hard is harder. */
+describe.each(PERSONALITIES)("S31 — racing the %s rival", (personality) => {
+  const played = new Map<string, Game[]>();
   beforeAll(() => {
-    competent = games(variant, true);
-  }, 600_000);
+    for (const difficulty of ["standard", "hard"] as const) {
+      for (const set of SEED_SETS) played.set(`${difficulty}:${set}`, games(campaign(difficulty, personality), set));
+    }
+  }, 900_000);
+  const all = (difficulty: ClassicDifficulty): Game[] => SEED_SETS.flatMap((set) => played.get(`${difficulty}:${set}`)!);
 
-  it("progresses through work, study and promotion", () => {
-    expect(count(competent, (g) => g.worked)).toBeGreaterThanOrEqual(95);
-    expect(count(competent, (g) => g.studied)).toBeGreaterThanOrEqual(60);
-    expect(count(competent, (g) => g.tier !== "entry")).toBeGreaterThanOrEqual(60);
+  it("has it work, study and be promoted", () => {
+    for (const difficulty of ["standard", "hard"] as const) {
+      const races = all(difficulty);
+      expect(count(races, (g) => g.worked)).toBeGreaterThanOrEqual(races.length * 0.95);
+      expect(count(races, (g) => g.studied)).toBeGreaterThanOrEqual(races.length * 0.6);
+      expect(count(races, (g) => g.tier !== "entry")).toBeGreaterThanOrEqual(races.length * 0.6);
+    }
   });
 
-  it("can be beaten by a competent player, and can beat one", () => {
-    expect(count(competent, (g) => g.resolution === "goals_met")).toBeGreaterThanOrEqual(5);
-    expect(count(competent, (g) => g.resolution === "rival_won")).toBeGreaterThanOrEqual(5);
+  it("is a contest on standard: each side wins some", () => {
+    const races = all("standard");
+    expect(rivalWins(races)).toBeGreaterThanOrEqual(races.length * 0.1);
+    expect(count(races, (g) => g.resolution === "goals_met")).toBeGreaterThanOrEqual(races.length * 0.1);
+  });
+
+  it.each(SEED_SETS)("is harder on hard, on seed set %s", (set) => {
+    expect(rivalWins(played.get(`hard:${set}`)!)).toBeGreaterThan(rivalWins(played.get(`standard:${set}`)!));
   });
 
   it("never sits out two weeks running while it is still playing", () => {
-    expect(Math.max(...competent.map((g) => g.longestIdle))).toBeLessThanOrEqual(1);
+    expect(Math.max(...[...all("standard"), ...all("hard")].map((g) => g.longestIdle))).toBeLessThanOrEqual(1);
   });
 });
 
-describe("S31 — difficulty and players who fall behind", () => {
-  it("beats a player who only works more often on hard than on standard", () => {
-    const standard = count(games(STANDARD, false), (g) => g.resolution === "rival_won");
-    const hard = count(games(HARD, false), (g) => g.resolution === "rival_won");
-    expect(standard).toBeGreaterThanOrEqual(30);
-    expect(hard).toBeGreaterThanOrEqual(65);
-    expect(hard).toBeGreaterThan(standard);
-  }, 600_000);
-
-  it("leaves a player who does nothing with no way to win", () => {
-    for (const seed of SEEDS.slice(0, 20)) {
-      const player = new Player(seed, STANDARD);
-      while (!player.over) player.answer().endWeek();
-      expect(player.kind.resolution!.resolution).not.toBe("goals_met");
+describe("S31 — a player who does nothing", () => {
+  it("has no way to win", () => {
+    for (const set of SEED_SETS) {
+      for (let index = 0; index < 10; index++) {
+        const player = new Player(`${set}-${index}`, campaign("standard", "steady"));
+        while (!player.over) player.answer().endWeek();
+        expect(player.kind.resolution!.resolution).not.toBe("goals_met");
+      }
     }
   }, 600_000);
 });
@@ -110,7 +127,7 @@ describe("S31 — difficulty and players who fall behind", () => {
 describe("S31 — the race repeats and resumes", () => {
   it("replays the same from the same seed and inputs", () => {
     const run = (): GameState => {
-      const player = new Player("rival-replay", STANDARD);
+      const player = new Player("rival-replay", campaign("standard", "steady"));
       while (!player.over) playWeek(player, FOOD_SERVICE);
       return player.state;
     };
@@ -118,9 +135,9 @@ describe("S31 — the race repeats and resumes", () => {
   }, 600_000);
 
   it("continues exactly from a save taken mid-race", () => {
-    const straight = new Player("rival-resume", HARD);
+    const straight = new Player("rival-resume", campaign("hard", "climber"));
     for (let week = 0; week < 30 && !straight.over; week++) playWeek(straight, CLERICAL);
-    const resumed = new Player("rival-resume", HARD);
+    const resumed = new Player("rival-resume", campaign("hard", "climber"));
     for (let week = 0; week < 15; week++) playWeek(resumed, CLERICAL);
     const saved = resumed.engine.serialize(resumed.state);
     const loaded = resumed.engine.deserialize(saved);
@@ -132,7 +149,7 @@ describe("S31 — the race repeats and resumes", () => {
   }, 600_000);
 
   it("shows the player the rival's public progress and nothing private", () => {
-    const player = new Player("rival-view", STANDARD);
+    const player = new Player("rival-view", campaign("standard", "steady"));
     for (let week = 0; week < 10; week++) playWeek(player, FOOD_SERVICE);
     const [rival] = player.view.rivals!;
     expect(rival).toMatchObject({ id: RIVAL_ID, status: "playing" });
