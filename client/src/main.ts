@@ -146,8 +146,21 @@ function refused(errors: readonly ValidationError[]): void {
 
 async function submit(actionId: string, params?: Record<string, string | number>): Promise<boolean> {
   const result = await games.submit(actionId, params);
-  if (!result.ok) refused(result.errors);
-  return result.ok;
+  if (!result.ok) {
+    refused(result.errors);
+    return false;
+  }
+  // Planning changes nothing by itself, but a save made under older rules can owe a loss that the
+  // first accepted action settles.
+  const happened = {
+    changes: result.changes.filter((change) => change.visible),
+    messages: result.messages.filter((message) => message.visible),
+  };
+  if (happened.changes.length || happened.messages.length) {
+    const view = (await games.snapshot()).scene.view.kindView as View;
+    showDialog(t("dialog.happened"), report(happened, view.calendar.currentWeek, names, view.inventory), closeButton(t("dialog.carryOn")));
+  }
+  return true;
 }
 
 async function handle(button: HTMLElement): Promise<void> {
