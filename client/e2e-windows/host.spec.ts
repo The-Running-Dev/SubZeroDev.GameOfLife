@@ -9,9 +9,11 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { suiteScript } from "../e2e/bundle.js";
 import { replay, type Recorded } from "../e2e/replay.js";
+import { CASES, money, type Recorded as TheftCases } from "../e2e/thefts.js";
 
 const exe = process.env["FASTLANE_EXE"];
 test.skip(process.platform !== "win32" || !exe, "needs Windows and FASTLANE_EXE");
@@ -339,7 +341,19 @@ test("F1, F3: two instances on one folder, and bytes changed on disk, never over
   }
 });
 
-test("F4: closing the window with unsaved progress asks first", async () => {
+/** Presses Yes or No on the application's message box; false when it shows none in time. */
+function press(button: "Yes" | "No", waitSeconds = 10): Promise<boolean> {
+  const script = fileURLToPath(new URL("./press-dialog.ps1", import.meta.url));
+  const run = spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
+    "-ProcessId", String(app!.pid), "-Button", button, "-WaitSeconds", String(waitSeconds)], { stdio: "inherit" });
+  return new Promise((resolve, reject) => run.once("exit", (code) =>
+    code === 0 || code === 2 ? resolve(code === 0) : reject(new Error(`press ${button}: exit ${code}`))));
+}
+
+/** Without /F, taskkill asks the window to close, as its close button does. */
+const askToClose = () => spawn("taskkill", ["/PID", String(app!.pid)], { stdio: "ignore" });
+
+test("F4: closing the window with unsaved progress asks first; No keeps it open, Yes closes it", async () => {
   const data = await scratch();
   const page = await launch(data);
   await play(page);
@@ -348,10 +362,23 @@ test("F4: closing the window with unsaved progress asks first", async () => {
   try {
     await page.getByRole("region", { name: "Where to go" }).getByRole("button", { name: /^Market/ }).click();
     await expect(page.getByRole("alert")).toContainText("Not saved", { timeout: 15_000 });
-    // Without /F, taskkill asks the window to close, as its close button does.
-    spawn("taskkill", ["/PID", String(app!.pid)], { stdio: "ignore" });
+    askToClose();
     await new Promise((resolve) => setTimeout(resolve, 5000));
     expect(app!.exitCode).toBeNull();
+
+    expect(await press("No")).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    expect(app!.exitCode).toBeNull();
+    // The question has gone, and the game is still there with its unsaved move.
+    expect(await press("No", 1)).toBe(false);
+    await expect(page.getByRole("region", { name: "This week" })).toContainText("Travel to Market");
+
+    const gone = new Promise((resolve) => app!.once("exit", resolve));
+    askToClose();
+    expect(await press("Yes")).toBe(true);
+    await gone;
+    // What was on disk before the move is what remains.
+    expect((await slots(data))[0]).toEqual(saved);
   } finally {
     await release();
   }
@@ -425,5 +452,50 @@ for (const [choice, brings] of [
     const { microwave } = await recorded();
     const { page } = await resume(microwave);
     await answerAndEndWeek(page, choice, brings);
+  });
+}
+
+const theftCases = async (): Promise<TheftCases> =>
+  JSON.parse(await readFile(new URL("../test-data/thefts.json", import.meta.url), "utf8")) as TheftCases;
+
+/** Ends the process as a crash does, starts it again and takes up the game. */
+async function restart(data: string): Promise<Page> {
+  await kill();
+  const page = await launch(data);
+  await page.getByRole("button", { name: "Continue" }).click();
+  return page;
+}
+
+// The same cases as e2e/thefts.spec.ts, ending in the same state the engine reaches.
+for (const theft of CASES) {
+  test(`theft case in the application: ${theft.title}`, async () => {
+    const { envelope, after, takenCents } = (await theftCases())[theft.name];
+    const { data, page: first } = await resume(envelope);
+    let page = first;
+    const week = () => page.getByRole("region", { name: "This week" });
+
+    if (theft.choice) {
+      const event = () => page.getByRole("region", { name: "Event" }).filter({ hasText: "has already been taken" });
+      const button = () => event().getByRole("listitem").filter({ hasText: theft.choice });
+      const offered = async () => {
+        await expect(event()).toContainText(`${money(takenCents)} has already been taken.`);
+        if (theft.offersBack) await expect(button()).toContainText(`get back ${money(takenCents)}`);
+        else await expect(button()).not.toContainText("get back");
+      };
+      await offered();
+      page = await restart(data);
+      await offered();
+      await button().getByRole("button").click();
+      await expect(week()).toContainText("Respond");
+      page = await restart(data);
+      await expect(week()).toContainText("Respond");
+    }
+
+    await week().getByRole("button", { name: "End week" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+    await page.getByRole("button", { name: "Carry on" }).click();
+
+    const record = JSON.parse(await readFile(path.join(data, "saves", "auto-imported.json"), "utf8")) as Slot;
+    expect({ ...(JSON.parse(record.current) as { state: object }).state, gameId: "x" }).toEqual(after);
   });
 }
