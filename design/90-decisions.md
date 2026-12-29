@@ -955,3 +955,10 @@ Chosen: the flu, dental emergency, broken boiler, friend's favour and broken fri
 Rejected: choosing an answer for the player in the last week, which decides for them; harm only in the last week, which makes one week play by other rules; taking the whole free-answer stress or energy on arrival, which lets a clamped need give back more than was taken; changing the engine or the pin.
 Deferred: the engine records the money taken by an event and pays back no more (`takenCents`), but keeps no such record for a need. A recorded need loss with a capped give-back would remove both happiness edges.
 Reversibility: cheap
+
+### 2026-12-29 — Ordinary CI runs the release check
+
+Context: `release:check` ran only from the publishing workflow (a tag or a manual start), so CI had never run it and no test showed it refusing a release.
+Chosen: a test runs the check's command line as a child process, against the repository and against release records it writes to a temporary directory, so it runs wherever `npm test` does and publishes nothing. The script takes optional releases and content directories for that. `release.yml` is unchanged.
+Rejected: a `release:check` step in ordinary CI, which fails on every development version.
+Reversibility: cheap
