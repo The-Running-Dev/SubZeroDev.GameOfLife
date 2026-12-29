@@ -117,17 +117,23 @@ function price(item: { timeCost: number; moneyCostCents: number; answer?: Answer
   return loses && !item.timeCost && !item.moneyCostCents ? t("cost.noFee") : cost(item.timeCost, item.moneyCostCents);
 }
 
+/** Some checks are settled as the week ends, so the figure now is not a promise. */
+const odds = (option: PlanOption, chance: number): string =>
+  t(option.chanceMayChange ? "option.chanceNow" : "option.chance", { chance });
+
 function optionButton(option: PlanOption, model: Model, label = optionLabel(option, model)): string {
   const why = option.available ? "" : [reasons(option, model), offered(option, model)].filter(Boolean).join(" ");
   const data: Record<string, string> = { type: option.actionType };
   if (option.targetId) data["target"] = option.targetId;
   if (option.choiceId) data["choice"] = option.choiceId;
   const key = `${option.actionType}:${option.targetId ?? ""}:${option.choiceId ?? ""}`;
+  // The most a loan accepts, as the engine has it.
+  const most = option.actionType === "borrow_money" ? model.view.planning.borrowing?.availableCents : undefined;
   const amount =
     AMOUNT_ACTIONS.has(option.actionType) && option.available
-      ? `<label class="amount">${t("option.amount")} <input type="number" min="1" step="1" inputmode="numeric" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="100" /></label>`
+      ? `<label class="amount">${t("option.amount")} <input type="number" min="1" step="1" inputmode="numeric" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="${most === undefined ? 100 : Math.min(100, most / 100)}"${most === undefined ? "" : ` max="${most / 100}"`} /></label>${most === undefined ? "" : `<p class="result">${esc(t("option.upTo", { amount: money(most) }))}</p>`}`
       : "";
-  const fee = option.successChance === undefined ? price(option) : `${price(option)} · ${t("option.chance", { chance: option.successChance })}`;
+  const fee = option.successChance === undefined ? price(option) : `${price(option)} · ${odds(option, option.successChance)}`;
   const brings = (option.answer ? answerLines(option.answer) : []).map((line) => `<p class="result">${esc(line)}</p>`).join("");
   // A chosen amount is priced once it is in the plan, not on the button.
   return `<li class="option">${amount}${action("plan", { ...data, key }, `<span>${esc(label)}</span><small>${esc(AMOUNT_ACTIONS.has(option.actionType) ? cost(option.timeCost, 0) : fee)}</small>`, option.available ? "" : 'aria-disabled="true"')}${brings}${why ? `<p class="why">${esc(why)}</p>` : ""}</li>`;
@@ -247,7 +253,8 @@ function courses({ view, names }: Model): string {
 type Entry = View["planning"]["entries"][number];
 
 /** An entry that will run, with a chance and no outcomes of its own, is decided with the week. */
-function chanceNote({ successChance: chance = 0, ok, outcomes }: Entry): string {
+function chanceNote({ successChance: chance = 0, ok, outcomes, chanceMayChange }: Entry): string {
+  if (chanceMayChange && ok) return t("chance.mayChange", { chance });
   if (chance >= 100) return t("chance.certain");
   if (chance <= 0) return t("chance.none");
   return t(ok && !outcomes ? "chance.atEnd" : "chance.some", { chance });
@@ -418,6 +425,7 @@ function goals(model: Model): string {
 
 function life(model: Model): string {
   const { view, names } = model;
+  const { borrowing } = view.planning;
   const job = view.career.currentEmployment as { jobId?: string; performance?: number; warnings?: number } | undefined;
   const list = (items: string[]) => esc(items.join(", ") || t("life.none"));
   const studying = view.education.enrollments.filter((e) => e.status === "active").map((e) => names.name(e.courseId));
@@ -441,6 +449,7 @@ function life(model: Model): string {
     ${row("life.eviction", esc(term("eviction", (view.housing as { evictionStage?: string }).evictionStage ?? "none")))}
     ${row("life.home", `${esc(names.name(view.housing.definitionId))}${overdue}`)}
     ${row("life.debt", money(view.finances.debtCents))}
+    ${borrowing ? row("life.limit", money(borrowing.limitCents)) + row("life.available", money(borrowing.availableCents)) + row("life.recentPay", list(borrowing.recentPayCents.map(money))) : ""}
     ${row("life.belongings", list(belongings))}
   </dl></section>`;
 }

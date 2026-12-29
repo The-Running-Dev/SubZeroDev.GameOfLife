@@ -3267,6 +3267,9 @@ export const stableLifeSource: SimulationCampaignSource = {
   traitEffects: "apply",
   // One per cent a week. Provisional, like the rest of §16.4.
   debtInterestBasisPointsPerWeek: 100,
+  // The bank lends against pay actually received: half of the last four weeks' wages, less what is
+  // already owed, and nothing to someone with none.
+  borrowing: { payWeeks: 4, percentOfPay: 50 },
   // No location lists `eat`, so food is bought; `rest` is listed at Home.
   locationGatedActions: ["eat", "rest"],
 

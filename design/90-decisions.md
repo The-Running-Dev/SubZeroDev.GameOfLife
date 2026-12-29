@@ -933,3 +933,10 @@ Context: the only programming course raises the skill to 30, so the infrastructu
 Chosen: infrastructure asks programming 30 and keeps its check at difficulty 60. The Wi-Fi job asks management 45, the most a course gives, by application and by promotion, with a check at difficulty 70. A test holds every job requirement to what the content can give.
 Rejected: a second programming course, which is new content; programming 60 for the Wi-Fi job, which nothing reaches.
 Reversibility: cheap
+
+### 2026-12-29 — Borrowing is limited by recent pay
+
+Context: an idle player could borrow without limit and never be evicted. The owner asked for a cap, set by earnings as a bank would.
+Chosen: half of the wages paid over the last four weeks, less the debt, with no base amount. Medians of 30 games: an idle player is evicted in week 8; one who works 8 weeks, stops and borrows everything, in week 18 owing $459.
+Rejected: a flat $500, which ignores earnings; 100% of pay (evicted week 21 owing $947); a base amount for the unpaid, which no working player needed (0 of 200 behind on rent in weeks 1 to 6).
+Reversibility: cheap

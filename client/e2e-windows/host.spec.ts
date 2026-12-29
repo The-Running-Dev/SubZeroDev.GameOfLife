@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { suiteScript } from "../e2e/bundle.js";
 import { replay, type Recorded } from "../e2e/replay.js";
+import type { Borrowing } from "../e2e/borrowing.js";
 import { CASES, money, type Recorded as TheftCases, type Twins } from "../e2e/thefts.js";
 
 const exe = process.env["FASTLANE_EXE"];
@@ -481,12 +482,15 @@ for (const theft of CASES) {
         await expect(event()).toContainText(`${money(takenCents)} has already been taken.`);
         if (theft.offersBack) await expect(button()).toContainText(`get back ${money(takenCents)}`);
         else await expect(button()).not.toContainText("get back");
+        // Going after them is settled as the week ends, so its odds are not promised.
+        if (theft.offersBack) await expect(button()).toContainText("% chance as things stand");
       };
       await offered();
       page = await restart(data);
       await offered();
       await button().getByRole("button").click();
       await expect(week()).toContainText(`: ${theft.choice}`);
+      if (theft.offersBack) await expect(week()).toContainText("It may change before the week ends.");
       page = await restart(data);
       await expect(week()).toContainText(`: ${theft.choice}`);
     }
@@ -526,4 +530,35 @@ test("theft case in the application: two of the same event, each answered by its
   await page.getByRole("button", { name: "Carry on" }).click();
   const record = JSON.parse(await readFile(path.join(data, "saves", "auto-imported.json"), "utf8")) as Slot;
   expect({ ...(JSON.parse(record.current) as { state: object }).state, gameId: "x" }).toEqual(after);
+});
+
+test("borrowing in the application: the limit, a loan of all of it, and none after four weeks unpaid", async () => {
+  const { worked, after, owing, lapsed } = JSON.parse(await readFile(new URL("../test-data/borrowing.json", import.meta.url), "utf8")) as Borrowing;
+  const first = await resume(worked.envelope);
+  let page = first.page;
+  const life = () => page.getByRole("region", { name: "Your life" });
+  await expect(life()).toContainText(`Borrowing limit${money(worked.limitCents)}`);
+  await expect(life()).toContainText(`Can borrow now${money(worked.availableCents)}`);
+  const amount = () => page.locator('[data-amount="borrow_money"]');
+  const borrow = () => page.locator('[data-do="plan"][data-type="borrow_money"]');
+  await amount().fill(((worked.availableCents + 1) / 100).toFixed(2));
+  await borrow().click();
+  await expect(page.getByRole("dialog")).toContainText(/borrow|limit|credit|lend/i);
+  await page.getByRole("dialog").getByRole("button").click();
+  await amount().fill((worked.availableCents / 100).toFixed(2));
+  await borrow().click();
+  await expect(page.getByRole("region", { name: "This week" })).toContainText(`Borrow ${money(worked.availableCents)}`);
+  page = await restart(first.data);
+  await page.getByRole("region", { name: "This week" }).getByRole("button", { name: "End week" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await expect(life()).toContainText(`Debt${money(owing.debtCents)}`);
+  await expect(life()).toContainText(`Can borrow now${money(owing.availableCents)}`);
+  const record = JSON.parse(await readFile(path.join(first.data, "saves", "auto-imported.json"), "utf8")) as Slot;
+  expect({ ...(JSON.parse(record.current) as { state: object }).state, gameId: "x" }).toEqual(after);
+  await kill();
+
+  const second = await resume(lapsed);
+  await expect(second.page.getByRole("region", { name: "Your life" })).toContainText("Can borrow now$0.00");
+  await expect(second.page.locator('[data-do="plan"][data-type="borrow_money"]')).toHaveAttribute("aria-disabled", "true");
 });

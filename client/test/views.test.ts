@@ -13,7 +13,7 @@ const content = loadGameContent(JSON.parse(readFileSync(new URL("../../content/s
 it("records a save with an offer open and a course under way and a theft and a microwave complaint unanswered", async () => {
   const wanted: Record<string, (view: SimulationView) => boolean> = {
     offer: (view) => view.activeOpportunities.length > 0 && view.pendingEventResponses.length === 0,
-    course: (view) => view.education.enrollments.some((e) => e.status === "active") && view.pendingEventResponses.length === 0,
+    course: (view) => view.education.enrollments.some((e) => e.status === "active") && view.pendingEventResponses.length === 0 && view.calendar.currentWeek < 40,
     theft: (view) => view.pendingEventResponses.some((r) => r.eventId === "event-pickpocketed") && view.plan.actions.length === 0,
     microwave: (view) =>
       view.pendingEventResponses.some((r) => r.eventId === "event-microwave-objects") && view.plan.actions.length === 0 && view.finances.cashCents >= 2000,

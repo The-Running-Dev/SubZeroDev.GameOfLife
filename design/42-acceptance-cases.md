@@ -89,6 +89,17 @@ goals are judged. Cases are in `src/campaigns/stable-life.theft.test.ts`.
 | **T7** | A pending theft | Before answering | The amount taken and what each answer returns are shown, apart from the answer's time and price |
 | **T8** | A mugging | Go after them, and succeed | What was taken comes back with its stress; failing returns nothing and takes no more |
 
+## Borrowing
+
+The limit is half of the wages paid over the last four weeks, less the debt. Cases are in
+`src/campaigns/stable-life.borrowing.test.ts`.
+
+| Id | Given | When | Then |
+|---|---|---|---|
+| **L1** | A player who has not been paid | Borrow | Refused `credit_limit_reached` |
+| **L2** | Four weeks of wages and no debt | Borrow | Up to half of their total, and no more |
+| **L3** | Four weeks without a wage | Borrow | Nothing is left to lend |
+
 ## Saves across builds
 
 | Id | Given | When | Then |

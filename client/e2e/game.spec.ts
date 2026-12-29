@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { suiteScript } from "./bundle.js";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import type { Borrowing } from "./borrowing.js";
 
 const errors = new WeakMap<Page, string[]>();
 
@@ -180,10 +182,12 @@ test("reports a damaged save, leaves it, and offers the previous copy", async ({
 });
 
 test("plans a loan with an amount the player types", async ({ page }) => {
+  // A game that has been paid: nothing is lent before a first wage.
+  const { worked } = JSON.parse(readFileSync(new URL("../test-data/borrowing.json", import.meta.url), "utf8")) as Borrowing;
   await page.goto("/");
-  await page.getByRole("button", { name: "New game" }).click();
-  await page.locator('[data-type="travel"][data-target="market"]').click();
-  await page.locator('[data-type="travel"][data-target="bank"]').click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import a save" }).click();
+  await (await chooser).setFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(worked.envelope) });
   await page.locator('[data-amount="borrow_money"]').fill("150");
   await page.locator('[data-do="plan"][data-type="borrow_money"]').click();
   await expect(page.locator(".plan")).toContainText("$150");

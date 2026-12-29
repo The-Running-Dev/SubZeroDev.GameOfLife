@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { CONNECTIONS, FOOD_SERVICE, Player, playWeek, published } from "./stable-life.player.js";
+import { CONNECTIONS, FOOD_SERVICE, Player, unlimited, playWeek, published } from "./stable-life.player.js";
 
 describe("the published campaign has no unwritten text", () => {
   it("has a string for every key it references", () => {
@@ -95,7 +95,7 @@ describe("playing Stable Life through the engine", () => {
 
   it("finishes a course on borrowed money and earns its credential", () => {
     const course = "course-high-school-equivalency";
-    const player = new Player().goTo("bank").plan("borrow_money", undefined, { amountCents: 150_000 }).endWeek();
+    const player = new Player("playthrough", unlimited).goTo("bank").plan("borrow_money", undefined, { amountCents: 150_000 }).endWeek();
     player.answer().goTo("community-college").plan("enroll_course", course);
     // Refused in the enrollment week once a course starts the week after; taken where it is not.
     player.offer("attend_class", course);

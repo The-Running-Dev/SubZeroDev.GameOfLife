@@ -26,6 +26,8 @@ for (const theft of CASES) {
         await expect(event).toContainText(`${money(takenCents)} has already been taken.`);
         if (theft.offersBack) await expect(button).toContainText(`get back ${money(takenCents)}`);
         else await expect(button).not.toContainText("get back");
+        // Going after them is settled as the week ends, so its odds are not promised.
+        if (theft.offersBack) await expect(button).toContainText("% chance as things stand");
       };
       await offered();
       // Outstanding across a reload, and priced the same.
@@ -34,6 +36,7 @@ for (const theft of CASES) {
       await offered();
       await button.getByRole("button").click();
       await expect(week).toContainText(`: ${theft.choice}`);
+      if (theft.offersBack) await expect(week).toContainText("It may change before the week ends.");
       // Answered and not yet resolved, across another reload.
       await page.reload();
       await page.getByRole("button", { name: "Continue" }).click();

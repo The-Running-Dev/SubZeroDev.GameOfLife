@@ -10,8 +10,8 @@
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "vitest run test/record.test.ts test/views.test.ts test/thefts.test.ts && playwright test --trace off",
-    "test:windows": "vitest run test/record.test.ts test/views.test.ts test/thefts.test.ts && playwright test -c playwright.windows.config.ts --trace off"
+    "test:e2e": "vitest run test/record.test.ts test/views.test.ts test/thefts.test.ts test/borrowing.test.ts && playwright test --trace off",
+    "test:windows": "vitest run test/record.test.ts test/views.test.ts test/thefts.test.ts test/borrowing.test.ts && playwright test -c playwright.windows.config.ts --trace off"
   },
   "engines": {
     "node": ">=24"
