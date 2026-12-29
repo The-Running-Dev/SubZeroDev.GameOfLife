@@ -495,6 +495,21 @@ for (const [choice, brings] of [
   });
 }
 
+// A save from before harmful events acted at once: the first thing done in it names the event, and so
+// does the report of the week that brings another.
+test("harm in the application: an older save names what it owes and what arrives", async () => {
+  const saves = JSON.parse(await readFile(new URL("../test/fixtures/before-harm.json", import.meta.url), "utf8")) as
+    Record<string, { envelope: string }>;
+  const { page } = await resume(saves["event-appliance-breaks"]!.envelope);
+  const choice = page.getByRole("region", { name: "Event" }).getByRole("listitem").filter({ hasText: "Replace it" });
+  await choice.getByRole("button").click();
+  await expect(page.getByRole("dialog")).toContainText("The Fridge Dies: losing it costs you 3 happiness.");
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await page.getByRole("button", { name: "End week" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+  await expect(page.getByRole("dialog")).toContainText("The Boiler Gives Up: the cold costs you 4 health.");
+});
+
 const theftCases = async (): Promise<TheftCases> =>
   JSON.parse(await readFile(new URL("../test-data/thefts.json", import.meta.url), "utf8")) as TheftCases;
 

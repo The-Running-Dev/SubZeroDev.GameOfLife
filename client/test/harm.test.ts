@@ -50,7 +50,10 @@ describe.each(Object.entries(recorded))("a save with %s waiting", (eventId, { en
     expect(answers.map((o) => o.choiceId)).toEqual(Object.keys(after));
 
     // The first accepted action is what writes it into the save.
-    expect((await game.submit("plan.add", { actionType: "respond_to_event", targetId: responseId, choiceId: Object.keys(after)[1]! })).ok).toBe(true);
+    const first = await game.submit("plan.add", { actionType: "respond_to_event", targetId: responseId, choiceId: Object.keys(after)[1]! });
+    expect(first.ok).toBe(true);
+    // And it is named in the report of that action, though the card it came on may be gone by then.
+    if (first.ok) expect(first.messages.map((message) => message.key)).toEqual([`stable-life.event.${eventId.slice(6)}.arrival`]);
     const stored = state(envelope).kindState.player.needs;
     const written = state(game.exportEnvelope()).kindState.player.needs;
     for (const need of Object.keys(stored)) {
@@ -76,4 +79,14 @@ describe.each(Object.entries(recorded))("a save with %s waiting", (eventId, { en
       relationships: now.kindState.player.relationships,
     }).toEqual(after[choiceId]);
   });
+});
+
+it("names an event that arrives after an older save is taken up", async () => {
+  const { envelope, responseId, after } = recorded["event-appliance-breaks"]!;
+  const { game, view } = await open(envelope);
+  expect((await game.submit("plan.add", { actionType: "respond_to_event", targetId: responseId, choiceId: Object.keys(after)[0]! })).ok).toBe(true);
+  const before = (await view()).needs.health;
+  const week = await game.submit("end_week");
+  expect(week.ok && week.messages.map((message) => message.key)).toContain("stable-life.event.boiler-gives-up.arrival");
+  expect((await view()).needs.health).toBeLessThan(before);
 });

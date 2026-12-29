@@ -1859,7 +1859,13 @@
               }
             ],
             "rewards": [],
-            "messages": []
+            "messages": [
+              {
+                "key": "bulgaria.event.appliance-breaks.arrival",
+                "visible": true,
+                "tone": "negative"
+              }
+            ]
           },
           "choices": [
             {
@@ -2648,7 +2654,13 @@
               }
             ],
             "rewards": [],
-            "messages": []
+            "messages": [
+              {
+                "key": "bulgaria.event.boiler-gives-up.arrival",
+                "visible": true,
+                "tone": "negative"
+              }
+            ]
           },
           "choices": [
             {
@@ -2869,7 +2881,13 @@
               }
             ],
             "rewards": [],
-            "messages": []
+            "messages": [
+              {
+                "key": "bulgaria.event.winter-flu.arrival",
+                "visible": true,
+                "tone": "negative"
+              }
+            ]
           },
           "choices": [
             {
@@ -2950,7 +2968,13 @@
               }
             ],
             "rewards": [],
-            "messages": []
+            "messages": [
+              {
+                "key": "bulgaria.event.dental-emergency.arrival",
+                "visible": true,
+                "tone": "negative"
+              }
+            ]
           },
           "choices": [
             {
@@ -3048,7 +3072,13 @@
               }
             ],
             "rewards": [],
-            "messages": []
+            "messages": [
+              {
+                "key": "bulgaria.event.friend-needs-a-favor.arrival",
+                "visible": true,
+                "tone": "negative"
+              }
+            ]
           },
           "choices": [
             {
@@ -4629,12 +4659,14 @@
     "bulgaria.event.apartment-viewing-offered.description": "A studio two blocks over is between tenants. Forty people have been told it is yours.",
     "bulgaria.event.apartment-viewing-offered.outcome.message": "A studio is available. You picture yourself in it, to scale.",
     "bulgaria.event.apartment-viewing-offered.title": "A Studio Comes Free",
+    "bulgaria.event.appliance-breaks.arrival": "The Fridge Dies: losing it costs you 3 happiness.",
     "bulgaria.event.appliance-breaks.choice.live-without": "Live without it",
     "bulgaria.event.appliance-breaks.choice.replace-it": "Replace it (€30)",
     "bulgaria.event.appliance-breaks.description": "It gives one last hum and stops. Everything in it has opinions about that now. The loss is already felt. A replacement would make up for some of it.",
     "bulgaria.event.appliance-breaks.outcome.lived-without": "You now keep the milk on the windowsill and hope.",
     "bulgaria.event.appliance-breaks.outcome.replaced": "A replacement hums in the corner. It sounds confident.",
     "bulgaria.event.appliance-breaks.title": "The Fridge Dies",
+    "bulgaria.event.boiler-gives-up.arrival": "The Boiler Gives Up: the cold costs you 4 health.",
     "bulgaria.event.boiler-gives-up.choice.call-a-plumber": "Call a man who knows a man (€60)",
     "bulgaria.event.boiler-gives-up.choice.wear-a-coat": "Wear a coat indoors",
     "bulgaria.event.boiler-gives-up.description": "It had been making the noise for weeks. The noise has stopped, which is worse. The cold is already in. Heat would chase some of it out.",
@@ -4653,6 +4685,7 @@
     "bulgaria.event.credential-recognized.description": "The equivalency certificate comes up in conversation and, for once, lands well.",
     "bulgaria.event.credential-recognized.outcome.message": "Someone mentions your certificate, unprompted. You will think about this for some time.",
     "bulgaria.event.credential-recognized.title": "Someone Noticed",
+    "bulgaria.event.dental-emergency.arrival": "Dental Emergency: the toothache costs you 6 health.",
     "bulgaria.event.dental-emergency.choice.endure-it": "Endure it",
     "bulgaria.event.dental-emergency.choice.pay-for-treatment": "Pay the dentist (€70)",
     "bulgaria.event.dental-emergency.description": "A tooth that had been managing quietly for years decides to stop managing. It already hurts. Treatment would undo the damage, and then some.",
@@ -4662,8 +4695,9 @@
     "bulgaria.event.employee-of-the-month.description": "A laminated certificate and a small cash bonus, in that order of perceived value.",
     "bulgaria.event.employee-of-the-month.outcome.message": "You are Employee of the Month. The month was chosen for you.",
     "bulgaria.event.employee-of-the-month.title": "Employee of the Month",
-    "bulgaria.event.friend-needs-a-favor.choice.beg-off": "Make an excuse",
-    "bulgaria.event.friend-needs-a-favor.choice.help-out": "Give up the Saturday",
+    "bulgaria.event.friend-needs-a-favor.arrival": "A Friend Needs a Favor: the thought of saying no costs you 4 happiness.",
+    "bulgaria.event.friend-needs-a-favor.choice.beg-off": "Make an excuse (Radka thinks less of you: −4)",
+    "bulgaria.event.friend-needs-a-favor.choice.help-out": "Give up the Saturday (Radka thinks more of you: +6)",
     "bulgaria.event.friend-needs-a-favor.description": "Radka asks for a Saturday, to help at a village house with five co-owners and no deed. You already feel bad at the thought of saying no.",
     "bulgaria.event.friend-needs-a-favor.outcome.declined": "Radka says it is fine, in the voice used for things that are not.",
     "bulgaria.event.friend-needs-a-favor.outcome.helped": "It was mostly measuring a fence. Radka will remember the fence.",
@@ -4677,7 +4711,7 @@
     "bulgaria.event.inflation-adjustment.description": "Nothing on the shelf changed except the number under it.",
     "bulgaria.event.inflation-adjustment.outcome.message": "Prices have been adjusted. The direction was never in doubt.",
     "bulgaria.event.inflation-adjustment.title": "Prices Creep Up",
-    "bulgaria.event.job-interview-invitation.choice.attend-interview": "Attend the interview",
+    "bulgaria.event.job-interview-invitation.choice.attend-interview": "Attend the interview (employability +3 if it goes well)",
     "bulgaria.event.job-interview-invitation.choice.skip-interview": "Skip it",
     "bulgaria.event.job-interview-invitation.description": "Someone read the application after all, and wants to meet the person who wrote it.",
     "bulgaria.event.job-interview-invitation.outcome.attended": "The interview went surprisingly well. So, presumably, did the others.",
@@ -4685,7 +4719,7 @@
     "bulgaria.event.job-interview-invitation.outcome.stumbled": "The interview went surprisingly well. So, unfortunately, did the next one.",
     "bulgaria.event.job-interview-invitation.title": "Interview Invitation",
     "bulgaria.event.landlord-inspection.choice.open-the-door": "Open the door as it is",
-    "bulgaria.event.landlord-inspection.choice.tidy-first": "Tidy up first",
+    "bulgaria.event.landlord-inspection.choice.tidy-first": "Tidy up first (Baba Stoyanka thinks more of you: +4)",
     "bulgaria.event.landlord-inspection.description": "Two days' notice, delivered one day ago. Baba Stoyanka has a key and an opinion.",
     "bulgaria.event.landlord-inspection.outcome.as-is": "Baba Stoyanka writes something down. It is not short.",
     "bulgaria.event.landlord-inspection.outcome.tidied": "Baba Stoyanka finds nothing, and seems to respect you for hiding it so well.",
@@ -4717,8 +4751,8 @@
     "bulgaria.event.mugging-attempt.outcome.ran-away": "You take the wallet back, then run very well for someone who does not.",
     "bulgaria.event.mugging-attempt.outcome.taken": "The wallet changes hands before you have fully formed an opinion.",
     "bulgaria.event.mugging-attempt.title": "Mugging Attempt",
-    "bulgaria.event.neighbor-borrows-again.choice.lend-it": "Lend it",
-    "bulgaria.event.neighbor-borrows-again.choice.refuse": "Say no",
+    "bulgaria.event.neighbor-borrows-again.choice.lend-it": "Lend it (Bai Tosho thinks more of you: +3)",
+    "bulgaria.event.neighbor-borrows-again.choice.refuse": "Say no (Bai Tosho thinks less of you: −3)",
     "bulgaria.event.neighbor-borrows-again.description": "Bai Tosho needs to borrow something. Bai Tosho has needed to borrow something since March.",
     "bulgaria.event.neighbor-borrows-again.outcome.lent": "Something of yours leaves. You exchange a look.",
     "bulgaria.event.neighbor-borrows-again.outcome.refused": "Bai Tosho understands. Bai Tosho also remembers.",
@@ -4763,12 +4797,13 @@
     "bulgaria.event.team-morale-day.description": "Someone brought a cake. It is being treated as a major event.",
     "bulgaria.event.team-morale-day.outcome.message": "There was cake. Morale is reported to have occurred.",
     "bulgaria.event.team-morale-day.title": "Team Morale Day",
-    "bulgaria.event.tutor-offers-extra-session.choice.attend": "Attend the extra session",
+    "bulgaria.event.tutor-offers-extra-session.choice.attend": "Attend the extra session (Mr. Georgiev thinks more of you: +4)",
     "bulgaria.event.tutor-offers-extra-session.choice.decline": "Decline",
     "bulgaria.event.tutor-offers-extra-session.description": "Mr. Georgiev has a free hour and a strong opinion about how you should spend it.",
     "bulgaria.event.tutor-offers-extra-session.outcome.attended": "Mr. Georgiev explains it a second way. The second way was the good one.",
     "bulgaria.event.tutor-offers-extra-session.outcome.declined": "Mr. Georgiev nods. The free hour goes unclaimed.",
     "bulgaria.event.tutor-offers-extra-session.title": "An Extra Session",
+    "bulgaria.event.winter-flu.arrival": "Winter Flu: it costs you 10 health and 4 energy.",
     "bulgaria.event.winter-flu.choice.power-through": "Power through",
     "bulgaria.event.winter-flu.choice.stay-in-bed": "Stay in bed",
     "bulgaria.event.winter-flu.description": "Everyone at work had it. Now it is your turn, and the week has other plans. It has already helped itself to your health. Bed would win some of that back.",
@@ -4910,7 +4945,7 @@
     "bulgaria.opportunity.market-stall.description": "Someone cannot use their stall. You have things. Nobody has asked whether you want to keep them.",
     "bulgaria.opportunity.market-stall.name": "A Table at the Weekend Market",
     "bulgaria.opportunity.neighbor-errand.description": "It is one sofa and four flights of stairs. He describes this as a small thing.",
-    "bulgaria.opportunity.neighbor-errand.name": "Bai Tosho Needs a Hand",
+    "bulgaria.opportunity.neighbor-errand.name": "Bai Tosho Needs a Hand (Bai Tosho thinks more of you: +5)",
     "bulgaria.opportunity.systems-wanted.description": "The Municipal Data Directorate has lost the person who knew where the switch was.",
     "bulgaria.opportunity.systems-wanted.name": "Someone Must Restart It",
     "bulgaria.scenario.description": "€250, no job, basic education, a rented room, one week of food, and fifty-two weeks. Somebody will ask why you did not stay abroad. You never left.",

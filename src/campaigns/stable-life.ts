@@ -1705,7 +1705,7 @@ const events: SimulationCampaignSource["events"] = [
         { target: "player.needs.happiness", operation: "subtract", value: 3, sourceId: "event-appliance-breaks" },
       ],
       rewards: [],
-      messages: [],
+      messages: [{ key: "stable-life.event.appliance-breaks.arrival", visible: true, tone: "negative" }],
     },
     choices: [
       {
@@ -2201,7 +2201,7 @@ const events: SimulationCampaignSource["events"] = [
         { target: "player.needs.health", operation: "subtract", value: 4, sourceId: "event-boiler-gives-up" },
       ],
       rewards: [],
-      messages: [],
+      messages: [{ key: "stable-life.event.boiler-gives-up.arrival", visible: true, tone: "negative" }],
     },
     choices: [
       {
@@ -2334,7 +2334,7 @@ const events: SimulationCampaignSource["events"] = [
         { target: "player.needs.energy", operation: "subtract", value: 4, sourceId: "event-winter-flu" },
       ],
       rewards: [],
-      messages: [],
+      messages: [{ key: "stable-life.event.winter-flu.arrival", visible: true, tone: "negative" }],
     },
     choices: [
       {
@@ -2387,7 +2387,7 @@ const events: SimulationCampaignSource["events"] = [
         { target: "player.needs.health", operation: "subtract", value: 6, sourceId: "event-dental-emergency" },
       ],
       rewards: [],
-      messages: [],
+      messages: [{ key: "stable-life.event.dental-emergency.arrival", visible: true, tone: "negative" }],
     },
     choices: [
       {
@@ -2461,7 +2461,7 @@ const events: SimulationCampaignSource["events"] = [
         { target: "player.needs.happiness", operation: "subtract", value: 4, sourceId: "event-friend-needs-a-favor" },
       ],
       rewards: [],
-      messages: [],
+      messages: [{ key: "stable-life.event.friend-needs-a-favor.arrival", visible: true, tone: "negative" }],
     },
     choices: [
       {
@@ -3240,7 +3240,7 @@ const opportunities: SimulationCampaignSource["opportunities"] = [
     id: "opportunity-neighbor-errand",
     kind: "social",
     targetId: "npc-next-door-neighbor",
-    name: { key: "stable-life.opportunity.neighbor-errand.name", text: "Tomasz Needs a Hand" },
+    name: { key: "stable-life.opportunity.neighbor-errand.name", text: "Tomasz Needs a Hand (Tomasz thinks more of you: +5)" },
     description: { key: "stable-life.opportunity.neighbor-errand.description", text: "It is one sofa and four flights of stairs. He describes this as a small thing." },
     durationWeeks: 2,
     weight: 3,
