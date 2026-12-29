@@ -87,7 +87,7 @@ goals are judged. Cases are in `src/campaigns/stable-life.theft.test.ts`.
 | **T5** | A theft in the last week, or one that brings on a failure | Week end | The loss and its stress stand; no answer is left to give |
 | **T6** | A theft in an otherwise winning week | Week end | The goals are judged on the cash after the loss; if that stops the win, a later report can earn it back |
 | **T7** | A pending theft | Before answering | The amount taken and what each answer returns are shown, apart from the answer's time and price |
-| **T8** | A mugging | Run, and succeed | What was taken comes back with its stress; failing returns nothing and takes no more |
+| **T8** | A mugging | Go after them, and succeed | What was taken comes back with its stress; failing returns nothing and takes no more |
 
 ## Saves across builds
 
