@@ -982,3 +982,12 @@ Context: `release:check` ran only from the publishing workflow (a tag or a manua
 Chosen: a test runs the check's command line as a child process, against the repository and against release records it writes to a temporary directory, so it runs wherever `npm test` does and publishes nothing. The script takes optional releases and content directories for that. `release.yml` is unchanged.
 Rejected: a `release:check` step in ordinary CI, which fails on every development version.
 Reversibility: cheap
+
+### 2026-12-29 — S32: savings, a limit on raises, scored work, and the Bulgaria pack
+
+Context: The owner decided: savings are safe from theft, pay nothing and count towards the $2,000 goal; a raise can be asked for once in eight weeks and never takes pay past 15% above the job's wage; work is judged on attendance, skill, energy and stress, with warnings and a way back; the Bulgaria pack is in English, in euros, with local prices.
+Chosen: Stable Life turns the engine's `deposit_savings`, `withdraw_savings`, `negotiate_job_terms`, `raises` and `performanceRules: "factors"` on, so Classic has them too. A job dismisses below a per-job performance of 45 to 55, after two warnings. The Bulgaria pack is content only: Stable Life with its amounts replaced and an English Sofia text table, with string keys of its own because a host loads every campaign into one table. Sources and the amounts that are estimates are in `src/campaigns/bulgaria/SOURCES.md`. This ends the entry that kept Classic out of `content/`: the export holds six campaigns, and the release check wants a record for each.
+Measured (seeds `rate-0` to `rate-999`, food service; a scripted player that asks for raises and banks only with time and money to spare): Stable Life 576 wins (572 by the player that does neither), Sofia 708 (717). Clerical work, the player that does neither: Stable Life 554, Sofia 745.
+Rejected: a second copy of the campaign for Sofia, which would drift from Stable Life; engine support for packs, which content alone does not need.
+Not settled: Sofia is easier to win than Stable Life, and its prices are partly estimates. Three `campaign.*` strings would collide if a second pack used another currency. The scripted player is not a person.
+Reversibility: cheap
