@@ -1,6 +1,6 @@
 import { advantageWords } from "./choice.js";
 import { currencySymbol } from "./money.js";
-import { cashWarning, performanceCard, raiseCard } from "./work.js";
+import { cashWarning, lastWarning, performanceCard, raiseCard } from "./work.js";
 import type { PlanningOption as PlanOption, SimulationView } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
 import type { GameSessions, SaveStatus, Snapshot } from "../platform/session.js";
@@ -292,6 +292,7 @@ export function endWeekLines({ planning }: View, names: Naming): string[] {
   const eaten = (forecast?.consumption ?? []).map((c) => (c.definitionId ? names.name(c.definitionId) : t("forecast.noGroup", { group: c.group })));
   return [
     cashWarning(planning),
+    lastWarning(planning),
     forecast ? t("end.rent", { cash: money(forecast.housingChargeCents) }) : "",
     forecast ? (eaten.length ? t("end.food", { food: eaten.join(", ") }) : t("end.noFood")) : "",
     planning.remainingTimeUnits ? t("end.unused", { count: planning.remainingTimeUnits }) : "",

@@ -8,7 +8,7 @@ import type { GameSessions } from "../platform/session.js";
 import { money, useCulture } from "../ui/money.js";
 import { t, term } from "../ui/strings.js";
 import { describeChange, describeMessage, humanize, naming, toCents, type Naming } from "../ui/text.js";
-import { cashWarning } from "../ui/work.js";
+import { cashWarning, lastWarning, limitLines } from "../ui/work.js";
 import { requirement, type Condition, type View } from "../ui/game-view.js";
 
 /** Named saves, as the host provides them: a folder of files here, a map in tests. */
@@ -108,6 +108,7 @@ export class TextGame {
       `${t("life.home")}: ${names.name(view.housing.definitionId)}`,
       `${names.name(view.planning.locationId)}`,
       cashWarning(view.planning),
+      lastWarning(view.planning),
       active ? "" : this.ending(view, names),
     ];
     return [lines.filter(Boolean).join("\n"), this.waiting(view, names)].filter(Boolean).join("\n\n");
@@ -175,6 +176,7 @@ export class TextGame {
             return `${i + 1}. ${term("action", a.type)}${a.targetId ? ` ${names.name(a.targetId)}` : ""}${amount ? ` ${money(amount)}` : ""}`;
           })),
           cashWarning(planning),
+          lastWarning(planning),
         ].filter(Boolean).join("\n");
       case "jobs":
         return none(planning.jobs.map((j) => `${j.jobId}  ${names.name(j.jobId)}  ${money(j.weeklyPayCents)}  ${t(j.open ? "jobs.open" : "jobs.closed")}`));
@@ -187,6 +189,8 @@ export class TextGame {
             t("performance.now", { now: performance.performance, next: performance.nextPerformance }),
             t("performance.target", { target: performance.target, minimum: performance.minimumAcceptable }),
             performance.warnings ? t("performance.warnings", { count: performance.warnings, causes: performance.warningCauses.map((c) => names.text(`simulation.reason.${c}`, c)).join(" ") }) : t("performance.noWarnings"),
+            lastWarning(planning),
+            ...limitLines(planning, names),
           ] : []),
           ...(raise ? [
             `${t("raise.pay")} ${money(raise.weeklyPayCents)}   ${t("raise.ceiling")} ${money(raise.ceilingWeeklyPayCents)}   ${t("raise.next")} ${t("raise.week", { week: raise.nextRequestWeek })}`,
@@ -225,7 +229,7 @@ export class TextGame {
     if (!result.ok) return { ok: false, text: this.refusal(result.errors, names) };
     const said = actionId === "end_week"
       ? [...this.report(result, names), "", await this.status()]
-      : [cashWarning(view.planning), this.waiting(view, names)];
+      : [cashWarning(view.planning), lastWarning(view.planning), this.waiting(view, names)];
     return { ok: true, text: said.filter((line, i) => line || actionId === "end_week" && i > 0).join("\n") || t("text.done") };
   }
 

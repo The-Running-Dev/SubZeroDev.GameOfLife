@@ -29,6 +29,21 @@ export function raiseCard({ planning }: SimulationView): string {
   </dl></section>`;
 }
 
+/** Said wherever the week's end is on screen, where the week leaves no warning to spare. */
+export function lastWarning({ performance }: Planning): string {
+  if (!performance || performance.dismissed || !performance.limits.some((l) => l.warningsLeft === 0)) return "";
+  return t("performance.lastChance");
+}
+
+/** For each reason this job can dismiss for, how many warnings are left once the week is over. */
+export function limitLines({ performance }: Planning, names: Naming): string[] {
+  if (!performance || performance.dismissed) return [];
+  return performance.limits.map(({ code, messageKey, warningsLeft }) => {
+    const why = names.text(messageKey, code);
+    return warningsLeft === 0 ? t("performance.noneLeft", { why }) : t("performance.left", { count: warningsLeft, why });
+  });
+}
+
 type Factor = NonNullable<Planning["performance"]>["factors"][number];
 
 function factorName({ source, key }: Factor, names: Naming): string {
@@ -63,5 +78,7 @@ export function performanceCard({ planning }: SimulationView, names: Naming): st
   const paragraphs = (text: string[], bad = false) => text.map((line) => `<p${bad ? ' class="bad"' : ""}>${esc(line)}</p>`).join("");
   return `<section class="card" aria-label="${t("performance.title")}"><h2>${t("performance.title")}</h2>
     ${paragraphs(lines)}<ul>${factors}</ul>${paragraphs(warnings, performance.warnings > 0 || coming.length > 0)}
+    ${lastWarning(planning) ? `<p class="banner" role="status">${esc(lastWarning(planning))}</p>` : ""}
+    ${limitLines(planning, names).length ? `<ul>${limitLines(planning, names).map((line) => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}
     <p><small>${t("performance.recovery")}</small></p></section>`;
 }
