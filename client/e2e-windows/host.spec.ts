@@ -5,11 +5,12 @@
  * with its network adapter off.
  */
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import { suiteScript } from "../e2e/bundle.js";
 import { replay, type Recorded } from "../e2e/replay.js";
@@ -62,8 +63,16 @@ async function kill(): Promise<void> {
     await gone;
   }
   app = undefined;
-  // Child WebView2 processes release the port and the profile a moment later.
-  await new Promise((resolve) => setTimeout(resolve, 2000));
+  // The WebView2 browser process outlives the app by a moment and still holds the port and the
+  // profile. Starting again before it is gone fails with "the requested resource is in use".
+  await expect.poll(() => browserProcesses(PORT), { timeout: 30_000 }).toBe(0);
+}
+
+/** How many WebView2 processes were started with this debug port. */
+async function browserProcesses(port: number): Promise<number> {
+  const query = `@(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object CommandLine -like '*--remote-debugging-port=${port}*').Count`;
+  const { stdout } = await promisify(execFile)("powershell", ["-NoProfile", "-Command", query]);
+  return Number(stdout.trim());
 }
 
 test.afterEach(kill);
