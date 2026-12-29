@@ -75,3 +75,22 @@ it("F1: words a certain change, a chance and a change resting on earlier chances
     expect(html).toContain(line);
   }
 });
+
+it("says what was taken once, what each answer brings, and never calls a loss free", async () => {
+  const { draw } = await start();
+  const need = (value: number) => ({ kind: "need", target: "player.needs.stress", operation: "add", value }) as const;
+  const cash = (kind: "loss" | "recovery", value: number) => ({ kind, target: "player.finances.cashCents", operation: "add", value }) as const;
+  const choice = (choiceId: string, answer: View["planning"]["options"][number]["answer"]) =>
+    ({ actionType: "respond_to_event", targetId: "r1", choiceId, available: true, timeCost: 0, moneyCostCents: 0, answer: answer! }) as const;
+  const { html } = await draw((view) => {
+    view.pendingEventResponses = [{ id: "r1", eventId: "event-pickpocketed", availableChoiceIds: ["report-it", "write-it-off"] }] as never;
+    view.planning.options.push(
+      choice("report-it", { takenCents: 2000, sure: [need(4)], results: [{ result: "success", effects: [cash("recovery", 1200)] }, { result: "failure", effects: [] }] }),
+      choice("write-it-off", { takenCents: 2000, sure: [cash("loss", 500), need(8)], results: [] }),
+    );
+  });
+  expect(html.match(/\$20\.00 has already been taken\./g)).toHaveLength(1);
+  for (const line of ["At the end of the week: Stress (lower is better) +4.", "If it works: get back $12.00.", "If it fails: nothing more.", "lose up to $5.00", "<small>no fee</small>"]) {
+    expect(html).toContain(line);
+  }
+});

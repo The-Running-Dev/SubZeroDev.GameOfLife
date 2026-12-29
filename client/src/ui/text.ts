@@ -64,6 +64,7 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
   if (path === "player.housing.evictionStage") return line(t("change.eviction"), humanize(String(value)));
   if (path === "player.housing.definitionId") return line(t("change.home"), names.name(String(value)));
   if (path === "player.career.currentEmployment.jobId") return line(t("change.job"), value ? names.name(String(value)) : t("life.none"));
+  if (path === "player.career.currentEmployment.weeklyPayCents") return line(t("change.pay"), signed(money(Number(value))));
   // A warning taken back arrives with the reason a warning is given for.
   if (path === "player.career.currentEmployment.warnings" && Number(value) < Number(previous)) {
     return { ...line(t("change.work", { what: humanize(last).toLowerCase() }), signed(String(value))), why: t("change.warningCleared") };

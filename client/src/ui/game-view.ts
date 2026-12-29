@@ -78,6 +78,31 @@ function offered(option: PlanOption, model: Model): string {
   return places.length ? t("where.at", { places: places.join(", ") }) : t("where.atNowhere");
 }
 
+type Answer = NonNullable<PlanOption["answer"]>;
+type AnswerEffect = Answer["sure"][number];
+
+function effectWords({ kind, target, operation, value }: AnswerEffect): string {
+  // A loss takes no more than the cash held when the week ends; a recovery is exact.
+  if (kind !== "need") return t(`answer.${kind}`, { amount: money(value) });
+  const need = t(`need.${target.split(".").at(-1)!}` as Key);
+  return t(`answer.${operation}`, { need, value });
+}
+
+/** What an answer brings, as the engine has it: what is certain, then each way it could come out. */
+function answerLines(answer: Answer): string[] {
+  const list = (effects: AnswerEffect[]) => effects.map(effectWords).join(", ") || t("plan.nothingMore");
+  return [
+    answer.sure.length ? t("answer.sure", { what: list(answer.sure) }) : "",
+    ...answer.results.map((r) => t(r.result === "success" ? "plan.works" : r.result === "failure" ? "plan.fails" : "answer.maybe", { what: list(r.effects) })),
+  ].filter(Boolean);
+}
+
+/** The fee for choosing. A choice that costs money another way does not read as free. */
+function price(item: { timeCost: number; moneyCostCents: number; answer?: Answer }): string {
+  const loses = [...(item.answer?.sure ?? []), ...(item.answer?.results.flatMap((r) => r.effects) ?? [])].some((e) => e.kind === "loss");
+  return loses && !item.timeCost && !item.moneyCostCents ? t("cost.noFee") : cost(item.timeCost, item.moneyCostCents);
+}
+
 function optionButton(option: PlanOption, model: Model, label = optionLabel(option, model)): string {
   const why = option.available ? "" : [reasons(option, model), offered(option, model)].filter(Boolean).join(" ");
   const data: Record<string, string> = { type: option.actionType };
@@ -88,9 +113,10 @@ function optionButton(option: PlanOption, model: Model, label = optionLabel(opti
     AMOUNT_ACTIONS.has(option.actionType) && option.available
       ? `<label class="amount">${t("option.amount")} <input type="number" min="1" step="1" inputmode="numeric" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="100" /></label>`
       : "";
-  const price = option.successChance === undefined ? cost(option.timeCost, option.moneyCostCents) : `${cost(option.timeCost, option.moneyCostCents)} · ${t("option.chance", { chance: option.successChance })}`;
+  const fee = option.successChance === undefined ? price(option) : `${price(option)} · ${t("option.chance", { chance: option.successChance })}`;
+  const brings = (option.answer ? answerLines(option.answer) : []).map((line) => `<p class="result">${esc(line)}</p>`).join("");
   // A chosen amount is priced once it is in the plan, not on the button.
-  return `<li class="option">${amount}${action("plan", { ...data, key }, `<span>${esc(label)}</span><small>${esc(AMOUNT_ACTIONS.has(option.actionType) ? cost(option.timeCost, 0) : price)}</small>`, option.available ? "" : 'aria-disabled="true"')}${why ? `<p class="why">${esc(why)}</p>` : ""}</li>`;
+  return `<li class="option">${amount}${action("plan", { ...data, key }, `<span>${esc(label)}</span><small>${esc(AMOUNT_ACTIONS.has(option.actionType) ? cost(option.timeCost, 0) : fee)}</small>`, option.available ? "" : 'aria-disabled="true"')}${brings}${why ? `<p class="why">${esc(why)}</p>` : ""}</li>`;
 }
 
 function events(model: Model): string {
@@ -108,9 +134,13 @@ function events(model: Model): string {
         ) ?? { actionType: "respond_to_event", targetId: response.id, choiceId, available: true, timeCost: 0, moneyCostCents: 0 };
         return optionButton(option, model, names.text(event?.choices?.find((c) => c.id === choiceId)?.labelKey, choiceId));
       });
+      // Already gone when the event asks, so it is said once and is no choice's price.
+      const taken = [...view.planning.options, ...view.planning.entries.map((e) => ({ ...e, targetId: view.plan.actions[e.index]?.targetId }))]
+        .find((o) => o.targetId === response.id && o.answer?.takenCents !== undefined)?.answer?.takenCents;
       return `<section class="card event" aria-label="${t("event.label")}">
         <h2>${esc(names.text(event?.titleKey, response.eventId))}</h2>
         <p>${esc(names.text(event?.descriptionKey, ""))}</p>
+        ${taken === undefined ? "" : `<p><strong>${esc(t("event.taken", { amount: money(taken) }))}</strong></p>`}
         ${answered ? `<p><strong>${t("event.answered")}</strong></p>` : `<ul class="options">${choices.join("")}</ul>`}
       </section>`;
     })
@@ -253,11 +283,11 @@ function plan(model: Model): string {
     // Time and money left assume every draw before this point fails.
     const drawn = planning.entries.some((e) => e.index <= index && e.outcomes);
     const result = preview?.ok
-      ? [...effects(preview, names), t(drawn ? "plan.leftIfFails" : "plan.left", { count: preview.remainingTimeUnits })]
+      ? [...effects(preview, names), ...(preview.answer ? answerLines(preview.answer) : []), t(drawn ? "plan.leftIfFails" : "plan.left", { count: preview.remainingTimeUnits })]
           .map((line) => `<p class="result">${esc(line)}</p>`)
           .join("")
       : "";
-    return `<li><span>${esc(label)}</span><small>${preview ? esc(cost(preview.timeCost, preview.moneyCostCents)) : ""}</small>
+    return `<li><span>${esc(label)}</span><small>${preview ? esc(price(preview)) : ""}</small>
       ${action("remove", { index: String(index), key: `remove:${index}` }, t("plan.remove"), `aria-label="${esc(t("plan.removeLabel", { label }))}"`)}${odds}${note}${result}</li>`;
   });
   const forecast = planning.forecast;

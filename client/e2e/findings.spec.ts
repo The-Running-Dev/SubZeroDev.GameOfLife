@@ -58,7 +58,7 @@ test("O8: the end-week confirmation lists the rent due, the food and the unused 
 test("O21: shows each course's weeks left, attendance, missed sessions, study and risk", async ({ page }) => {
   await open(page, saves.course);
   const courses = page.getByRole("region", { name: "Courses" });
-  await expect(courses).toContainText(/\d+ weeks left/);
+  await expect(courses).toContainText(/Weeks left, counting this one: \d+/);
   await expect(courses).toContainText(/Attendance \d+%, needs \d+%/);
   await expect(courses).toContainText(/Missed sessions \d+ of \d+ allowed/);
   await expect(courses).toContainText(/Study \d+ of \d+ units/);
