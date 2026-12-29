@@ -1,55 +1,158 @@
-/**
- * The release rule (`design/40-initial-release.md`, case S5). A build's rules are its engine commit
- * and its exported content, and a published campaign version names exactly one such pair.
- *
- * `releases/<version>.json` records that pair. Add one in the change that publishes a version; from
- * then on a different engine or content under the same version fails here.
- */
+/** The release rule and its kept evidence (`design/42` cases S5 and S7). */
 
-import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { digestManifestResolution } from "@the-running-dev/game-engine/authoring";
 import { describe, expect, it } from "vitest";
 
-interface Release {
-  version: string;
-  engineCommit: string;
-  digest: string;
+import { host } from "./campaigns/stable-life.host.js";
+import { currentBuild, refusals, type Release } from "../scripts/check-release.js";
+import { entries, exportContent } from "../scripts/export-content.js";
+
+const releases = fileURLToPath(new URL("../releases", import.meta.url));
+const read = (file: string) => JSON.parse(readFileSync(path.join(releases, file), "utf8"));
+
+/** Written here a second time, so a published record cannot change without this file changing. */
+const PUBLISHED: Release[] = [
+  {
+    version: "0.1.0",
+    engineCommit: "b7f9925f260959ec02fa874555a45482eb63ab49",
+    digest: "sha-256:e05c663ec7fccebd424aa9bcfc4d23206c874bb444dd5167606deb4d1a7120a1",
+  },
+];
+
+type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** A fresh export in a folder of its own, so no test reads or edits `content/` directly. */
+async function withContent(run: (folder: string) => void): Promise<void> {
+  const copy = mkdtempSync(path.join(tmpdir(), "content-"));
+  try {
+    await exportContent(entries, copy);
+    run(copy);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
 }
 
-const path = (relative: string) => fileURLToPath(new URL(`../${relative}`, import.meta.url));
-const read = (relative: string) => JSON.parse(readFileSync(path(relative), "utf8"));
-
-/** What differs between a build and the record for its version. Unpublished versions owe nothing. */
-function differences(build: Release, recorded: readonly Release[]): string[] {
-  const release = recorded.find((r) => r.version === build.version);
-  if (!release) return [];
-  return (["engineCommit", "digest"] as const).filter((key) => release[key] !== build[key]);
-}
-
-const recorded: Release[] = readdirSync(path("releases")).map((file) => read(`releases/${file}`));
-
-const [campaign] = read("content/manifest.json").campaigns as [{ version: string; digest: string }];
-const build: Release = {
-  version: campaign.version,
-  engineCommit: execFileSync("git", ["-C", path("engine"), "rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
-  digest: campaign.digest,
-};
-
-describe("a published campaign version keeps its engine and content (S5)", () => {
-  it("matches the record for its version, where it has been published", () => {
-    expect(differences(build, recorded)).toEqual([]);
+describe("releases", () => {
+  it("keeps every published record as it was, with a save that replays", async () => {
+    expect(readdirSync(releases).sort()).toEqual(PUBLISHED.map((r) => r.version));
+    for (const release of PUBLISHED) {
+      expect(read(`${release.version}/release.json`)).toEqual(release);
+      expect(await refusals(release), release.version).toEqual([]);
+    }
   });
 
-  it("fails a build whose engine commit or content differs under a recorded version", () => {
-    expect(differences(build, [build])).toEqual([]);
-    expect(differences({ ...build, engineCommit: "0".repeat(40) }, [build])).toEqual(["engineCommit"]);
-    expect(differences({ ...build, digest: "sha-256:0" }, [build])).toEqual(["digest"]);
+  it("refuses to publish a version with no record", async () => {
+    expect(await refusals({ ...PUBLISHED[0]!, version: "9.9.9" })).toHaveLength(3);
   });
 
-  it("keeps a record of every published version under its own name", () => {
-    expect(existsSync(path("releases/0.1.0.json"))).toBe(true);
-    for (const release of recorded) expect(existsSync(path(`releases/${release.version}.json`)), release.version).toBe(true);
+  it("S5: refuses a changed engine or content under a published version", async () => {
+    const [published] = PUBLISHED as [Release];
+    expect(await refusals({ ...published, engineCommit: "0".repeat(40) })).toEqual(["the engine commit differs from the published one"]);
+    expect(await refusals({ ...published, digest: "sha-256:0" })).toEqual(["the content differs from the published content"]);
+  });
+
+  it("refuses a record whose kept campaign or save was edited, or is missing", async () => {
+    const copy = mkdtempSync(path.join(tmpdir(), "releases-"));
+    try {
+      cpSync(releases, copy, { recursive: true });
+      const file = path.join(copy, "0.1.0", "campaign.json");
+      const edited = read("0.1.0/campaign.json");
+      edited.campaign.content.scenarios[0].startingCashCents += 1;
+      writeFileSync(file, JSON.stringify(edited));
+      expect(await refusals(PUBLISHED[0]!, copy)).toContain("the kept campaign is not the one the record names");
+      cpSync(path.join(releases, "0.1.0", "campaign.json"), file);
+
+      const save = path.join(copy, "0.1.0", "save.json");
+      const unreplayable = ["the kept save does not load and replay on the kept campaign"];
+      writeFileSync(save, "garbage");
+      expect(await refusals(PUBLISHED[0]!, copy)).toEqual(unreplayable);
+      const altered = read("0.1.0/save.json");
+      altered.state.kindState.calendar.currentWeek += 1;
+      writeFileSync(save, JSON.stringify(altered));
+      expect(await refusals(PUBLISHED[0]!, copy)).toEqual(unreplayable);
+
+      rmSync(file);
+      expect(await refusals(PUBLISHED[0]!, copy)).toEqual(["0.1.0 has no campaign.json"]);
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts the committed export", () => {
+    expect(() => currentBuild()).not.toThrow();
+  });
+
+  type Manifest = { formatVersion: unknown; campaigns: Json[]; resolution: string };
+  /** A change that keeps the resolution digest right, so only the fault under test remains. */
+  const resolved = (change: (m: Manifest) => void) => (m: Manifest) => {
+    change(m);
+    m.resolution = digestManifestResolution(m.campaigns);
+  };
+
+  it.each<[string, (m: Manifest) => void, string]>([
+    ["another format", (m) => (m.formatVersion = 1), "not format version 2"],
+    ["no entries", resolved((m) => (m.campaigns = [])), "exactly one campaign"],
+    ["a second entry", resolved((m) => m.campaigns.push({ ...m.campaigns[0] })), "exactly one campaign"],
+    ["an entry that is not an object", (m) => (m.campaigns = [null]), "without its file"],
+    ["no id", resolved((m) => delete m.campaigns[0].id), "without its id"],
+    ["a numeric version", (m) => (m.campaigns[0].version = 2), "without its version"],
+    ["another file", resolved((m) => (m.campaigns[0].file = "../stable-life.json")), "exported campaign files"],
+    ["another identity", resolved((m) => (m.campaigns[0].id = "someone-else")), "another campaign"],
+    ["another version", resolved((m) => (m.campaigns[0].version = "0.1.0")), "another version"],
+    ["another digest", resolved((m) => (m.campaigns[0].digest = "sha-256:0")), "another digest"],
+    ["a stale resolution", (m) => (m.resolution = "sha-256:0"), "resolution digest"],
+  ])("refuses a manifest with %s", async (_name, change, reason) => {
+    await withContent((folder) => {
+      const file = path.join(folder, "manifest.json");
+      const manifest = JSON.parse(readFileSync(file, "utf8"));
+      change(manifest);
+      writeFileSync(file, JSON.stringify(manifest));
+      expect(() => currentBuild(folder)).toThrow(reason);
+    });
+  });
+
+  it("refuses an export edited without its manifest, or with a file the manifest omits", async () => {
+    await withContent((folder) => {
+      const file = path.join(folder, "stable-life.json");
+      const edited = JSON.parse(readFileSync(file, "utf8"));
+      edited.campaign.content.scenarios[0].startingCashCents += 1;
+      writeFileSync(file, JSON.stringify(edited));
+      expect(() => currentBuild(folder)).toThrow("another digest");
+    });
+    await withContent((folder) => {
+      writeFileSync(path.join(folder, "extra.json"), "{}");
+      expect(() => currentBuild(folder)).toThrow("exported campaign files");
+    });
+  });
+
+  it("runs the whole check before the release check in the publishing workflow", () => {
+    const workflow = readFileSync(new URL("../.github/workflows/release.yml", import.meta.url), "utf8");
+    const check = workflow.indexOf("npm run check\n");
+    expect(check).toBeGreaterThan(0);
+    expect(workflow.indexOf("npm run release:check")).toBeGreaterThan(check);
+  });
+
+  it("holds the development version to the record, once it has one", async () => {
+    const build = currentBuild();
+    if (PUBLISHED.some((r) => r.version === build.version)) expect(await refusals(build)).toEqual([]);
+    else expect(await refusals(build)).not.toEqual([]);
+  });
+
+  it("S7: loads every kept save in this build", async () => {
+    const kept = [
+      new URL("./campaigns/fixtures/stable-life-0.1.0.save.json", import.meta.url),
+      ...PUBLISHED.map(({ version }) => new URL(`../releases/${version}/save.json`, import.meta.url)),
+    ];
+    for (const file of kept) {
+      const { load, view } = host();
+      const bytes = readFileSync(file, "utf8");
+      const loaded = await view(await load(bytes));
+      expect(loaded.calendar.currentWeek, file.pathname).toBe(JSON.parse(bytes).state.kindState.calendar.currentWeek);
+    }
   });
 });

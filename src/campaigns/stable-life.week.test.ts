@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { FOOD_SERVICE, Player, type Published } from "./stable-life.player.js";
+import { FOOD_SERVICE, Player, published, type Published } from "./stable-life.player.js";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const content = (portable: Published) => portable.campaign.content as unknown as Json;
@@ -38,6 +38,14 @@ function enrol(player: Player, ...ids: string[]): Player {
   player.goTo("community-college");
   for (const id of ids) player.plan("enroll_course", id);
   return player;
+}
+
+/** Both of a course's actions are refused for want of hours, and refusing them costs nothing. */
+function refusesTheCourse(player: Player, courseId: string): void {
+  player.goTo("community-college");
+  const before = structuredClone({ plan: player.kind.plan, planning: player.view.planning, enrolled: enrolment(player, courseId) });
+  for (const actionType of ["attend_class", "study"]) expect(refusal(player, actionType, courseId), actionType).toBe(NOT_COMMITTED);
+  expect({ plan: player.kind.plan, planning: player.view.planning, enrolled: enrolment(player, courseId) }).toEqual(before);
 }
 
 /** A worker who never rests, taken to the first week that starts with no energy left. */
@@ -77,19 +85,19 @@ describe("the week's commitments", () => {
     enrol(player, NIGHT).endWeek();
     expect(committed(player)).toBe(10);
     expect(player.view.calendar.totalTimeUnits - committed(player)).toBe(4);
-    expect(refusal(player.goTo("community-college"), "attend_class", NIGHT)).toBe(NOT_COMMITTED);
+    expect(player.view.planning.forecast!.nextUncommitted).toEqual([`course:${NIGHT}`]);
+    refusesTheCourse(player, NIGHT);
   });
 
-  it("C5: refuses the class of a course whose hours did not fit, with no progress", () => {
-    // `study` is refused the same way once the engine's follow-up fix is pinned.
+  it("C5: refuses study and class for a course whose hours did not fit, with no progress", () => {
     const player = new Player("a", (p) => {
       quiet(p);
       course(p, NIGHT).weeklyTimeCost = 5;
     }).hire(DISHWASHER);
     enrol(player, NIGHT).endWeek();
-    expect(refusal(player.goTo("community-college"), "attend_class", NIGHT)).toBe(NOT_COMMITTED);
+    refusesTheCourse(player, NIGHT);
     player.endWeek();
-    expect(enrolment(player, NIGHT)).toMatchObject({ weeksCompleted: 0, attendedUnits: 0, missedSessions: 1 });
+    expect(enrolment(player, NIGHT)).toMatchObject({ weeksCompleted: 0, attendedUnits: 0, studyUnits: 0, missedSessions: 1 });
   });
 
   it("X6: nets what frees time against the block before fitting the job and course", () => {
@@ -160,44 +168,117 @@ describe("the week's commitments", () => {
   });
 });
 
+/** Ends the week and holds every line of the forecast made before it against what the week did. */
+function agree(player: Player) {
+  const forecast = player.view.planning.forecast!;
+  const before = structuredClone(player.kind.player);
+  const week = `week ${player.kind.calendar.currentWeek}`;
+  const result = player.submit("end_week");
+  expect(result.ok, week).toBe(true);
+  player.arrived();
+  const after = player.kind.player;
+  const sum = (reason: string, path?: string) => result.changes
+    .filter((c) => c.reason === reason && c.path.startsWith(path ?? "player."))
+    .reduce((total, c) => total + (c.value as number), 0);
+  const rentPaid = sum("rent_charged", "player.finances.cashCents");
+  const arrearsAdded = after.housing.overdueRentCents - before.housing.overdueRentCents;
+  const used = before.inventory.filter((item) =>
+    (after.inventory.find((i) => i.instanceId === item.instanceId)?.quantity ?? 0) < item.quantity);
+  const worn = after.inventory.flatMap((item) => {
+    const was = before.inventory.find((i) => i.instanceId === item.instanceId);
+    return !was || was.condition <= item.condition
+      ? [] : [{ instanceId: item.instanceId, condition: item.condition, unusable: item.condition === 0, broken: item.broken }];
+  });
+  const flags = Object.entries(after.flags).filter(([key, set]) => set && key.startsWith("uncommitted:"));
+
+  // Worked out from the authored costs and what the week left behind, not from the forecast.
+  // A vehicle worn to condition 0 by this week's end no longer spares the transport cost.
+  const items = content(published()).items;
+  const rides = after.inventory.some((i) =>
+    i.condition > 0 && items.find((d: Json) => d.id === i.definitionId).tags.includes("vehicle"));
+  const home = content(published()).housing.find((h: Json) => h.id === after.housing.definitionId);
+  const charge = home.weeklyCostCents + home.utilitiesCents + (rides ? 0 : home.transportCents);
+  const shortfall = charge - rentPaid;
+  // The engine's late fee where a campaign authors none: a tenth of what was missed.
+  const lateFee = Math.round(shortfall / 10);
+  expect(arrearsAdded, week).toBe(shortfall + lateFee);
+  // Rent goes unpaid only when the week used up the cash.
+  if (shortfall > 0) expect(after.finances.cashCents, week).toBe(0);
+
+  expect(forecast, week).toEqual({
+    wageCents: sum("wage_payment"),
+    housingChargeCents: charge,
+    shortfallCents: shortfall,
+    lateFeeCents: lateFee,
+    interestCents: sum("debt_interest"),
+    runningCostCents: sum("item_cost_charged") + sum("running_cost_owed"),
+    severanceCents: sum("severance_paid"),
+    consumption: [used.length > 0 ? { group: "food", definitionId: used[0]!.definitionId } : { group: "food" }],
+    cashCents: after.finances.cashCents,
+    debtCents: after.finances.debtCents,
+    overdueRentCents: after.housing.overdueRentCents,
+    nextCommittedTimeUnits: committed(player),
+    nextUncommitted: flags.map(([key]) => key.slice("uncommitted:".length)).sort(),
+    wear: worn,
+    dismissed: result.changes.some((c) => c.reason === "job_terminated"),
+    uncertain: [],
+  });
+  return forecast;
+}
+
+/** Nothing drawn: no events, offers or promotions. A bicycle, which costs money to run. */
+function drawless(cashCents: number, groceries: number) {
+  return (p: Published) => {
+    quiet(p);
+    scenario(p).startingCashCents = cashCents;
+    content(p).opportunities = [];
+    for (const j of content(p).jobs) j.promotionPaths = [];
+    for (const rule of job(p, DISHWASHER).terminationRules) rule.severanceWeeks = 2;
+    scenario(p).startingInventory = [
+      { definitionId: "item-used-bicycle", quantity: 1 },
+      ...(groceries > 0 ? [{ definitionId: "item-groceries-basic", quantity: groceries }] : []),
+    ];
+  };
+}
+
 describe("the forecast", () => {
-  it("F1: is what the week then does, line by line, through upkeep, wear, rent and debt", () => {
-    const player = new Player("a", (p) => {
-      quiet(p);
-      // No draws in play: a promotion is one, and the forecast assumes it fails.
-      for (const j of content(p).jobs) j.promotionPaths = [];
-      scenario(p).startingInventory.push({ definitionId: "item-used-bicycle", quantity: 1 });
-      scenario(p).startingInventory.push({ definitionId: "item-groceries-basic", quantity: 40 });
-    }).hire(DISHWASHER);
+  it("F1: matches wages, rent, interest, food, running costs and wear while there is money", () => {
+    const player = new Player("a", drawless(1_000_000, 40)).hire(DISHWASHER);
     player.goTo("bank").plan("borrow_money", undefined, { amountCents: 100_000 });
-    // `design/42` says a vehicle due to break. The engine does not roll breakage yet, so this
-    // follows one worn down to nothing instead.
-    let worn = false;
-    for (let week = 0; week < 30 && !player.over; week++) {
-      if (player.kind.player.needs.energy < 45) player.goTo("home").offer("rest");
+    const seen: ReturnType<typeof agree>[] = [];
+    for (let week = 0; week < 30; week++) {
+      if (player.kind.player.needs.energy < 45 && player.reach("home", 1)) player.offer("rest");
       if (player.reach("workplace")) player.offer("work");
-      const forecast = player.view.planning.forecast!;
-      const result = player.submit("end_week");
-      player.arrived();
-      const moved = (reason: string) => result.changes
-        .filter((c) => c.reason === reason && c.path === "player.finances.cashCents")
-        .reduce((sum, c) => sum + Math.abs(c.value as number), 0);
-      expect(moved("wage_payment"), `week ${week}`).toBe(forecast.wageCents);
-      expect(moved("rent_charged"), `week ${week}`).toBe(forecast.housingChargeCents);
-      expect({
-        cashCents: player.cash,
-        debtCents: player.kind.player.finances.debtCents,
-        overdueRentCents: player.kind.player.housing.overdueRentCents,
-        nextCommittedTimeUnits: committed(player),
-      }, `week ${week}`).toMatchObject({
-        cashCents: forecast.cashCents,
-        debtCents: forecast.debtCents,
-        overdueRentCents: forecast.overdueRentCents,
-        nextCommittedTimeUnits: forecast.nextCommittedTimeUnits,
-      });
-      worn ||= player.kind.player.inventory.some((i) => i.condition === 0);
+      seen.push(agree(player));
     }
-    expect(worn).toBe(true);
+    for (const line of ["wageCents", "housingChargeCents", "interestCents", "runningCostCents"] as const) {
+      expect(seen.some((f) => f[line] > 0), line).toBe(true);
+    }
+    expect(seen.some((f) => f.consumption[0]!.definitionId)).toBe(true);
+    // The vehicle due to break. Skipped maintenance takes it to condition 0, which every rule
+    // treats as unusable: transport is charged again that same week and the running cost stops.
+    const breaks = seen.findIndex((f) => f.wear.some((w) => w.unusable));
+    expect(breaks).toBeGreaterThan(0);
+    expect(seen[breaks]!.housingChargeCents - seen[breaks - 1]!.housingChargeCents).toBe(1_500);
+    expect([seen[breaks - 1]!.runningCostCents, seen[breaks]!.runningCostCents]).toEqual([200, 0]);
+    // Rented room: $95 rent and $18 utilities, plus $15 transport once the bicycle is unusable.
+    expect(new Set(seen.slice(0, breaks).map((f) => f.housingChargeCents))).toEqual(new Set([11_300]));
+    expect(seen.length - breaks).toBeGreaterThan(1);
+    expect(new Set(seen.slice(breaks).map((f) => f.housingChargeCents))).toEqual(new Set([12_800]));
+  });
+
+  it("F1: matches the shortfall, late fee, arrears, owed costs, dismissal and severance without it", () => {
+    const player = new Player("a", drawless(30_000, 0)).hire(DISHWASHER);
+    const seen: ReturnType<typeof agree>[] = [];
+    for (let week = 0; week < 12 && !player.over; week++) seen.push(agree(player));
+    for (const line of ["shortfallCents", "lateFeeCents", "overdueRentCents", "severanceCents", "debtCents"] as const) {
+      expect(seen.some((f) => f[line] > 0), line).toBe(true);
+    }
+    expect(seen.some((f) => f.shortfallCents === 0), "paid in full").toBe(true);
+    expect(seen.some((f) => f.shortfallCents > 0 && f.shortfallCents < f.housingChargeCents), "part paid").toBe(true);
+    expect(seen.some((f) => f.shortfallCents === f.housingChargeCents), "nothing paid").toBe(true);
+    expect(seen.filter((f) => f.dismissed)).toHaveLength(1);
+    expect(seen.some((f) => f.cashCents === 0 && f.runningCostCents > 0)).toBe(true);
   });
 
   it("F2: shows the dismissal and severance before the week that brings them", () => {
