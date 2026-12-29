@@ -385,6 +385,8 @@ async function answerAndEndWeek(page: Page, choice: string, brings: RegExp): Pro
   const button = page.getByRole("region", { name: "Event" }).getByRole("listitem").filter({ hasText: choice });
   await expect(button).toContainText(brings);
   await button.getByRole("button").click();
+  // A click while the answer is still being saved is ignored, so wait for it to be in the plan.
+  await expect(page.getByRole("region", { name: "This week" })).toContainText(brings);
   await page.getByRole("button", { name: "End week" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
   const report = page.getByRole("dialog");

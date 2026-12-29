@@ -167,6 +167,7 @@ for (const [choice, brings] of [
     const button = page.getByRole("region", { name: "Event" }).getByRole("listitem").filter({ hasText: choice });
     await expect(button).toContainText(brings);
     await button.getByRole("button").click();
+    await expect(page.getByRole("region", { name: "This week" })).toContainText(brings);
     await page.getByRole("button", { name: "End week" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
     await expect(page.getByRole("dialog").getByRole("heading", { name: "What happened" })).toBeVisible();
