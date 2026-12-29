@@ -44,9 +44,21 @@ function targetName(id: string, model: Model): string {
   if (offered) return offered;
   const definition =
     inventory.find((i) => i.instanceId === id)?.definitionId ??
+    plannedPurchase(id, model) ??
     pendingEventResponses.find((r) => r.id === id)?.eventId;
   return model.names.name(definition ?? id);
 }
+
+/** An item the plan has yet to buy is in no inventory: the engine's preview says what it will be. */
+function plannedPurchase(instanceId: string, { view }: Model): string | undefined {
+  const path = `player.inventory.${instanceId}.definitionId`;
+  const changes = view.planning.entries.flatMap((e) => [...e.changes, ...e.conditionalChanges, ...(e.outcomes ?? []).flatMap((o) => o.changes)]);
+  const bought = changes.find((c) => c.path === path);
+  return bought ? String(bought.value) : undefined;
+}
+
+/** The actions whose target is one owned item. */
+const ITEM_ACTIONS = new Set(["sell_item", "maintain_item", "repair_item"]);
 
 /** The actions that move an amount the player chooses. */
 const AMOUNT_ACTIONS = new Set(["borrow_money", "repay_debt", "deposit_savings", "invest"]);
@@ -148,7 +160,7 @@ function events(model: Model): string {
       return `<section class="card event" aria-label="${t("event.label")}">
         <h2>${esc(names.text(event?.titleKey, response.eventId))}</h2>
         <p>${esc(names.text(event?.descriptionKey, ""))}</p>
-        ${taken === undefined ? "" : `<p><strong>${esc(t("event.taken", { amount: money(taken) }))}</strong></p>`}
+        ${!taken ? "" : `<p><strong>${esc(t("event.taken", { amount: money(taken) }))}</strong></p>`}
         ${answered ? `<p><strong>${t("event.answered")}</strong></p>` : `<ul class="options">${choices.join("")}</ul>`}
       </section>`;
     })
@@ -281,7 +293,9 @@ function plan(model: Model): string {
   const entries = view.plan.actions.map((planned, index) => {
     const preview = planning.entries.find((e) => e.index === index);
     const amount = (planned.parameters as { amountCents?: number }).amountCents;
-    const target = planned.targetId ? targetName(planned.targetId, model) : amount ? money(amount) : "";
+    // An entry for an item whose purchase was since removed has nothing left to name it by.
+    const orphan = ITEM_ACTIONS.has(planned.type) && !view.inventory.some((i) => i.instanceId === planned.targetId) && !plannedPurchase(planned.targetId!, model);
+    const target = orphan ? t("forecast.anItem") : planned.targetId ? targetName(planned.targetId, model) : amount ? money(amount) : "";
     // An answer names its choice, so two events of one kind do not read alike.
     const choiceId = (planned.parameters as { choiceId?: string }).choiceId;
     const label = `${actionWord(planned.type)} ${target}`.trim() + (choiceId ? `: ${choiceName(planned.targetId!, choiceId, model)}` : "");
@@ -310,7 +324,8 @@ function plan(model: Model): string {
 }
 
 /** The engine's forecast, line by line. A charge of nothing is left out. */
-function forecastList({ view, names }: Model): string {
+function forecastList(model: Model): string {
+  const { view, names } = model;
   const { plannedTimeUnits, remainingTimeUnits } = view.planning;
   // The engine leaves the forecast out when it cannot work out how the week would end.
   const forecast = view.planning.forecast as typeof view.planning.forecast | undefined;
@@ -324,8 +339,8 @@ function forecastList({ view, names }: Model): string {
   // `unusable` is what stops an item working; `broken` is a stored flag that wear does not set.
   const wear = forecast.wear
     .map((w) => {
-      const item = view.inventory.find((i) => i.instanceId === w.instanceId);
-      const name = item ? names.name(item.definitionId) : t("forecast.anItem");
+      const definition = view.inventory.find((i) => i.instanceId === w.instanceId)?.definitionId ?? plannedPurchase(w.instanceId, model);
+      const name = definition ? names.name(definition) : t("forecast.anItem");
       return w.unusable ? t("forecast.stops", { item: name }) : t("forecast.wears", { item: name, condition: w.condition });
     })
     .join(", ");

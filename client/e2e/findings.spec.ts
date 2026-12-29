@@ -173,3 +173,18 @@ for (const [choice, brings] of [
     await expect(page.getByRole("dialog").getByRole("heading", { name: "What happened" })).toBeVisible();
   });
 }
+
+test("V163-1: a planned purchase is named, not identified, wherever it is offered", async ({ page }) => {
+  await newGame(page);
+  await page.getByRole("button", { name: /^Market/ }).click();
+  const week = page.getByRole("region", { name: "This week" });
+  await expect(week).toContainText("Travel to Market");
+  await page.locator('[data-type="shop"][data-target="item-used-bicycle"]').click();
+  await expect(week).toContainText("Used Bicycle");
+  // Planned upkeep of it keeps its name, and keeps a word for itself once the purchase is removed.
+  await page.locator('[data-type="sell_item"]').filter({ hasText: "Used Bicycle" }).click();
+  await expect(week).toContainText("Sell Used Bicycle");
+  await expect(page.locator("main")).not.toContainText(/inv[ -]action/i);
+  await week.getByRole("button", { name: /^Remove Buy Used Bicycle|^Remove.*Used Bicycle/ }).first().click();
+  await expect(page.locator("main")).not.toContainText(/inv[ -]action/i);
+});
