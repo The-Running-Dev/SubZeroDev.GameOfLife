@@ -16,6 +16,8 @@ import { suiteScript } from "../e2e/bundle.js";
 import { replay, type Recorded } from "../e2e/replay.js";
 import type { Borrowing } from "../e2e/borrowing.js";
 import { oddCents } from "../e2e/cents.js";
+import { playParity } from "../e2e/parity.js";
+import { comparable as savedBytes } from "../test/parity.js";
 import { fill, planned, type Limit } from "../e2e/limit.js";
 import { CASES, money, type Recorded as TheftCases, type Twins } from "../e2e/thefts.js";
 
@@ -216,6 +218,15 @@ test("CL11: blocks outside requests, navigation and windows, and refuses bad bri
     "bad_request",
     "unsupported_version",
   ]);
+});
+
+test("S32: the application reaches the save the engine, text client and MCP reach", async () => {
+  test.setTimeout(300_000);
+  const data = await scratch();
+  const page = await launch(data);
+  const expected = await playParity(page);
+  const [saved] = await slots(data);
+  expect(savedBytes(saved!.current)).toBe(expected);
 });
 
 test("plays a whole won year in the application", async () => {

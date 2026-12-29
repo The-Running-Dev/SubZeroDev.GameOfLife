@@ -2,45 +2,15 @@
  * Savings, raises and scored work, in a copy of Stable Life with the rules turned on and euros for
  * money. No published campaign has them yet, so the browser build carries this one.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import type { PortableCampaign } from "@the-running-dev/game-engine";
 
 import { FOOD_SERVICE, Player, playWeek } from "../../src/campaigns/stable-life.player.js";
-import { loadGameContent } from "../src/content.js";
 import { MemorySaveStorage } from "../src/platform/memory.js";
 import { GameSessions } from "../src/platform/session.js";
 import type { View } from "../src/ui/game-view.js";
 import { cultureOf, money, useCulture } from "../src/ui/money.js";
-
-const solo = JSON.parse(readFileSync(new URL("../../content/stable-life.json", import.meta.url), "utf8")) as PortableCampaign;
-
-interface Editable {
-  locations: { actionTypes: string[] }[];
-  raises?: unknown;
-  performanceRules?: unknown;
-  jobs: { performance: Record<string, unknown> }[];
-}
-
-const work = structuredClone(solo);
-(work.campaign as { id: string }).id = "test-work";
-Object.assign(work.strings, { "campaign.currency": "EUR", "campaign.locale": "en", "campaign.setting": "Test euros" });
-const rules = work.campaign.content as unknown as Editable;
-for (const location of rules.locations) location.actionTypes.push("deposit_savings", "withdraw_savings", "negotiate_job_terms");
-rules.raises = { waitWeeks: 8, ceilingBasisPoints: 1500, charismaPercent: 50, performancePercent: 50 };
-rules.performanceRules = "factors";
-for (const job of rules.jobs) {
-  job.performance = {
-    ...job.performance,
-    factors: [
-      { source: "attendance", key: "attendanceRatio", weight: 3 },
-      { source: "need", key: "energy", weight: 1 },
-      { source: "need", key: "stress", weight: -1 },
-    ],
-  };
-}
-
-const content = loadGameContent(solo, work);
+import { content, solo, work } from "./work-campaign.js";
 
 it("reads money in the campaign's currency", () => {
   expect(cultureOf(solo.strings as Record<string, string>)).toEqual({ currency: "USD", locale: "en" });

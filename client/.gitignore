@@ -1,3 +1,5 @@
 test-results/
 playwright-report/
 test-data/
+dist-text/
+saves/

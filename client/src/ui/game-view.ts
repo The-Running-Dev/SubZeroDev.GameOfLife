@@ -384,7 +384,7 @@ function forecastList(model: Model): string {
 }
 
 /** A goal condition as content states it. Read only to name what is shown; the engine judges it. */
-interface Condition {
+export interface Condition {
   field?: string;
   operator?: string;
   value?: unknown;
@@ -402,7 +402,7 @@ function asked(condition: Condition): { first: Condition; last: string } {
 const comparison = ({ operator }: Condition): Key => (operator === "greater_or_equal" ? "goals.atLeast" : operator === "less_or_equal" ? "goals.atMost" : "goals.values");
 
 /** What a condition asks for, with no one's current figure: a rival's are not public. */
-function requirement(condition: Condition): string {
+export function requirement(condition: Condition): string {
   const { first, last } = asked(condition);
   const value = (v: unknown): string => (typeof v === "number" ? (/Cents$/.test(last) ? money(v) : String(v)) : typeof v === "string" ? humanize(v) : "");
   const wanted = condition.any
