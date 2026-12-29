@@ -1663,6 +1663,82 @@
           "descriptionKey": "stable-life.event.appliance-breaks.description"
         },
         {
+          "id": "event-microwave-objects",
+          "category": "purchases",
+          "weight": 6,
+          "cooldownWeeks": 12,
+          "conditions": {
+            "exists": {
+              "collection": "player.inventory",
+              "where": {
+                "field": "definitionId",
+                "operator": "equals",
+                "value": "item-microwave"
+              }
+            }
+          },
+          "choices": [
+            {
+              "id": "get-it-fixed",
+              "labelKey": "stable-life.event.microwave-objects.choice.get-it-fixed",
+              "moneyCostCents": 2000,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "subtract",
+                        "value": 2,
+                        "sourceId": "event-microwave-objects"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.microwave-objects.outcome.fixed",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "put-up-with-it",
+              "labelKey": "stable-life.event.microwave-objects.choice.put-up-with-it",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 3,
+                        "sourceId": "event-microwave-objects"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.microwave-objects.outcome.endured",
+                        "visible": true,
+                        "tone": "absurd"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "tags": [
+            "immediate"
+          ],
+          "titleKey": "stable-life.event.microwave-objects.title",
+          "descriptionKey": "stable-life.event.microwave-objects.description"
+        },
+        {
           "id": "event-limited-time-sale",
           "category": "purchases",
           "weight": 8,
@@ -1758,6 +1834,63 @@
               }
             ]
           },
+          "choices": [
+            {
+              "id": "report-it",
+              "labelKey": "stable-life.event.pickpocketed.choice.report-it",
+              "timeCost": 1,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "subtract",
+                        "value": 4,
+                        "sourceId": "event-pickpocketed"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "money",
+                        "target": "player.finances.cashCents",
+                        "value": 1200,
+                        "parameters": {
+                          "keepCents": 800
+                        }
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.pickpocketed.outcome.reported",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "write-it-off",
+              "labelKey": "stable-life.event.pickpocketed.choice.write-it-off",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.pickpocketed.outcome.written-off",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "conditional"
           ],
@@ -1772,6 +1905,30 @@
           "conditions": {
             "all": []
           },
+          "automaticOutcome": {
+            "effects": [
+              {
+                "target": "player.needs.stress",
+                "operation": "add",
+                "value": 10,
+                "sourceId": "event-mugging-attempt"
+              }
+            ],
+            "rewards": [
+              {
+                "type": "money",
+                "target": "player.finances.cashCents",
+                "value": -3000
+              }
+            ],
+            "messages": [
+              {
+                "key": "stable-life.event.mugging-attempt.outcome.taken",
+                "visible": true,
+                "tone": "negative"
+              }
+            ]
+          },
           "choices": [
             {
               "id": "hand-over-wallet",
@@ -1779,21 +1936,8 @@
               "outcomes": [
                 {
                   "outcome": {
-                    "effects": [
-                      {
-                        "target": "player.needs.stress",
-                        "operation": "add",
-                        "value": 10,
-                        "sourceId": "event-mugging-attempt"
-                      }
-                    ],
-                    "rewards": [
-                      {
-                        "type": "money",
-                        "target": "player.finances.cashCents",
-                        "value": -3000
-                      }
-                    ],
+                    "effects": [],
+                    "rewards": [],
                     "messages": [
                       {
                         "key": "stable-life.event.mugging-attempt.outcome.handed-over",
@@ -1821,13 +1965,25 @@
                   "outcome": {
                     "effects": [
                       {
+                        "target": "player.needs.stress",
+                        "operation": "subtract",
+                        "value": 10,
+                        "sourceId": "event-mugging-attempt"
+                      },
+                      {
                         "target": "player.needs.energy",
                         "operation": "subtract",
                         "value": 5,
                         "sourceId": "event-mugging-attempt"
                       }
                     ],
-                    "rewards": [],
+                    "rewards": [
+                      {
+                        "type": "money",
+                        "target": "player.finances.cashCents",
+                        "value": 3000
+                      }
+                    ],
                     "messages": [
                       {
                         "key": "stable-life.event.mugging-attempt.outcome.ran-away",
@@ -1845,25 +2001,13 @@
                   "outcome": {
                     "effects": [
                       {
-                        "target": "player.needs.stress",
-                        "operation": "add",
-                        "value": 10,
-                        "sourceId": "event-mugging-attempt"
-                      },
-                      {
                         "target": "player.needs.energy",
                         "operation": "subtract",
                         "value": 5,
                         "sourceId": "event-mugging-attempt"
                       }
                     ],
-                    "rewards": [
-                      {
-                        "type": "money",
-                        "target": "player.finances.cashCents",
-                        "value": -3000
-                      }
-                    ],
+                    "rewards": [],
                     "messages": [
                       {
                         "key": "stable-life.event.mugging-attempt.outcome.caught",
@@ -4288,17 +4432,24 @@
     "stable-life.event.limited-time-sale.outcome.bought": "You saved a great deal of money by spending some.",
     "stable-life.event.limited-time-sale.outcome.skipped": "The sale ends. Another begins immediately.",
     "stable-life.event.limited-time-sale.title": "Limited-Time Sale",
+    "stable-life.event.microwave-objects.choice.get-it-fixed": "Get it fixed ($20)",
+    "stable-life.event.microwave-objects.choice.put-up-with-it": "Put up with it",
+    "stable-life.event.microwave-objects.description": "It now stops halfway through, with a hum that sounds personal. Dinner has opinions.",
+    "stable-life.event.microwave-objects.outcome.endured": "You now stand beside it and stir at halftime.",
+    "stable-life.event.microwave-objects.outcome.fixed": "It runs a full minute without complaint. The repairer calls this a success.",
+    "stable-life.event.microwave-objects.title": "The Microwave Objects",
     "stable-life.event.mugging-attempt.choice.hand-over-wallet": "Hand over the wallet",
     "stable-life.event.mugging-attempt.choice.run-away": "Run",
     "stable-life.event.mugging-attempt.description": "Someone blocks the alley shortcut and asks, not very politely, for your wallet.",
     "stable-life.event.mugging-attempt.outcome.caught": "You do not run fast enough. This is noted by all parties.",
     "stable-life.event.mugging-attempt.outcome.handed-over": "A brief transaction. No receipt is offered.",
-    "stable-life.event.mugging-attempt.outcome.ran-away": "You run very well for someone who does not.",
+    "stable-life.event.mugging-attempt.outcome.ran-away": "You take the wallet back, then run very well for someone who does not.",
+    "stable-life.event.mugging-attempt.outcome.taken": "The wallet changes hands before you have fully formed an opinion.",
     "stable-life.event.mugging-attempt.title": "Mugging Attempt",
     "stable-life.event.neighbor-borrows-again.choice.lend-it": "Lend it",
     "stable-life.event.neighbor-borrows-again.choice.refuse": "Say no",
-    "stable-life.event.neighbor-borrows-again.description": "Tomasz needs the toolkit. Tomasz has needed the toolkit since March.",
-    "stable-life.event.neighbor-borrows-again.outcome.lent": "The toolkit leaves. You exchange a look.",
+    "stable-life.event.neighbor-borrows-again.description": "Tomasz needs to borrow something. Tomasz has needed to borrow something since March.",
+    "stable-life.event.neighbor-borrows-again.outcome.lent": "Something of yours leaves. You exchange a look.",
     "stable-life.event.neighbor-borrows-again.outcome.refused": "Tomasz understands. Tomasz also remembers.",
     "stable-life.event.neighbor-borrows-again.title": "Borrowed, Again",
     "stable-life.event.neon-sign-misunderstanding.description": "The neon sign in the window has been mistaken for a business. A form has been sent.",
@@ -4310,8 +4461,12 @@
     "stable-life.event.overtime-offered.outcome.declined": "Someone else will be tired instead.",
     "stable-life.event.overtime-offered.outcome.took-it": "You work the hours nobody wanted, including you.",
     "stable-life.event.overtime-offered.title": "Overtime Offered",
+    "stable-life.event.pickpocketed.choice.report-it": "Report it",
+    "stable-life.event.pickpocketed.choice.write-it-off": "Write it off",
     "stable-life.event.pickpocketed.description": "A crowd, a jostle, and a lighter pocket than you started the day with.",
-    "stable-life.event.pickpocketed.outcome.message": "Your wallet returns to you lighter. The hand that borrowed it does not return at all.",
+    "stable-life.event.pickpocketed.outcome.message": "A hand has been in your pocket. It left with what it came for.",
+    "stable-life.event.pickpocketed.outcome.reported": "An officer writes it all down, slowly. Whatever can be recovered is.",
+    "stable-life.event.pickpocketed.outcome.written-off": "You let it go. It was already gone.",
     "stable-life.event.pickpocketed.title": "Pickpocketed",
     "stable-life.event.pigeon-territorial-dispute.choice.concede": "Concede the bicycle seat",
     "stable-life.event.pigeon-territorial-dispute.choice.negotiate": "Negotiate",

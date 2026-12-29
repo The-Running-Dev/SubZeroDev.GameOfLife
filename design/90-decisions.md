@@ -915,39 +915,16 @@ Chosen: CP3 names that one script as an exception. The rule is unchanged for gam
 Rejected: rebuilding the export into another folder to check it, which would not test the files a publish would take; dropping CP3, which still keeps the content path from reading its own output.
 Reversibility: cheap
 
-### 2026-12-28 — The client and host dependencies
-Context: the web client and Windows host need a build tool, a browser test runner and a web view.
-Chosen: Vite (build), Playwright and `@axe-core/playwright` (browser and accessibility tests), Vitest as
-already used, `Microsoft.Web.WebView2` (host), xunit (host tests). No UI framework.
-Rejected: a UI framework — the screens are forms and lists, and plain DOM is enough; a .NET UI
-automation library — the app's content is web, so Playwright over remote debugging drives the real app.
+### 2026-12-28 — The microwave gets its own event, and a theft can be reported
+Context: the solo pass found `design/41` O25 one item short (the bicycle and the neon sign) and O14 unmet (the pickpocket offered no mitigation). The neighbour also asked for a toolkit the player might not own.
+Chosen: a new event for the microwave, the 31st; the pickpocket is a choice between writing the loss off ($20, free) and reporting it ($8, one time unit); the neighbour asks to borrow "something".
+Rejected: gating "The Fridge Dies" on the microwave, which removed a penalty from everyone else and moved scripted wins from about 585 to 705 of 1,000; gating the neighbour on the toolkit, which removes the event from most players.
 Reversibility: cheap
 
-### 2026-12-28 — The weekly journal is replayed, not stored
-Context: the save contract stores only the engine's envelope, and the journal and ledger need past weeks.
-Chosen: rebuild them by replaying the envelope's seed and action log through the engine.
-Rejected: a second stored record beside the envelope, which could disagree with it.
+### 2026-12-29 — A theft is taken as it happens, and an answer only recovers it
 
-### 2026-12-28 — Scripted win rate after the exhaustion floor
-Context: engine `f10d881` adds `minimumFreeTimeUnits` and whole-or-nothing commitments, which change what the same seeds play out to.
-Chosen: record the new figures, 6 of 10 seeds by food service and 7 of 10 by clerical work, and move the named test seeds to ones that win.
-Rejected: tuning the campaign to keep the earlier 7 and 8, which were figures for different rules.
+Context: review of PR 165. Both thefts were settled by the answer, a week later: spending first changed or avoided the loss, a theft in the last week never happened, and neither answer showed its cost. This replaces the pickpocket part of the 2026-12-28 entry on the microwave and reporting.
+Chosen: the event's `automaticOutcome` takes the money and the stress as it fires, and its choices only give back, under the engine's `corrections: "apply"` rule. Reporting a pickpocket returns what was taken less $8 (`keepCents`); a successful run from a mugging returns all of it and its stress. The mugging is included because it had the same three faults. Stress moves into `automaticOutcome` so that a game ending that week keeps it. The engine states what each answer brings, and the client shows that rather than working it out.
+Rejected: the loss as an answer's price, which would gate the free answer on cash; a fixed refund of $12, which gives money back that was never taken when less than $20 was held; settling unanswered choices when a game ends, which decides for the player; theft accounting in the client, which would be a second set of rules.
+Not changed: events that only offer choices still do nothing until answered, so one that fires in the last week is never applied.
 Reversibility: cheap
-
-### 2026-12-28 — Three events are gated on the week, not on values nothing raises
-
-Context: the boiler event needed `player.housing.damage > 30` and the inspection and neighbour events needed resentment above 50. Nothing raises either, so six choices were unreachable.
-Chosen: gate them on the week (the inspection also on living in the rented room), and lengthen their cooldown to 40 weeks. Scripted wins were 6/10 by food service and 6/10 clerical, against 6/10 and 7/10 before; the winning seeds in the slice tests changed.
-Rejected: a resentment drift rule, which would raise every relationship's resentment and change other events that read it; keeping the old cooldowns, which took food service to 3/10.
-Reversibility: cheap
-
-### 2026-12-29 — Saves are compared by what was read, not by a generation number
-Context: an independent review of the client found that generations restart when a slot is re-created, so a stale
-window could write over a replacement; that deletion read the latest generation after the player confirmed; and
-that an envelope corrupted under an unchanged generation could be overwritten.
-Chosen: storage returns an opaque revision naming the exact stored bytes, with a random id per write, and every
-write and removal must present it. The record format and the engine's envelope are unchanged.
-Rejected: a separate slot incarnation id, which fixes re-creation but not bytes changed under the same generation.
-A content hash of the envelope alone, which cannot tell a re-created slot from the one it replaced. A new record
-format, which would strand an earlier build for no gain.
-Reversibility: cheap before the first release.
