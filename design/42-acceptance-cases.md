@@ -105,6 +105,10 @@ and, for saves from before, `client/test/harm.test.ts`.
 | **H6** | A flu that takes the last of the player's health | Week end | The game is over before an answer can be given |
 | **H7** | A save from before, with one of the five waiting | Open and answer | The owed harm applies, and the answer comes to what it did there |
 
+Goals are judged after the harm, so it can take away a win (H4) but cannot turn a winning week into a failed
+one: the goal needs 60 health, the largest harm is 10 and failure needs 0. Precedence between a goal and a
+failure met in the same week is unchanged (`goals_win`). The player-facing statement is game design §11.5.
+
 ## Borrowing
 
 The limit is half of the wages paid over the last four weeks, less the debt. Cases are in
