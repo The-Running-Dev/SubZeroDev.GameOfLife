@@ -94,3 +94,21 @@ it("says what was taken once, what each answer brings, and never calls a loss fr
     expect(html).toContain(line);
   }
 });
+
+it("keeps two pending events of one kind apart, each with its own amounts", async () => {
+  const { draw } = await start();
+  const answer = (targetId: string, takenCents: number) =>
+    ({ actionType: "respond_to_event", targetId, choiceId: "report-it", available: true, timeCost: 1, moneyCostCents: 0, answer: { takenCents, sure: [], results: [] } }) as unknown as View["planning"]["options"][number];
+  const { html } = await draw((view) => {
+    view.pendingEventResponses = ["first", "second"].map((id) => ({ id, eventId: "event-pickpocketed", availableChoiceIds: ["report-it"] })) as never;
+    view.planning.options.push(answer("first", 2000), answer("second", 700));
+    view.plan.actions = [{ id: "a1", type: "respond_to_event", targetId: "first", parameters: { choiceId: "report-it" } }] as never;
+    view.planning.entries = [];
+  });
+  const [, first, second] = html.split('<section class="card event"');
+  expect(first).toContain("$20.00 has already been taken.");
+  expect(first).toContain("Answered");
+  expect(second).toContain("$7.00 has already been taken.");
+  expect(second).toContain('data-target="second"');
+  expect(second).not.toContain("Answered");
+});
