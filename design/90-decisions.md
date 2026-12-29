@@ -871,3 +871,46 @@ Context: the engine changes merged as `e04e9c8`, with its own reason code, forec
 Chosen: use `time_not_committed` (the entries above that say `commitment_unmet` mean this), take the planning and forecast types from the engine, and qualify the solo slice and the initial release as separate gates.
 Rejected: asking the engine to rename the code or add forecast fields to match the request. One gate, which would keep the solo slice unqualified until the rival exists.
 Reversibility: cheap
+
+### 2026-12-28 — `eat` restores nothing, and item rewards are not authored
+Context: no location gates `eat`, so it restored satiety for free anywhere. The engine at `d8712e7` applies no `item` event reward.
+Chosen: `eatNeedDeltas: { satiety: 0 }`, so food is bought. The four `item` rewards are removed from events.
+Rejected: leaving `eat` as it is, which makes groceries pointless; keeping rewards that silently do nothing, which shows a player a gift that never arrives. Item rewards are looked at again when the campaign turns on `rewards: "all"`.
+Reversibility: cheap
+
+### 2026-12-28 — Slice S26 turns the week rules on; four content choices go with them
+Context: design 40 §6 names the rules. Playing them through showed content that could not work as authored, and nothing gave a figure for debt interest.
+Chosen: food is bought and consumed, and `eat` and `rest` are location-gated (this replaces the `eatNeedDeltas` workaround in the entry on `eat` above). Debt interest is 100 basis points a week, provisional. The short night class now awards a certificate, as §16.4 calls it, and is the affordable way to the goal's certificate. Course skill rewards are raised to reach the requirement they open, because a skill reward sets a level and does not add to it.
+Rejected: keeping course rewards at 20, which left line cook, systems administrator and supervisor closed to their own courses; raising starting cash to avoid the arrears of the first weeks, which §16.3 does not ask for.
+Reversibility: cheap
+
+### 2026-12-28 — Starting cash is $350, so a sensible opening has no arrears
+Context: a first wage arrives in the third week, after two rents of $128 and a week of food. From §16.3's $200 every game opened in arrears, whatever the player did, which is a penalty with no choice attached.
+Chosen: $350, in `03` §16.3, the campaign and the site's homepage. This supersedes the sentence in the entry on S26 that rejected raising it.
+Rejected: delaying the first rent or paying an advance, which the engine has no rule for; a shorter application wait, since the engine requires at least one week.
+Reversibility: cheap
+
+### 2026-12-28 — A scripted player that does not always win is accepted for the first version
+Context: the win rate of the scripted players was the only measure of balance available, over ten seeds on each career path.
+Chosen: accept a narrow win rate and leave wages and needs as they are. The player is simple, so the rate is not a measure of difficulty for a person. With the $350 opening above it wins 7 of 10 seeds by food service and 8 of 10 by clerical work.
+Rejected: tuning wages or needs until the script wins more often, which would tune the game to the script.
+Reversibility: cheap
+
+### 2026-12-28 — A published version is kept whole under `releases/`, and publishing checks it
+
+Context: the release rule of `design/40` needs each published version's manifest, envelope and replay log, and nothing stopped a version being published without them.
+Chosen: `releases/<version>/` holds `release.json` (engine commit and content digest), the exported campaign and a save written by that build, whose seed and action log are the replay log. `npm run release:check` fails unless the current version's record is complete and matches; `.github/workflows/release.yml` runs it, and any publish job added later needs it. The 0.1.0 pin and digest are also written in `src/release.test.ts`. 0.2.0 has no record until it is published.
+Rejected: a record for 0.2.0 now, which would register an unpublished build; a digest-only record, which cannot show what was published or be replayed.
+Reversibility: cheap
+
+### 2026-12-28 — The release check trusts nothing in the manifest, and publishing runs the whole check first
+Context: review of PR 162. `release:check` took the version from `content/manifest.json` without comparing its identity, version or resolution digest with the export, and the release workflow ran no tests.
+Chosen: every manifest field is compared with the exported campaign, and anything that disagrees or is malformed stops the check. The workflow runs `npm run check` before `release:check`.
+Rejected: leaving the other checks to `check:clean`, which a publish step might not run; accepting a manifest with several campaigns, because a release record names one.
+Reversibility: cheap
+
+### 2026-12-28 — CP3 excepts the release check
+Context: `scripts/check-release.ts` must compare the manifest with the exported campaign before a publish, and CP3 said no production source reads `content/`.
+Chosen: CP3 names that one script as an exception. The rule is unchanged for game and client code.
+Rejected: rebuilding the export into another folder to check it, which would not test the files a publish would take; dropping CP3, which still keeps the content path from reading its own output.
+Reversibility: cheap

@@ -103,7 +103,7 @@ describe("Stable Life — the authoring path", () => {
 
   it("starts the scenario where §16.3 says it starts", () => {
     const scenario = stableLifeSource.scenarios.find((s) => s.id === STABLE_LIFE_SCENARIO_ID);
-    expect(scenario?.startingCashCents).toBe(20_000);
+    expect(scenario?.startingCashCents).toBe(35_000);
     expect(scenario?.startingLocationId).toBe("home");
     expect(scenario?.startingHousingId).toBe("housing-rented-room");
     expect(scenario?.weekLimit).toBe(52);
@@ -114,7 +114,7 @@ describe("Stable Life — the authoring path", () => {
     // courses (S17), 20 items (S19), 8 NPCs (S20), and backgrounds/traits (S22); the ones
     // below are still an honest statement that the content is unwritten.
     const empty = [
-      "opportunities", "achievements", "headlines", "projects", "businesses",
+      "projects", "businesses",
     ] as const;
     for (const key of empty) {
       expect(stableLifeSource[key], `${key} should still be unwritten`).toEqual([]);
@@ -151,8 +151,12 @@ describe("Stable Life — jobs, employers and skills (S15)", () => {
     entry: 0, skilled: 1, professional: 2, senior: 3,
   };
 
-  it("has 8 jobs, each at one of the four §6.1 tiers (S15.1)", () => {
-    expect(jobs).toHaveLength(8);
+  const fullTime = jobs.filter((job) => !job.tags.includes("part-time"));
+
+  it("has 8 full-time jobs and a part-time one on two paths, each at one of the four §6.1 tiers (S15.1)", () => {
+    expect(fullTime).toHaveLength(8);
+    expect(jobs.filter((job) => job.tags.includes("part-time")).map((job) => job.careerPathId).sort())
+      .toEqual(["career-clerical", "career-food-service"]);
     for (const job of jobs) {
       expect(VALID_TIERS, `${job.id}'s tier`).toContain(job.tier);
     }
@@ -163,7 +167,7 @@ describe("Stable Life — jobs, employers and skills (S15)", () => {
     expect(careerPathIds.size).toBe(3);
 
     for (const careerPathId of careerPathIds) {
-      const path = jobs
+      const path = fullTime
         .filter((job) => job.careerPathId === careerPathId)
         .sort((a, b) => TIER_RANK[a.tier] - TIER_RANK[b.tier]);
       for (let i = 0; i + 1 < path.length; i++) {
@@ -201,8 +205,12 @@ describe("Stable Life — jobs, employers and skills (S15)", () => {
   });
 
   it("matches §16.4's wage table exactly, and prices part-time at 55% for 5 units (S15.4)", () => {
+    for (const job of jobs.filter((j) => j.tags.includes("part-time"))) {
+      expect(job.compensation.baseWeeklyPayCents, job.id).toBe(11_550);
+      expect(job.schedule.weeklyTimeCost, job.id).toBe(5);
+    }
     const fullTimeByTier: Record<string, number> = {};
-    for (const job of jobs) {
+    for (const job of fullTime) {
       fullTimeByTier[job.tier] = job.compensation.baseWeeklyPayCents;
     }
     expect(fullTimeByTier.entry).toBe(21_000);
@@ -435,11 +443,11 @@ describe("Stable Life — random events (S16)", () => {
       evaluateTestCondition(jobHeld.conditions, (p) => fieldOf(employed, p), (c) => resolveTestCollection(employed, c)),
     ).toBe(true);
 
-    // The scenario starts at $200 (§16.3) — above the hardship-relief threshold of $50, so
+    // The scenario starts at $350 (§16.3) — above the hardship-relief threshold of $50, so
     // false at the real starting state, and true once cash is mutated below it.
     const cashConditional = stableLifeSource.events.find((e) => e.id === "event-hardship-relief-payment")!;
     const atStartingCash = fixturePlayerState({});
-    expect(fieldOf(atStartingCash, "player.finances.cashCents")).toBe(20_000);
+    expect(fieldOf(atStartingCash, "player.finances.cashCents")).toBe(35_000);
     expect(
       evaluateTestCondition(cashConditional.conditions, (p) => fieldOf(atStartingCash, p), (c) => resolveTestCollection(atStartingCash, c)),
     ).toBe(false);
@@ -596,15 +604,8 @@ describe("Stable Life — purchasable items (S19)", () => {
     expect(basic.purchasePriceCents).toBe(4_500);
     expect(poor.purchasePriceCents).toBe(2_500);
 
-    const satietyEffect = (item: typeof basic) =>
-      item.effects.find((e) => e.target === "player.needs.satiety");
-    expect(satietyEffect(basic)?.value).toBe(100);
-    expect(satietyEffect(poor)?.value).toBe(100);
-
-    const healthEffect = poor.effects.find((e) => e.target === "player.needs.health");
-    expect(healthEffect?.operation).toBe("subtract");
-    expect(healthEffect?.value).toBe(3);
-    expect(basic.effects.some((e) => e.target === "player.needs.health")).toBe(false);
+    expect(basic.consumable).toEqual({ group: "food", needDeltas: { satiety: 100 } });
+    expect(poor.consumable).toEqual({ group: "food", needDeltas: { satiety: 100, health: -3 } });
   });
 
   it("has at least one item with a durability or maintenance rule, its fields within the corpus's 0-100 scale (S19.3)", () => {
@@ -679,6 +680,14 @@ describe("Stable Life — purchasable items (S19)", () => {
     };
 
     for (let week = 1; week <= 3; week++) {
+      // An unanswered choice blocks the week; every one has a free last option.
+      for (const pending of (state.kindState as SimulationKindState).pendingEventResponses) {
+        const answered = engine.submitAction(state, "plan.add", {
+          actionType: "respond_to_event", targetId: pending.id, choiceId: pending.availableChoiceIds.at(-1)!,
+        });
+        if (!answered.ok || !answered.value) throw new Error(`week ${week}: ${JSON.stringify(answered.errors)}`);
+        state = answered.value;
+      }
       const result = engine.submitAction(state, "end_week");
       if (!result.ok || !result.value) throw new Error(`week ${week}: ${JSON.stringify(result.errors)}`);
       const charged = result.changes.filter((c) => c.reason === "item_cost_charged");
@@ -1086,17 +1095,18 @@ describe("Stable Life — the rest of the week's events (S21)", () => {
    * conditions (issue #107) can be exercised per item, not just by array length.
    */
   function fixtureState(overrides: {
-    damage?: number;
+    week?: number;
     completedCourseIds?: string[];
     relationships?: readonly Record<string, unknown>[];
     enrollments?: readonly Record<string, unknown>[];
   }): Record<string, unknown> {
     const room = stableLifeSource.housing.find((h) => h.id === "housing-rented-room")!;
     return {
+      calendar: { currentWeek: overrides.week ?? 1 },
       player: {
         housing: {
           definitionId: room.id,
-          damage: overrides.damage ?? 0,
+          damage: 0,
         },
         relationships: overrides.relationships ?? [],
         education: {
@@ -1111,13 +1121,18 @@ describe("Stable Life — the rest of the week's events (S21)", () => {
     return evaluateTestCondition(condition, (p) => fieldOf(state, p), (c) => resolveTestCollection(state, c));
   }
 
-  it("evaluates a housing-condition event against a built campaign's real state (S21.3)", () => {
-    // `player.housing.damage` is `03` §9.1's accumulated disrepair, `0–100`. A tier the
-    // player has just moved into carries no damage, so the boiler event is false at the
-    // real starting state and true once disrepair passes its threshold.
-    const boiler = events.find((e) => e.id === "event-boiler-gives-up")!;
-    expect(evaluateFixture(boiler.conditions, fixtureState({}))).toBe(false);
-    expect(evaluateFixture(boiler.conditions, fixtureState({ damage: 60 }))).toBe(true);
+  it("gates the events that nothing else could ever reach on the week (S21.3, S21.5)", () => {
+    // Neither housing damage nor resentment is raised by anything, so a threshold on either
+    // left its event and both its choices unreachable.
+    for (const [id, week] of [
+      ["event-boiler-gives-up", 9],
+      ["event-landlord-inspection", 5],
+      ["event-neighbor-borrows-again", 7],
+    ] as const) {
+      const event = events.find((e) => e.id === id)!;
+      expect(evaluateFixture(event.conditions, fixtureState({ week: week - 1 })), id).toBe(false);
+      expect(evaluateFixture(event.conditions, fixtureState({ week })), id).toBe(true);
+    }
   });
 
   it("evaluates the NPC-affinity and course-in-progress quantifier conditions against a built campaign's real state (S21.3/S21.5)", () => {
@@ -1152,26 +1167,7 @@ describe("Stable Life — the rest of the week's events (S21)", () => {
     ).toBe(true);
   });
 
-  it("evaluates the two conditions naming §11.3's relationship-resentment example, and the unrelated credential condition (S21.5)", () => {
-    // event-landlord-inspection and event-neighbor-borrows-again both now use §11.3's own
-    // worked example verbatim: an `exists` over `player.relationships` for any NPC with
-    // resentment above 50 — false with no qualifying NPC, true once one exists, regardless
-    // of which NPC it is (the reward target is a separate, unchanged concern).
-    const inspection = events.find((e) => e.id === "event-landlord-inspection")!;
-    expect(evaluateFixture(inspection.conditions, fixtureState({}))).toBe(false);
-    expect(
-      evaluateFixture(inspection.conditions, fixtureState({ relationships: [{ npcId: "npc-someone", resentment: 30 }] })),
-    ).toBe(false);
-    expect(
-      evaluateFixture(inspection.conditions, fixtureState({ relationships: [{ npcId: "npc-someone", resentment: 51 }] })),
-    ).toBe(true);
-
-    const neighbor = events.find((e) => e.id === "event-neighbor-borrows-again")!;
-    expect(evaluateFixture(neighbor.conditions, fixtureState({}))).toBe(false);
-    expect(
-      evaluateFixture(neighbor.conditions, fixtureState({ relationships: [{ npcId: "npc-someone", resentment: 51 }] })),
-    ).toBe(true);
-
+  it("evaluates the credential condition (S21.5)", () => {
     // event-credential-recognized is unrelated (see the source's file header): it tests a
     // *completed* course via `contains` on `completedCourseIds`, not an in-progress one.
     const credential = events.find((e) => e.id === "event-credential-recognized")!;
@@ -1226,18 +1222,12 @@ describe("Stable Life — goals and victory (S23)", () => {
   const goals = stableLifeSource.goals;
   const scenario = stableLifeSource.scenarios[0]!;
 
-  it("covers 4 of §13's goal categories, the existing scenario goal among them (S23.1)", () => {
-    expect(goals.some((g) => g.id === "goal-stable-life" && g.category === "scenario")).toBe(true);
-    const categories = new Set(goals.map((g) => g.category));
-    expect(categories.size).toBe(4);
-  });
-
-  it("has at least one persistent goal, its consecutive-week count present and greater than one (S23.2)", () => {
-    const persistent = goals.filter((g) => g.requiredDurationWeeks !== undefined);
-    expect(persistent.length).toBeGreaterThan(0);
-    for (const goal of persistent) {
-      expect(goal.requiredDurationWeeks!).toBeGreaterThan(1);
-    }
+  it("holds one scenario goal, so meeting it ends the game, with the other milestones as achievements", () => {
+    expect(goals.map((g) => g.id)).toEqual(["goal-stable-life"]);
+    expect(scenario.goalIds).toEqual(["goal-stable-life"]);
+    expect(stableLifeSource.achievements.map((a) => a.id)).toEqual([
+      "achievement-financial-cushion", "achievement-career-advancement", "achievement-certified-professional",
+    ]);
   });
 
   it("carries a starting background from S22 and a starting inventory drawn from S19's items, every id resolving (S23.3)", () => {
@@ -1261,7 +1251,8 @@ describe("Stable Life — goals and victory (S23)", () => {
     const stableLifeGoal = goals.find((g) => g.id === "goal-stable-life")!;
     const stateWithCredentials = (credentials: readonly Record<string, unknown>[]) => ({
       player: {
-        finances: { cashCents: 200_000, overdueBalanceCents: 0 },
+        finances: { cashCents: 200_000, debtCents: 0 },
+        housing: { overdueRentCents: 0 },
         career: { highestTierAchieved: "skilled" },
         education: { credentials },
         needs: { happiness: 60, health: 60 },
@@ -1331,7 +1322,8 @@ describe("Stable Life — goals and victory (S23)", () => {
    *  numbers and real content ids, not invented ones. */
   function fixtureState(overrides: {
     cashCents?: number;
-    overdueBalanceCents?: number;
+    overdueRentCents?: number;
+    debtCents?: number;
     careerTier?: string;
     happiness?: number;
     health?: number;
@@ -1342,8 +1334,9 @@ describe("Stable Life — goals and victory (S23)", () => {
       player: {
         finances: {
           cashCents: overrides.cashCents ?? scenario.startingCashCents,
-          overdueBalanceCents: overrides.overdueBalanceCents ?? 0,
+          debtCents: overrides.debtCents ?? 0,
         },
+        housing: { overdueRentCents: overrides.overdueRentCents ?? 0 },
         career: { highestTierAchieved: overrides.careerTier },
         needs: { happiness: overrides.happiness ?? 50, health: overrides.health ?? 50 },
         education: {
@@ -1384,20 +1377,21 @@ describe("Stable Life — goals and victory (S23)", () => {
       ),
     ).toBe(true);
 
-    const cushion = goals.find((g) => g.id === "goal-financial-cushion")!;
-    expect(
-      evaluateGoal(cushion.conditions, fixtureState({ cashCents: 500_00 })),
-    ).toBe(true);
+    const winning = {
+      cashCents: 2000_00, careerTier: "skilled", happiness: 60, health: 60, credentials: [{ level: "certificate" }],
+    };
+    expect(evaluateGoal(stableLifeGoal.conditions, fixtureState({ ...winning, debtCents: 1 }))).toBe(false);
+    expect(evaluateGoal(stableLifeGoal.conditions, fixtureState({ ...winning, overdueRentCents: 1 }))).toBe(false);
 
-    const advancement = goals.find((g) => g.id === "goal-career-advancement")!;
-    expect(
-      evaluateGoal(advancement.conditions, fixtureState({ careerTier: "senior" })),
-    ).toBe(true);
-
-    const certified = goals.find((g) => g.id === "goal-certified-professional")!;
+    const [cushion, advancement, certified] = stableLifeSource.achievements;
+    for (const achievement of stableLifeSource.achievements) {
+      expect(evaluateGoal(achievement.condition, fixtureState({})), achievement.id).toBe(false);
+    }
+    expect(evaluateGoal(cushion!.condition, fixtureState({ cashCents: 500_00 }))).toBe(true);
+    expect(evaluateGoal(advancement!.condition, fixtureState({ careerTier: "senior" }))).toBe(true);
     expect(
       evaluateGoal(
-        certified.conditions,
+        certified!.condition,
         fixtureState({ completedCourseIds: ["course-professional-certification-it"] }),
       ),
     ).toBe(true);

@@ -2,15 +2,15 @@
   "formatVersion": 2,
   "catalog": {
     "title": "Life in the Fast Lane — Stable Life",
-    "description": "Fifty-two weeks to turn two hundred dollars and a rented room into something that survives a bad month.",
+    "description": "Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
     "duration": "52 weeks",
-    "contentNotice": "Seed content. Opportunities, achievements, headlines, projects and businesses are not yet written; the rest of the scenario is authored.",
+    "contentNotice": "In development. Projects and businesses are not yet written; the rest of the scenario is authored.",
     "featured": false,
     "hidden": true
   },
   "campaign": {
     "id": "life-in-the-fast-lane-stable-life",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "titleKey": "stable-life.campaign.title",
     "kindId": "simulation",
     "content": {
@@ -44,7 +44,18 @@
               "baseChance": 85
             }
           ],
-          "terminationRules": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
           "contested": false,
           "tags": [
             "career-food-service"
@@ -102,7 +113,22 @@
               "baseChance": 50
             }
           ],
-          "terminationRules": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
+          "hiringCheck": {
+            "skill": "cooking",
+            "difficulty": 30
+          },
           "contested": false,
           "tags": [
             "career-food-service"
@@ -140,7 +166,22 @@
             "minimumAcceptable": 30
           },
           "promotionPaths": [],
-          "terminationRules": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
+          "hiringCheck": {
+            "skill": "management",
+            "difficulty": 45
+          },
           "contested": true,
           "positionsAvailable": 2,
           "tags": [
@@ -172,12 +213,39 @@
               "toJobId": "job-systems-administrator",
               "minimumWeeksInRole": 8,
               "minimumPerformance": 40,
-              "requirements": [],
+              "requirements": [
+                {
+                  "type": "item",
+                  "condition": {
+                    "exists": {
+                      "collection": "player.inventory",
+                      "where": {
+                        "field": "definitionId",
+                        "operator": "equals",
+                        "value": "item-work-uniform"
+                      }
+                    }
+                  },
+                  "failureCode": "requirement_unmet",
+                  "messageKey": "stable-life.job.requirement.uniform"
+                }
+              ],
               "contested": false,
               "baseChance": 85
             }
           ],
-          "terminationRules": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
           "contested": false,
           "tags": [
             "career-clerical"
@@ -198,6 +266,21 @@
             "baseWeeklyPayCents": 34000
           },
           "requirements": [
+            {
+              "type": "item",
+              "condition": {
+                "exists": {
+                  "collection": "player.inventory",
+                  "where": {
+                    "field": "definitionId",
+                    "operator": "equals",
+                    "value": "item-work-uniform"
+                  }
+                }
+              },
+              "failureCode": "requirement_unmet",
+              "messageKey": "stable-life.job.requirement.uniform"
+            },
             {
               "type": "skill",
               "condition": {
@@ -221,6 +304,21 @@
               "minimumPerformance": 55,
               "requirements": [
                 {
+                  "type": "item",
+                  "condition": {
+                    "exists": {
+                      "collection": "player.inventory",
+                      "where": {
+                        "field": "definitionId",
+                        "operator": "equals",
+                        "value": "item-work-uniform"
+                      }
+                    }
+                  },
+                  "failureCode": "requirement_unmet",
+                  "messageKey": "stable-life.job.requirement.uniform"
+                },
+                {
                   "type": "skill",
                   "condition": {
                     "field": "player.skills.programming",
@@ -235,7 +333,22 @@
               "baseChance": 55
             }
           ],
-          "terminationRules": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
+          "hiringCheck": {
+            "skill": "programming",
+            "difficulty": 30
+          },
           "contested": false,
           "tags": [
             "career-clerical"
@@ -257,6 +370,21 @@
           },
           "requirements": [
             {
+              "type": "item",
+              "condition": {
+                "exists": {
+                  "collection": "player.inventory",
+                  "where": {
+                    "field": "definitionId",
+                    "operator": "equals",
+                    "value": "item-work-uniform"
+                  }
+                }
+              },
+              "failureCode": "requirement_unmet",
+              "messageKey": "stable-life.job.requirement.uniform"
+            },
+            {
               "type": "skill",
               "condition": {
                 "field": "player.skills.programming",
@@ -277,12 +405,43 @@
               "toJobId": "job-wifi-scapegoat",
               "minimumWeeksInRole": 16,
               "minimumPerformance": 65,
-              "requirements": [],
+              "requirements": [
+                {
+                  "type": "item",
+                  "condition": {
+                    "exists": {
+                      "collection": "player.inventory",
+                      "where": {
+                        "field": "definitionId",
+                        "operator": "equals",
+                        "value": "item-work-uniform"
+                      }
+                    }
+                  },
+                  "failureCode": "requirement_unmet",
+                  "messageKey": "stable-life.job.requirement.uniform"
+                }
+              ],
               "contested": true,
               "baseChance": 35
             }
           ],
-          "terminationRules": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
+          "hiringCheck": {
+            "skill": "programming",
+            "difficulty": 60
+          },
           "contested": true,
           "positionsAvailable": 2,
           "tags": [
@@ -303,14 +462,41 @@
           "compensation": {
             "baseWeeklyPayCents": 78000
           },
-          "requirements": [],
+          "requirements": [
+            {
+              "type": "item",
+              "condition": {
+                "exists": {
+                  "collection": "player.inventory",
+                  "where": {
+                    "field": "definitionId",
+                    "operator": "equals",
+                    "value": "item-work-uniform"
+                  }
+                }
+              },
+              "failureCode": "requirement_unmet",
+              "messageKey": "stable-life.job.requirement.uniform"
+            }
+          ],
           "performance": {
             "factors": [],
             "weeklyDriftToward": 50,
             "minimumAcceptable": 30
           },
           "promotionPaths": [],
-          "terminationRules": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
           "contested": true,
           "positionsAvailable": 1,
           "tags": [
@@ -318,6 +504,84 @@
           ],
           "titleKey": "stable-life.job.wifi-scapegoat.title",
           "descriptionKey": "stable-life.job.wifi-scapegoat.description"
+        },
+        {
+          "id": "job-dishwasher-part-time",
+          "employerId": "employer-greasy-spoon-diner",
+          "careerPathId": "career-food-service",
+          "tier": "entry",
+          "schedule": {
+            "weeklyTimeCost": 5,
+            "flexibility": 40
+          },
+          "compensation": {
+            "baseWeeklyPayCents": 11550
+          },
+          "requirements": [],
+          "performance": {
+            "factors": [],
+            "weeklyDriftToward": 50,
+            "minimumAcceptable": 30
+          },
+          "promotionPaths": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
+          "contested": false,
+          "tags": [
+            "career-food-service",
+            "part-time"
+          ],
+          "titleKey": "stable-life.job.dishwasher-part-time.title",
+          "descriptionKey": "stable-life.job.dishwasher-part-time.description"
+        },
+        {
+          "id": "job-data-entry-clerk-part-time",
+          "employerId": "employer-civic-data-office",
+          "careerPathId": "career-clerical",
+          "tier": "entry",
+          "schedule": {
+            "weeklyTimeCost": 5,
+            "flexibility": 40
+          },
+          "compensation": {
+            "baseWeeklyPayCents": 11550
+          },
+          "requirements": [],
+          "performance": {
+            "factors": [],
+            "weeklyDriftToward": 50,
+            "minimumAcceptable": 30
+          },
+          "promotionPaths": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
+          "contested": false,
+          "tags": [
+            "career-clerical",
+            "part-time"
+          ],
+          "titleKey": "stable-life.job.data-entry-clerk-part-time.title",
+          "descriptionKey": "stable-life.job.data-entry-clerk-part-time.description"
         },
         {
           "id": "job-retail-associate",
@@ -338,7 +602,18 @@
             "minimumAcceptable": 30
           },
           "promotionPaths": [],
-          "terminationRules": [],
+          "terminationRules": [
+            {
+              "code": "attendance_too_low",
+              "condition": {
+                "field": "player.career.currentEmployment.attendanceRatio",
+                "operator": "less_than",
+                "value": 60
+              },
+              "warningsBeforeTermination": 1,
+              "messageKey": "stable-life.job.termination.attendance"
+            }
+          ],
           "contested": false,
           "tags": [
             "career-retail"
@@ -359,7 +634,7 @@
           "rewards": [
             {
               "type": "attribute",
-              "target": "player.attributes.intelligence",
+              "target": "intelligence",
               "value": 5
             }
           ],
@@ -388,10 +663,11 @@
           "rewards": [
             {
               "type": "skill",
-              "target": "player.skills.management",
+              "target": "management",
               "value": 10
             }
           ],
+          "awardsCredential": "certificate",
           "failureRules": {
             "minimumAttendanceRatio": 70,
             "minimumStudyUnitsPerWeek": 1,
@@ -416,8 +692,8 @@
           "rewards": [
             {
               "type": "skill",
-              "target": "player.skills.cooking",
-              "value": 20
+              "target": "cooking",
+              "value": 30
             }
           ],
           "awardsCredential": "certificate",
@@ -446,8 +722,8 @@
           "rewards": [
             {
               "type": "skill",
-              "target": "player.skills.programming",
-              "value": 20
+              "target": "programming",
+              "value": 30
             }
           ],
           "awardsCredential": "certificate",
@@ -476,8 +752,8 @@
           "rewards": [
             {
               "type": "skill",
-              "target": "player.skills.management",
-              "value": 30
+              "target": "management",
+              "value": 45
             }
           ],
           "awardsCredential": "degree",
@@ -506,7 +782,7 @@
           "rewards": [
             {
               "type": "attribute",
-              "target": "player.attributes.charisma",
+              "target": "charisma",
               "value": 5
             }
           ],
@@ -625,14 +901,13 @@
           "category": "food",
           "purchasePriceCents": 4500,
           "baseResaleValueCents": 0,
-          "effects": [
-            {
-              "target": "player.needs.satiety",
-              "operation": "set",
-              "value": 100,
-              "sourceId": "item-groceries-basic"
+          "effects": [],
+          "consumable": {
+            "group": "food",
+            "needDeltas": {
+              "satiety": 100
             }
-          ],
+          },
           "stacking": "refresh",
           "requirements": [],
           "tags": [
@@ -647,20 +922,14 @@
           "category": "food",
           "purchasePriceCents": 2500,
           "baseResaleValueCents": 0,
-          "effects": [
-            {
-              "target": "player.needs.satiety",
-              "operation": "set",
-              "value": 100,
-              "sourceId": "item-groceries-poor"
-            },
-            {
-              "target": "player.needs.health",
-              "operation": "subtract",
-              "value": 3,
-              "sourceId": "item-groceries-poor"
+          "effects": [],
+          "consumable": {
+            "group": "food",
+            "needDeltas": {
+              "satiety": 100,
+              "health": -3
             }
-          ],
+          },
           "stacking": "refresh",
           "requirements": [],
           "tags": [
@@ -1059,6 +1328,7 @@
           "id": "event-shift-schedule-cut",
           "category": "employment",
           "weight": 12,
+          "cooldownWeeks": 8,
           "conditions": {
             "field": "player.career.currentEmployment",
             "operator": "not_equals"
@@ -1097,6 +1367,7 @@
           "id": "event-surprise-bonus",
           "category": "employment",
           "weight": 6,
+          "cooldownWeeks": 10,
           "conditions": {
             "field": "player.career.currentEmployment",
             "operator": "not_equals"
@@ -1135,6 +1406,7 @@
           "id": "event-job-interview-invitation",
           "category": "employment",
           "weight": 10,
+          "cooldownWeeks": 6,
           "conditions": {
             "count": {
               "collection": "player.career.pendingApplications",
@@ -1150,23 +1422,61 @@
               "id": "attend-interview",
               "labelKey": "stable-life.event.job-interview-invitation.choice.attend-interview",
               "timeCost": 3,
+              "check": {
+                "attribute": "charisma",
+                "difficulty": 40
+              },
               "outcomes": [
                 {
+                  "onDegree": [
+                    "success",
+                    "critical"
+                  ],
                   "outcome": {
                     "effects": [
                       {
                         "target": "player.needs.stress",
                         "operation": "add",
-                        "value": 5,
+                        "value": 2,
+                        "sourceId": "event-job-interview-invitation"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "reputation",
+                        "target": "employability",
+                        "value": 3
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.job-interview-invitation.outcome.attended",
+                        "visible": true,
+                        "tone": "positive"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "onDegree": [
+                    "failure",
+                    "critical_failure"
+                  ],
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 6,
                         "sourceId": "event-job-interview-invitation"
                       }
                     ],
                     "rewards": [],
                     "messages": [
                       {
-                        "key": "stable-life.event.job-interview-invitation.outcome.attended",
+                        "key": "stable-life.event.job-interview-invitation.outcome.stumbled",
                         "visible": true,
-                        "tone": "neutral"
+                        "tone": "negative"
                       }
                     ]
                   }
@@ -1203,6 +1513,7 @@
           "id": "event-inflation-adjustment",
           "category": "economy",
           "weight": 15,
+          "cooldownWeeks": 8,
           "conditions": {
             "all": []
           },
@@ -1280,33 +1591,71 @@
           "id": "event-appliance-breaks",
           "category": "purchases",
           "weight": 10,
+          "cooldownWeeks": 12,
           "conditions": {
             "all": []
           },
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.stress",
-                "operation": "add",
-                "value": 4,
-                "sourceId": "event-appliance-breaks"
-              }
-            ],
-            "rewards": [
-              {
-                "type": "money",
-                "target": "player.finances.cashCents",
-                "value": -3500
-              }
-            ],
-            "messages": [
-              {
-                "key": "stable-life.event.appliance-breaks.outcome.message",
-                "visible": true,
-                "tone": "negative"
-              }
-            ]
-          },
+          "choices": [
+            {
+              "id": "replace-it",
+              "labelKey": "stable-life.event.appliance-breaks.choice.replace-it",
+              "moneyCostCents": 3500,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "subtract",
+                        "value": 2,
+                        "sourceId": "event-appliance-breaks"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.appliance-breaks.outcome.replaced",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "live-without",
+              "labelKey": "stable-life.event.appliance-breaks.choice.live-without",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 4,
+                        "sourceId": "event-appliance-breaks"
+                      },
+                      {
+                        "target": "player.needs.happiness",
+                        "operation": "subtract",
+                        "value": 3,
+                        "sourceId": "event-appliance-breaks"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.appliance-breaks.outcome.lived-without",
+                        "visible": true,
+                        "tone": "negative"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "immediate"
           ],
@@ -1317,6 +1666,7 @@
           "id": "event-limited-time-sale",
           "category": "purchases",
           "weight": 8,
+          "cooldownWeeks": 6,
           "conditions": {
             "all": []
           },
@@ -1378,6 +1728,7 @@
           "id": "event-pickpocketed",
           "category": "crime",
           "weight": 6,
+          "cooldownWeeks": 10,
           "conditions": {
             "field": "player.finances.cashCents",
             "operator": "greater_than",
@@ -1417,6 +1768,7 @@
           "id": "event-mugging-attempt",
           "category": "crime",
           "weight": 4,
+          "cooldownWeeks": 12,
           "conditions": {
             "all": []
           },
@@ -1456,16 +1808,18 @@
             {
               "id": "run-away",
               "labelKey": "stable-life.event.mugging-attempt.choice.run-away",
+              "check": {
+                "attribute": "luck",
+                "difficulty": 20
+              },
               "outcomes": [
                 {
+                  "onDegree": [
+                    "success",
+                    "critical"
+                  ],
                   "outcome": {
                     "effects": [
-                      {
-                        "target": "player.needs.stress",
-                        "operation": "add",
-                        "value": 6,
-                        "sourceId": "event-mugging-attempt"
-                      },
                       {
                         "target": "player.needs.energy",
                         "operation": "subtract",
@@ -1479,6 +1833,42 @@
                         "key": "stable-life.event.mugging-attempt.outcome.ran-away",
                         "visible": true,
                         "tone": "neutral"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "onDegree": [
+                    "failure",
+                    "critical_failure"
+                  ],
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 10,
+                        "sourceId": "event-mugging-attempt"
+                      },
+                      {
+                        "target": "player.needs.energy",
+                        "operation": "subtract",
+                        "value": 5,
+                        "sourceId": "event-mugging-attempt"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "money",
+                        "target": "player.finances.cashCents",
+                        "value": -3000
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.mugging-attempt.outcome.caught",
+                        "visible": true,
+                        "tone": "negative"
                       }
                     ]
                   }
@@ -1496,35 +1886,108 @@
           "id": "event-late-tax-filing-notice",
           "category": "bureaucracy",
           "weight": 7,
+          "cooldownWeeks": 16,
           "conditions": {
             "all": []
           },
           "chainId": "tax-filing-chain",
           "chainStep": 1,
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.stress",
-                "operation": "add",
-                "value": 5,
-                "sourceId": "event-late-tax-filing-notice"
-              }
-            ],
-            "rewards": [],
-            "messages": [
-              {
-                "key": "stable-life.event.late-tax-filing-notice.outcome.message",
-                "visible": true,
-                "tone": "negative"
-              }
-            ],
-            "scheduledEvents": [
-              {
-                "eventId": "event-tax-penalty-assessment",
-                "inWeeks": 2
-              }
-            ]
-          },
+          "choices": [
+            {
+              "id": "file-now",
+              "labelKey": "stable-life.event.late-tax-filing-notice.choice.file-now",
+              "timeCost": 2,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "subtract",
+                        "value": 2,
+                        "sourceId": "event-late-tax-filing-notice"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.late-tax-filing-notice.outcome.filed",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ],
+                    "endsChain": true
+                  }
+                }
+              ]
+            },
+            {
+              "id": "put-it-in-a-drawer",
+              "labelKey": "stable-life.event.late-tax-filing-notice.choice.put-it-in-a-drawer",
+              "check": {
+                "attribute": "luck",
+                "difficulty": 40
+              },
+              "outcomes": [
+                {
+                  "onDegree": [
+                    "success",
+                    "critical"
+                  ],
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.happiness",
+                        "operation": "add",
+                        "value": 3,
+                        "sourceId": "event-late-tax-filing-notice"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.late-tax-filing-notice.outcome.forgotten",
+                        "visible": true,
+                        "tone": "absurd"
+                      }
+                    ],
+                    "endsChain": true
+                  }
+                },
+                {
+                  "onDegree": [
+                    "failure",
+                    "critical_failure"
+                  ],
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 5,
+                        "sourceId": "event-late-tax-filing-notice"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.late-tax-filing-notice.outcome.drawer",
+                        "visible": true,
+                        "tone": "negative"
+                      }
+                    ],
+                    "scheduledEvents": [
+                      {
+                        "eventId": "event-tax-penalty-assessment",
+                        "inWeeks": 2
+                      }
+                    ],
+                    "advancesChain": true
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "chained"
           ],
@@ -1606,6 +2069,7 @@
           "id": "event-car-breakdown",
           "category": "transportation",
           "weight": 3,
+          "cooldownWeeks": 8,
           "conditions": {
             "exists": {
               "collection": "player.inventory",
@@ -1616,30 +2080,67 @@
               }
             }
           },
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.stress",
-                "operation": "add",
-                "value": 7,
-                "sourceId": "event-car-breakdown"
-              }
-            ],
-            "rewards": [
-              {
-                "type": "money",
-                "target": "player.finances.cashCents",
-                "value": -6000
-              }
-            ],
-            "messages": [
-              {
-                "key": "stable-life.event.car-breakdown.outcome.message",
-                "visible": true,
-                "tone": "negative"
-              }
-            ]
-          },
+          "choices": [
+            {
+              "id": "pay-the-shop",
+              "labelKey": "stable-life.event.car-breakdown.choice.pay-the-shop",
+              "moneyCostCents": 2500,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "subtract",
+                        "value": 2,
+                        "sourceId": "event-car-breakdown"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.car-breakdown.outcome.repaired",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "walk-for-a-week",
+              "labelKey": "stable-life.event.car-breakdown.choice.walk-for-a-week",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.energy",
+                        "operation": "subtract",
+                        "value": 7,
+                        "sourceId": "event-car-breakdown"
+                      },
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 7,
+                        "sourceId": "event-car-breakdown"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.car-breakdown.outcome.walked",
+                        "visible": true,
+                        "tone": "negative"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "world-triggered"
           ],
@@ -1650,6 +2151,7 @@
           "id": "event-team-morale-day",
           "category": "business",
           "weight": 9,
+          "cooldownWeeks": 8,
           "conditions": {
             "all": []
           },
@@ -1720,41 +2222,73 @@
           "id": "event-boiler-gives-up",
           "category": "housing",
           "weight": 8,
+          "cooldownWeeks": 40,
           "conditions": {
-            "field": "player.housing.damage",
+            "field": "calendar.currentWeek",
             "operator": "greater_than",
-            "value": 30
+            "value": 8
           },
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.stress",
-                "operation": "add",
-                "value": 8,
-                "sourceId": "event-boiler-gives-up"
-              },
-              {
-                "target": "player.needs.health",
-                "operation": "subtract",
-                "value": 4,
-                "sourceId": "event-boiler-gives-up"
-              }
-            ],
-            "rewards": [
-              {
-                "type": "money",
-                "target": "player.finances.cashCents",
-                "value": -12000
-              }
-            ],
-            "messages": [
-              {
-                "key": "stable-life.event.boiler-gives-up.outcome.message",
-                "visible": true,
-                "tone": "negative"
-              }
-            ]
-          },
+          "choices": [
+            {
+              "id": "call-a-plumber",
+              "labelKey": "stable-life.event.boiler-gives-up.choice.call-a-plumber",
+              "moneyCostCents": 12000,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "subtract",
+                        "value": 2,
+                        "sourceId": "event-boiler-gives-up"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.boiler-gives-up.outcome.repaired",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "wear-a-coat",
+              "labelKey": "stable-life.event.boiler-gives-up.choice.wear-a-coat",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 8,
+                        "sourceId": "event-boiler-gives-up"
+                      },
+                      {
+                        "target": "player.needs.health",
+                        "operation": "subtract",
+                        "value": 4,
+                        "sourceId": "event-boiler-gives-up"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.boiler-gives-up.outcome.coat",
+                        "visible": true,
+                        "tone": "negative"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "conditional"
           ],
@@ -1765,41 +2299,82 @@
           "id": "event-landlord-inspection",
           "category": "housing",
           "weight": 7,
-          "cooldownWeeks": 6,
+          "cooldownWeeks": 40,
           "conditions": {
-            "exists": {
-              "collection": "player.relationships",
-              "where": {
-                "field": "resentment",
+            "all": [
+              {
+                "field": "player.housing.definitionId",
+                "operator": "equals",
+                "value": "housing-rented-room"
+              },
+              {
+                "field": "calendar.currentWeek",
                 "operator": "greater_than",
-                "value": 50
-              }
-            }
-          },
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.stress",
-                "operation": "add",
-                "value": 5,
-                "sourceId": "event-landlord-inspection"
-              }
-            ],
-            "rewards": [
-              {
-                "type": "relationship",
-                "target": "npc-landlord-rented-room",
-                "value": 2
-              }
-            ],
-            "messages": [
-              {
-                "key": "stable-life.event.landlord-inspection.outcome.message",
-                "visible": true,
-                "tone": "neutral"
+                "value": 4
               }
             ]
           },
+          "choices": [
+            {
+              "id": "tidy-first",
+              "labelKey": "stable-life.event.landlord-inspection.choice.tidy-first",
+              "timeCost": 2,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.energy",
+                        "operation": "subtract",
+                        "value": 5,
+                        "sourceId": "event-landlord-inspection"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "relationship",
+                        "target": "npc-landlord-rented-room",
+                        "value": 4
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.landlord-inspection.outcome.tidied",
+                        "visible": true,
+                        "tone": "positive"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "open-the-door",
+              "labelKey": "stable-life.event.landlord-inspection.choice.open-the-door",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 5,
+                        "sourceId": "event-landlord-inspection"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.landlord-inspection.outcome.as-is",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "conditional"
           ],
@@ -1809,7 +2384,7 @@
         {
           "id": "event-storm-repair-bill",
           "category": "housing",
-          "weight": 5,
+          "weight": 0,
           "conditions": {
             "all": []
           },
@@ -1850,41 +2425,79 @@
           "id": "event-winter-flu",
           "category": "health",
           "weight": 11,
+          "cooldownWeeks": 12,
           "conditions": {
             "field": "player.needs.health",
             "operator": "less_than",
             "value": 70
           },
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.health",
-                "operation": "subtract",
-                "value": 10,
-                "sourceId": "event-winter-flu"
-              },
-              {
-                "target": "player.needs.energy",
-                "operation": "subtract",
-                "value": 12,
-                "sourceId": "event-winter-flu"
-              }
-            ],
-            "rewards": [
-              {
-                "type": "item",
-                "target": "item-otc-medicine",
-                "value": 1
-              }
-            ],
-            "messages": [
-              {
-                "key": "stable-life.event.winter-flu.outcome.message",
-                "visible": true,
-                "tone": "negative"
-              }
-            ]
-          },
+          "choices": [
+            {
+              "id": "stay-in-bed",
+              "labelKey": "stable-life.event.winter-flu.choice.stay-in-bed",
+              "timeCost": 3,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.health",
+                        "operation": "subtract",
+                        "value": 3,
+                        "sourceId": "event-winter-flu"
+                      },
+                      {
+                        "target": "player.needs.energy",
+                        "operation": "subtract",
+                        "value": 4,
+                        "sourceId": "event-winter-flu"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.winter-flu.outcome.rested",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "power-through",
+              "labelKey": "stable-life.event.winter-flu.choice.power-through",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.health",
+                        "operation": "subtract",
+                        "value": 10,
+                        "sourceId": "event-winter-flu"
+                      },
+                      {
+                        "target": "player.needs.energy",
+                        "operation": "subtract",
+                        "value": 12,
+                        "sourceId": "event-winter-flu"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.winter-flu.outcome.powered-through",
+                        "visible": true,
+                        "tone": "negative"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "conditional"
           ],
@@ -1895,6 +2508,7 @@
           "id": "event-dental-emergency",
           "category": "health",
           "weight": 4,
+          "cooldownWeeks": 20,
           "conditions": {
             "all": []
           },
@@ -1970,6 +2584,7 @@
           "id": "event-friend-needs-a-favor",
           "category": "relationships",
           "weight": 9,
+          "cooldownWeeks": 6,
           "conditions": {
             "exists": {
               "collection": "player.relationships",
@@ -2072,46 +2687,78 @@
           "id": "event-neighbor-borrows-again",
           "category": "relationships",
           "weight": 8,
-          "cooldownWeeks": 4,
+          "cooldownWeeks": 40,
           "conditions": {
-            "exists": {
-              "collection": "player.relationships",
-              "where": {
-                "field": "resentment",
-                "operator": "greater_than",
-                "value": 50
-              }
+            "field": "calendar.currentWeek",
+            "operator": "greater_than",
+            "value": 6
+          },
+          "choices": [
+            {
+              "id": "lend-it",
+              "labelKey": "stable-life.event.neighbor-borrows-again.choice.lend-it",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.happiness",
+                        "operation": "subtract",
+                        "value": 3,
+                        "sourceId": "event-neighbor-borrows-again"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "relationship",
+                        "target": "npc-next-door-neighbor",
+                        "value": 3
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.neighbor-borrows-again.outcome.lent",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "refuse",
+              "labelKey": "stable-life.event.neighbor-borrows-again.choice.refuse",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 3,
+                        "sourceId": "event-neighbor-borrows-again"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "relationship",
+                        "target": "npc-next-door-neighbor",
+                        "value": -3
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.neighbor-borrows-again.outcome.refused",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
             }
-          },
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.happiness",
-                "operation": "subtract",
-                "value": 3,
-                "sourceId": "event-neighbor-borrows-again"
-              }
-            ],
-            "rewards": [
-              {
-                "type": "relationship",
-                "target": "npc-next-door-neighbor",
-                "value": 3
-              },
-              {
-                "type": "item",
-                "target": "item-basic-toolkit",
-                "value": -1
-              }
-            ],
-            "messages": [
-              {
-                "key": "stable-life.event.neighbor-borrows-again.outcome.message",
-                "visible": true,
-                "tone": "neutral"
-              }
-            ]
-          },
+          ],
           "tags": [
             "repeatable"
           ],
@@ -2122,6 +2769,7 @@
           "id": "event-tutor-offers-extra-session",
           "category": "education",
           "weight": 7,
+          "cooldownWeeks": 6,
           "conditions": {
             "count": {
               "collection": "player.education.enrollments",
@@ -2134,30 +2782,60 @@
             "operator": "greater_than",
             "value": 0
           },
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.energy",
-                "operation": "subtract",
-                "value": 5,
-                "sourceId": "event-tutor-offers-extra-session"
-              }
-            ],
-            "rewards": [
-              {
-                "type": "relationship",
-                "target": "npc-community-college-teacher",
-                "value": 4
-              }
-            ],
-            "messages": [
-              {
-                "key": "stable-life.event.tutor-offers-extra-session.outcome.message",
-                "visible": true,
-                "tone": "positive"
-              }
-            ]
-          },
+          "choices": [
+            {
+              "id": "attend",
+              "labelKey": "stable-life.event.tutor-offers-extra-session.choice.attend",
+              "timeCost": 2,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.energy",
+                        "operation": "subtract",
+                        "value": 5,
+                        "sourceId": "event-tutor-offers-extra-session"
+                      }
+                    ],
+                    "rewards": [
+                      {
+                        "type": "relationship",
+                        "target": "npc-community-college-teacher",
+                        "value": 4
+                      }
+                    ],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.tutor-offers-extra-session.outcome.attended",
+                        "visible": true,
+                        "tone": "positive"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "decline",
+              "labelKey": "stable-life.event.tutor-offers-extra-session.choice.decline",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.tutor-offers-extra-session.outcome.declined",
+                        "visible": true,
+                        "tone": "neutral"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "npc-triggered"
           ],
@@ -2240,6 +2918,7 @@
           "id": "event-storm-damages-roof",
           "category": "weather",
           "weight": 5,
+          "cooldownWeeks": 12,
           "conditions": {
             "all": []
           },
@@ -2280,6 +2959,7 @@
           "id": "event-overtime-offered",
           "category": "opportunity",
           "weight": 12,
+          "cooldownWeeks": 4,
           "conditions": {
             "field": "player.career.currentEmployment",
             "operator": "not_equals"
@@ -2354,6 +3034,7 @@
           "id": "event-apartment-viewing-offered",
           "category": "opportunity",
           "weight": 6,
+          "cooldownWeeks": 12,
           "conditions": {
             "all": []
           },
@@ -2386,39 +3067,72 @@
           "id": "event-pigeon-territorial-dispute",
           "category": "pure-absurdity",
           "weight": 3,
+          "cooldownWeeks": 8,
           "conditions": {
-            "all": []
+            "exists": {
+              "collection": "player.inventory",
+              "where": {
+                "field": "definitionId",
+                "operator": "equals",
+                "value": "item-used-bicycle"
+              }
+            }
           },
-          "automaticOutcome": {
-            "effects": [
-              {
-                "target": "player.needs.happiness",
-                "operation": "add",
-                "value": 4,
-                "sourceId": "event-pigeon-territorial-dispute"
-              },
-              {
-                "target": "player.needs.stress",
-                "operation": "add",
-                "value": 2,
-                "sourceId": "event-pigeon-territorial-dispute"
-              }
-            ],
-            "rewards": [
-              {
-                "type": "item",
-                "target": "item-used-bicycle",
-                "value": 0
-              }
-            ],
-            "messages": [
-              {
-                "key": "stable-life.event.pigeon-territorial-dispute.outcome.message",
-                "visible": true,
-                "tone": "absurd"
-              }
-            ]
-          },
+          "choices": [
+            {
+              "id": "negotiate",
+              "labelKey": "stable-life.event.pigeon-territorial-dispute.choice.negotiate",
+              "timeCost": 1,
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.happiness",
+                        "operation": "add",
+                        "value": 4,
+                        "sourceId": "event-pigeon-territorial-dispute"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.pigeon-territorial-dispute.outcome.negotiated",
+                        "visible": true,
+                        "tone": "absurd"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "concede",
+              "labelKey": "stable-life.event.pigeon-territorial-dispute.choice.concede",
+              "outcomes": [
+                {
+                  "outcome": {
+                    "effects": [
+                      {
+                        "target": "player.needs.stress",
+                        "operation": "add",
+                        "value": 2,
+                        "sourceId": "event-pigeon-territorial-dispute"
+                      }
+                    ],
+                    "rewards": [],
+                    "messages": [
+                      {
+                        "key": "stable-life.event.pigeon-territorial-dispute.outcome.conceded",
+                        "visible": true,
+                        "tone": "absurd"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
           "tags": [
             "repeatable"
           ],
@@ -2431,7 +3145,14 @@
           "weight": 2,
           "unique": true,
           "conditions": {
-            "all": []
+            "exists": {
+              "collection": "player.inventory",
+              "where": {
+                "field": "definitionId",
+                "operator": "equals",
+                "value": "item-novelty-neon-sign"
+              }
+            }
           },
           "automaticOutcome": {
             "effects": [
@@ -2448,13 +3169,7 @@
                 "sourceId": "event-neon-sign-misunderstanding"
               }
             ],
-            "rewards": [
-              {
-                "type": "item",
-                "target": "item-novelty-neon-sign",
-                "value": 0
-              }
-            ],
+            "rewards": [],
             "messages": [
               {
                 "key": "stable-life.event.neon-sign-misunderstanding.outcome.message",
@@ -2694,57 +3409,33 @@
                 "value": 60
               },
               {
-                "field": "player.finances.overdueBalanceCents",
+                "field": "player.housing.overdueRentCents",
                 "operator": "equals",
+                "value": 0
+              },
+              {
+                "field": "player.finances.debtCents",
+                "operator": "equals",
+                "value": 0
+              }
+            ]
+          },
+          "failureConditions": {
+            "any": [
+              {
+                "field": "player.housing.evictionStage",
+                "operator": "equals",
+                "value": "evicted"
+              },
+              {
+                "field": "player.needs.health",
+                "operator": "less_or_equal",
                 "value": 0
               }
             ]
           },
           "labelKey": "stable-life.goal.stable-life.label",
           "descriptionKey": "stable-life.goal.stable-life.description"
-        },
-        {
-          "id": "goal-financial-cushion",
-          "category": "wealth",
-          "conditions": {
-            "field": "player.finances.cashCents",
-            "operator": "greater_or_equal",
-            "value": 50000
-          },
-          "requiredDurationWeeks": 8,
-          "labelKey": "stable-life.goal.financial-cushion.label",
-          "descriptionKey": "stable-life.goal.financial-cushion.description"
-        },
-        {
-          "id": "goal-career-advancement",
-          "category": "career",
-          "conditions": {
-            "any": [
-              {
-                "field": "player.career.highestTierAchieved",
-                "operator": "equals",
-                "value": "professional"
-              },
-              {
-                "field": "player.career.highestTierAchieved",
-                "operator": "equals",
-                "value": "senior"
-              }
-            ]
-          },
-          "labelKey": "stable-life.goal.career-advancement.label",
-          "descriptionKey": "stable-life.goal.career-advancement.description"
-        },
-        {
-          "id": "goal-certified-professional",
-          "category": "education",
-          "conditions": {
-            "field": "player.education.completedCourseIds",
-            "operator": "contains",
-            "value": "course-professional-certification-it"
-          },
-          "labelKey": "stable-life.goal.certified-professional.label",
-          "descriptionKey": "stable-life.goal.certified-professional.description"
         }
       ],
       "scenarios": [
@@ -2753,7 +3444,7 @@
           "startingBackgroundIds": [
             "background-kitchen-hand"
           ],
-          "startingCashCents": 20000,
+          "startingCashCents": 35000,
           "startingHousingId": "housing-rented-room",
           "startingLocationId": "home",
           "startingInventory": [
@@ -2767,13 +3458,10 @@
             }
           ],
           "goalIds": [
-            "goal-stable-life",
-            "goal-financial-cushion",
-            "goal-career-advancement",
-            "goal-certified-professional"
+            "goal-stable-life"
           ],
           "weekLimit": 52,
-          "mode": "classic",
+          "mode": "challenge",
           "goalFailurePrecedence": "goals_win",
           "nameKey": "stable-life.scenario.name",
           "descriptionKey": "stable-life.scenario.description"
@@ -2790,9 +3478,249 @@
           "labelKey": "stable-life.difficulty.standard.label"
         }
       ],
-      "opportunities": [],
-      "achievements": [],
-      "headlines": [],
+      "opportunities": [
+        {
+          "id": "opportunity-cook-wanted",
+          "kind": "job_offer",
+          "targetId": "job-line-cook",
+          "durationWeeks": 2,
+          "weight": 1,
+          "conditions": {
+            "field": "player.career.currentEmployment.jobId",
+            "operator": "equals",
+            "value": "job-dishwasher"
+          },
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.cook-wanted.name",
+          "descriptionKey": "stable-life.opportunity.cook-wanted.description"
+        },
+        {
+          "id": "opportunity-systems-wanted",
+          "kind": "job_offer",
+          "targetId": "job-systems-administrator",
+          "durationWeeks": 2,
+          "weight": 1,
+          "conditions": {
+            "field": "player.career.currentEmployment.jobId",
+            "operator": "equals",
+            "value": "job-data-entry-clerk"
+          },
+          "requirements": [
+            {
+              "type": "item",
+              "condition": {
+                "exists": {
+                  "collection": "player.inventory",
+                  "where": {
+                    "field": "definitionId",
+                    "operator": "equals",
+                    "value": "item-work-uniform"
+                  }
+                }
+              },
+              "failureCode": "requirement_unmet",
+              "messageKey": "stable-life.job.requirement.uniform"
+            }
+          ],
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.systems-wanted.name",
+          "descriptionKey": "stable-life.opportunity.systems-wanted.description"
+        },
+        {
+          "id": "opportunity-market-stall",
+          "kind": "social",
+          "targetId": "npc-old-friend",
+          "durationWeeks": 2,
+          "weight": 3,
+          "acceptRewards": [
+            {
+              "type": "money",
+              "target": "player.finances.cashCents",
+              "value": 4000
+            }
+          ],
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.market-stall.name",
+          "descriptionKey": "stable-life.opportunity.market-stall.description"
+        },
+        {
+          "id": "opportunity-focus-group",
+          "kind": "social",
+          "targetId": "npc-forms-clerk",
+          "durationWeeks": 2,
+          "weight": 2,
+          "acceptRewards": [
+            {
+              "type": "money",
+              "target": "player.finances.cashCents",
+              "value": 6000
+            }
+          ],
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.focus-group.name",
+          "descriptionKey": "stable-life.opportunity.focus-group.description"
+        },
+        {
+          "id": "opportunity-neighbor-errand",
+          "kind": "social",
+          "targetId": "npc-next-door-neighbor",
+          "durationWeeks": 2,
+          "weight": 3,
+          "acceptRewards": [
+            {
+              "type": "money",
+              "target": "player.finances.cashCents",
+              "value": 2500
+            },
+            {
+              "type": "relationship",
+              "target": "npc-next-door-neighbor",
+              "value": 5
+            }
+          ],
+          "contested": false,
+          "tags": [],
+          "nameKey": "stable-life.opportunity.neighbor-errand.name",
+          "descriptionKey": "stable-life.opportunity.neighbor-errand.description"
+        }
+      ],
+      "achievements": [
+        {
+          "id": "achievement-financial-cushion",
+          "condition": {
+            "field": "player.finances.cashCents",
+            "operator": "greater_or_equal",
+            "value": 50000
+          },
+          "hidden": false,
+          "scope": "profile",
+          "nameKey": "stable-life.achievement.financial-cushion.name",
+          "descriptionKey": "stable-life.achievement.financial-cushion.description"
+        },
+        {
+          "id": "achievement-career-advancement",
+          "condition": {
+            "any": [
+              {
+                "field": "player.career.highestTierAchieved",
+                "operator": "equals",
+                "value": "professional"
+              },
+              {
+                "field": "player.career.highestTierAchieved",
+                "operator": "equals",
+                "value": "senior"
+              }
+            ]
+          },
+          "hidden": false,
+          "scope": "profile",
+          "nameKey": "stable-life.achievement.career-advancement.name",
+          "descriptionKey": "stable-life.achievement.career-advancement.description"
+        },
+        {
+          "id": "achievement-certified-professional",
+          "condition": {
+            "field": "player.education.completedCourseIds",
+            "operator": "contains",
+            "value": "course-professional-certification-it"
+          },
+          "hidden": false,
+          "scope": "profile",
+          "nameKey": "stable-life.achievement.certified-professional.name",
+          "descriptionKey": "stable-life.achievement.certified-professional.description"
+        }
+      ],
+      "headlines": [
+        {
+          "id": "headline-meeting",
+          "tags": [],
+          "textKey": "stable-life.headline.meeting"
+        },
+        {
+          "id": "headline-rent",
+          "tags": [],
+          "textKey": "stable-life.headline.rent"
+        },
+        {
+          "id": "headline-bus",
+          "tags": [],
+          "textKey": "stable-life.headline.bus"
+        },
+        {
+          "id": "headline-study",
+          "tags": [],
+          "textKey": "stable-life.headline.study"
+        },
+        {
+          "id": "headline-queue",
+          "tags": [],
+          "textKey": "stable-life.headline.queue"
+        },
+        {
+          "id": "headline-diner",
+          "tags": [],
+          "textKey": "stable-life.headline.diner"
+        },
+        {
+          "id": "headline-bank",
+          "tags": [],
+          "textKey": "stable-life.headline.bank"
+        },
+        {
+          "id": "headline-weather",
+          "tags": [],
+          "textKey": "stable-life.headline.weather"
+        },
+        {
+          "id": "headline-work",
+          "tags": [],
+          "textKey": "stable-life.headline.work"
+        },
+        {
+          "id": "headline-neighbour",
+          "tags": [],
+          "textKey": "stable-life.headline.neighbour"
+        },
+        {
+          "id": "headline-council",
+          "tags": [],
+          "textKey": "stable-life.headline.council"
+        },
+        {
+          "id": "headline-grocer",
+          "tags": [],
+          "textKey": "stable-life.headline.grocer"
+        },
+        {
+          "id": "headline-pigeon",
+          "minStrangeness": 20,
+          "tags": [],
+          "textKey": "stable-life.headline.pigeon"
+        },
+        {
+          "id": "headline-form",
+          "minStrangeness": 20,
+          "tags": [],
+          "textKey": "stable-life.headline.form"
+        },
+        {
+          "id": "headline-stairs",
+          "minStrangeness": 40,
+          "tags": [],
+          "textKey": "stable-life.headline.stairs"
+        },
+        {
+          "id": "headline-goose",
+          "minStrangeness": 40,
+          "tags": [],
+          "textKey": "stable-life.headline.goose"
+        }
+      ],
       "employers": [
         {
           "id": "employer-greasy-spoon-diner",
@@ -2800,6 +3728,7 @@
           "reputation": 40,
           "jobIds": [
             "job-dishwasher",
+            "job-dishwasher-part-time",
             "job-line-cook",
             "job-shift-supervisor"
           ],
@@ -2814,6 +3743,7 @@
           "reputation": 55,
           "jobIds": [
             "job-data-entry-clerk",
+            "job-data-entry-clerk-part-time",
             "job-systems-administrator",
             "job-infrastructure-engineer",
             "job-wifi-scapegoat"
@@ -2845,10 +3775,14 @@
           ],
           "travelTimeUnits": 1,
           "actionTypes": [
+            "travel",
             "rest",
-            "eat",
             "study",
-            "socialize"
+            "socialize",
+            "respond_to_event",
+            "move_housing",
+            "maintain_item",
+            "repair_item"
           ],
           "nameKey": "stable-life.location.home.name",
           "descriptionKey": "stable-life.location.home.description"
@@ -2862,9 +3796,9 @@
           ],
           "travelTimeUnits": 1,
           "actionTypes": [
+            "travel",
             "work",
-            "work_overtime",
-            "negotiate_job_terms"
+            "work_overtime"
           ],
           "nameKey": "stable-life.location.workplace.name",
           "descriptionKey": "stable-life.location.workplace.description"
@@ -2878,6 +3812,7 @@
           ],
           "travelTimeUnits": 1,
           "actionTypes": [
+            "travel",
             "shop",
             "sell_item"
           ],
@@ -2892,7 +3827,7 @@
           ],
           "travelTimeUnits": 1,
           "actionTypes": [
-            "deposit_savings",
+            "travel",
             "borrow_money",
             "repay_debt",
             "pay_bills"
@@ -2909,6 +3844,7 @@
           ],
           "travelTimeUnits": 1,
           "actionTypes": [
+            "travel",
             "search_for_work",
             "apply_for_job"
           ],
@@ -2924,6 +3860,7 @@
           ],
           "travelTimeUnits": 1,
           "actionTypes": [
+            "travel",
             "exercise",
             "socialize"
           ],
@@ -2938,6 +3875,7 @@
           ],
           "travelTimeUnits": 1,
           "actionTypes": [
+            "travel",
             "attend_class",
             "enroll_course",
             "withdraw_course",
@@ -2954,6 +3892,7 @@
           ],
           "travelTimeUnits": 2,
           "actionTypes": [
+            "travel",
             "respond_to_event"
           ],
           "nameKey": "stable-life.location.department-of-forms.name",
@@ -3122,6 +4061,74 @@
       ],
       "scenarioId": "scenario-stable-life",
       "goalFailurePrecedence": "goals_win",
+      "emptyPlanPolicy": "permit",
+      "attendanceTracking": {
+        "windowWeeks": 4
+      },
+      "needDriftPerWeek": {
+        "health": 0,
+        "energy": -10,
+        "happiness": -2,
+        "satiety": -25,
+        "stress": -5
+      },
+      "actionTimeCosts": {
+        "rest": 1,
+        "study": 1,
+        "search_for_work": 1,
+        "apply_for_job": 1,
+        "exercise": 1,
+        "socialize": 1
+      },
+      "employmentRules": {
+        "commitsTime": true,
+        "payRequiresAttendance": true,
+        "allowJobChange": true,
+        "enforceTermination": true
+      },
+      "needThresholds": [
+        {
+          "need": "satiety",
+          "atOrBelow": 0,
+          "needDeltas": {
+            "health": -8
+          }
+        },
+        {
+          "need": "energy",
+          "atOrBelow": 0,
+          "committedTimeUnits": 7
+        },
+        {
+          "need": "stress",
+          "atOrAbove": 80,
+          "needDeltas": {
+            "health": -4,
+            "happiness": -4
+          }
+        },
+        {
+          "need": "happiness",
+          "atOrBelow": 19,
+          "needDeltas": {
+            "stress": 5
+          }
+        }
+      ],
+      "eventEffects": "once",
+      "rentShortfall": "arrears",
+      "checks": "roll",
+      "rewards": "all",
+      "planValidation": "strict",
+      "housingEffects": "weekly",
+      "debtInterestBasisPointsPerWeek": 100,
+      "traitEffects": "apply",
+      "locationGatedActions": [
+        "eat",
+        "rest"
+      ],
+      "corrections": "apply",
+      "minimumFreeTimeUnits": 3,
       "sceneTemplateKey": "stable-life.scene",
       "actionLabelKeys": {
         "planAdd": "stable-life.action.plan-add",
@@ -3129,9 +4136,53 @@
         "planClear": "stable-life.action.plan-clear",
         "endWeek": "stable-life.action.end-week"
       }
+    },
+    "migration": {
+      "fromVersion": "0.1.0",
+      "steps": [
+        {
+          "op": "remove",
+          "domain": "goal",
+          "ids": [
+            "goal-financial-cushion",
+            "goal-career-advancement",
+            "goal-certified-professional"
+          ]
+        },
+        {
+          "op": "require",
+          "domain": "goal"
+        },
+        {
+          "op": "require",
+          "domain": "job"
+        },
+        {
+          "op": "require",
+          "domain": "course"
+        },
+        {
+          "op": "require",
+          "domain": "housing"
+        },
+        {
+          "op": "require",
+          "domain": "item"
+        },
+        {
+          "op": "require",
+          "domain": "event"
+        }
+      ]
     }
   },
   "strings": {
+    "stable-life.achievement.career-advancement.description": "Reached professional work, or better.",
+    "stable-life.achievement.career-advancement.name": "They Seem To Like You",
+    "stable-life.achievement.certified-professional.description": "Finished the entry IT certification.",
+    "stable-life.achievement.certified-professional.name": "Suitable For Framing",
+    "stable-life.achievement.financial-cushion.description": "Held five hundred dollars at the end of a week.",
+    "stable-life.achievement.financial-cushion.name": "Financially Less Concerning",
     "stable-life.action.end-week": "End the week",
     "stable-life.action.plan-add": "Plan",
     "stable-life.action.plan-clear": "Clear the week",
@@ -3142,7 +4193,7 @@
     "stable-life.background.office-temp.name": "Office Temp",
     "stable-life.background.overqualified-graduate.description": "A certificate, a stack of debt to match it, and a job market that has not read either.",
     "stable-life.background.overqualified-graduate.name": "Overqualified Graduate",
-    "stable-life.campaign.description": "Life in the Fast Lane — the Stable Life scenario. Fifty-two weeks to turn two hundred dollars and a rented room into something that survives a bad month.",
+    "stable-life.campaign.description": "Life in the Fast Lane — the Stable Life scenario. Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
     "stable-life.campaign.title": "Life in the Fast Lane — Stable Life",
     "stable-life.course.high-school-equivalency.description": "Eight weeks to a piece of paper the last one should have already provided.",
     "stable-life.course.high-school-equivalency.name": "High-School Equivalency",
@@ -3161,73 +4212,161 @@
     "stable-life.employer.civic-data-office.name": "Civic Data Office",
     "stable-life.employer.greasy-spoon-diner.name": "The Greasy Spoon Diner",
     "stable-life.event.apartment-viewing-offered.description": "A studio on the next street is between tenants. It will not be for long.",
+    "stable-life.event.apartment-viewing-offered.outcome.message": "A studio is available. You picture yourself in it, to scale.",
     "stable-life.event.apartment-viewing-offered.title": "A Studio Comes Free",
+    "stable-life.event.appliance-breaks.choice.live-without": "Live without it",
+    "stable-life.event.appliance-breaks.choice.replace-it": "Replace it ($35)",
     "stable-life.event.appliance-breaks.description": "It gives one last hum and stops. Everything in it has opinions about that now.",
+    "stable-life.event.appliance-breaks.outcome.lived-without": "You now keep the milk on the windowsill and hope.",
+    "stable-life.event.appliance-breaks.outcome.replaced": "A replacement hums in the corner. It sounds confident.",
     "stable-life.event.appliance-breaks.title": "The Fridge Dies",
+    "stable-life.event.boiler-gives-up.choice.call-a-plumber": "Call a plumber ($120)",
+    "stable-life.event.boiler-gives-up.choice.wear-a-coat": "Wear a coat indoors",
     "stable-life.event.boiler-gives-up.description": "It had been making the noise for weeks. The noise has stopped, which is worse.",
+    "stable-life.event.boiler-gives-up.outcome.coat": "You sleep in the coat. The coat has not complained.",
+    "stable-life.event.boiler-gives-up.outcome.repaired": "Heat returns, along with an invoice of similar warmth.",
     "stable-life.event.boiler-gives-up.title": "The Boiler Gives Up",
     "stable-life.event.bus-fare-increase.description": "The board votes on a Tuesday no one attends. The fare box votes every day after.",
+    "stable-life.event.bus-fare-increase.outcome.message": "The fare has risen. The bus is unchanged.",
     "stable-life.event.bus-fare-increase.title": "Fare Goes Up Again",
+    "stable-life.event.car-breakdown.choice.pay-the-shop": "Pay the repair shop ($25)",
+    "stable-life.event.car-breakdown.choice.walk-for-a-week": "Walk for a week",
     "stable-life.event.car-breakdown.description": "Something under the hood decides today is the day.",
+    "stable-life.event.car-breakdown.outcome.repaired": "The chain is back on. You are asked not to look at it.",
+    "stable-life.event.car-breakdown.outcome.walked": "You walk. The bicycle watches.",
     "stable-life.event.car-breakdown.title": "Car Breakdown",
     "stable-life.event.credential-recognized.description": "The equivalency certificate comes up in conversation and, for once, lands well.",
+    "stable-life.event.credential-recognized.outcome.message": "Someone mentions your certificate, unprompted. You will think about this for some time.",
     "stable-life.event.credential-recognized.title": "Someone Noticed",
+    "stable-life.event.dental-emergency.choice.endure-it": "Endure it",
+    "stable-life.event.dental-emergency.choice.pay-for-treatment": "Pay the dentist ($150)",
     "stable-life.event.dental-emergency.description": "A tooth that had been managing quietly for years decides to stop managing.",
+    "stable-life.event.dental-emergency.outcome.endured": "You now chew on one side, permanently and with dignity.",
+    "stable-life.event.dental-emergency.outcome.treated": "The tooth is quiet. The wallet has taken over.",
     "stable-life.event.dental-emergency.title": "Dental Emergency",
     "stable-life.event.employee-of-the-month.description": "A laminated certificate and a small cash bonus, in that order of perceived value.",
+    "stable-life.event.employee-of-the-month.outcome.message": "You are Employee of the Month. The month was chosen for you.",
     "stable-life.event.employee-of-the-month.title": "Employee of the Month",
+    "stable-life.event.friend-needs-a-favor.choice.beg-off": "Make an excuse",
+    "stable-life.event.friend-needs-a-favor.choice.help-out": "Give up the Saturday",
     "stable-life.event.friend-needs-a-favor.description": "Priya asks for a Saturday. She has never asked for a Saturday before.",
+    "stable-life.event.friend-needs-a-favor.outcome.declined": "Priya says it is fine, in the voice used for things that are not.",
+    "stable-life.event.friend-needs-a-favor.outcome.helped": "It was mostly boxes. Priya will remember the boxes.",
     "stable-life.event.friend-needs-a-favor.title": "A Friend Needs a Favor",
     "stable-life.event.hardship-relief-payment.description": "A form filed months ago is finally worth something.",
+    "stable-life.event.hardship-relief-payment.outcome.message": "Relief arrives, months after the hardship it was meant for. It is still welcome.",
     "stable-life.event.hardship-relief-payment.title": "Hardship Relief Payment",
     "stable-life.event.heatwave.description": "The city holds the heat overnight and gives it back at eight in the morning.",
+    "stable-life.event.heatwave.outcome.message": "It is hot. The city agrees and does nothing.",
     "stable-life.event.heatwave.title": "Heatwave",
     "stable-life.event.inflation-adjustment.description": "Nothing on the shelf changed except the number under it.",
+    "stable-life.event.inflation-adjustment.outcome.message": "Prices have been adjusted. The direction was never in doubt.",
     "stable-life.event.inflation-adjustment.title": "Prices Creep Up",
+    "stable-life.event.job-interview-invitation.choice.attend-interview": "Attend the interview",
+    "stable-life.event.job-interview-invitation.choice.skip-interview": "Skip it",
     "stable-life.event.job-interview-invitation.description": "Someone read the application after all, and wants to meet the person who wrote it.",
+    "stable-life.event.job-interview-invitation.outcome.attended": "The interview went surprisingly well. So, presumably, did the others.",
+    "stable-life.event.job-interview-invitation.outcome.skipped": "The chair remains empty. It was a good chair.",
+    "stable-life.event.job-interview-invitation.outcome.stumbled": "The interview went surprisingly well. So, unfortunately, did the next one.",
     "stable-life.event.job-interview-invitation.title": "Interview Invitation",
+    "stable-life.event.landlord-inspection.choice.open-the-door": "Open the door as it is",
+    "stable-life.event.landlord-inspection.choice.tidy-first": "Tidy up first",
     "stable-life.event.landlord-inspection.description": "Two days' notice, delivered one day ago. Everything you own is now visible.",
+    "stable-life.event.landlord-inspection.outcome.as-is": "Mrs. Okafor writes something down. It is not short.",
+    "stable-life.event.landlord-inspection.outcome.tidied": "Mrs. Okafor finds nothing, and seems to respect you for hiding it so well.",
     "stable-life.event.landlord-inspection.title": "Routine Inspection",
+    "stable-life.event.late-tax-filing-notice.choice.file-now": "File it now",
+    "stable-life.event.late-tax-filing-notice.choice.put-it-in-a-drawer": "Put it in a drawer",
     "stable-life.event.late-tax-filing-notice.description": "A form due last season is due again, this time with a tone.",
+    "stable-life.event.late-tax-filing-notice.outcome.drawer": "The drawer accepts the form. The Department does not.",
+    "stable-life.event.late-tax-filing-notice.outcome.filed": "The form is accepted. This is recorded as a clerical anomaly.",
+    "stable-life.event.late-tax-filing-notice.outcome.forgotten": "The Department loses its own copy. This is not discussed.",
     "stable-life.event.late-tax-filing-notice.title": "Late Filing Notice",
+    "stable-life.event.limited-time-sale.choice.buy-now": "Buy now ($20)",
+    "stable-life.event.limited-time-sale.choice.skip-sale": "Walk past",
     "stable-life.event.limited-time-sale.description": "A sign in the window insists this will never happen again. It happened last month too.",
+    "stable-life.event.limited-time-sale.outcome.bought": "You saved a great deal of money by spending some.",
+    "stable-life.event.limited-time-sale.outcome.skipped": "The sale ends. Another begins immediately.",
     "stable-life.event.limited-time-sale.title": "Limited-Time Sale",
+    "stable-life.event.mugging-attempt.choice.hand-over-wallet": "Hand over the wallet",
+    "stable-life.event.mugging-attempt.choice.run-away": "Run",
     "stable-life.event.mugging-attempt.description": "Someone blocks the alley shortcut and asks, not very politely, for your wallet.",
+    "stable-life.event.mugging-attempt.outcome.caught": "You do not run fast enough. This is noted by all parties.",
+    "stable-life.event.mugging-attempt.outcome.handed-over": "A brief transaction. No receipt is offered.",
+    "stable-life.event.mugging-attempt.outcome.ran-away": "You run very well for someone who does not.",
     "stable-life.event.mugging-attempt.title": "Mugging Attempt",
+    "stable-life.event.neighbor-borrows-again.choice.lend-it": "Lend it",
+    "stable-life.event.neighbor-borrows-again.choice.refuse": "Say no",
     "stable-life.event.neighbor-borrows-again.description": "Tomasz needs the toolkit. Tomasz has needed the toolkit since March.",
+    "stable-life.event.neighbor-borrows-again.outcome.lent": "The toolkit leaves. You exchange a look.",
+    "stable-life.event.neighbor-borrows-again.outcome.refused": "Tomasz understands. Tomasz also remembers.",
     "stable-life.event.neighbor-borrows-again.title": "Borrowed, Again",
     "stable-life.event.neon-sign-misunderstanding.description": "The neon sign in the window has been mistaken for a business. A form has been sent.",
+    "stable-life.event.neon-sign-misunderstanding.outcome.message": "You are now, briefly, a registered business.",
     "stable-life.event.neon-sign-misunderstanding.title": "A Municipal Misunderstanding",
+    "stable-life.event.overtime-offered.choice.decline-the-shift": "Decline",
+    "stable-life.event.overtime-offered.choice.take-the-shift": "Take the shift",
     "stable-life.event.overtime-offered.description": "Someone called in sick. The hours are yours if you want them, and they are not good hours.",
+    "stable-life.event.overtime-offered.outcome.declined": "Someone else will be tired instead.",
+    "stable-life.event.overtime-offered.outcome.took-it": "You work the hours nobody wanted, including you.",
     "stable-life.event.overtime-offered.title": "Overtime Offered",
     "stable-life.event.pickpocketed.description": "A crowd, a jostle, and a lighter pocket than you started the day with.",
+    "stable-life.event.pickpocketed.outcome.message": "Your wallet returns to you lighter. The hand that borrowed it does not return at all.",
     "stable-life.event.pickpocketed.title": "Pickpocketed",
+    "stable-life.event.pigeon-territorial-dispute.choice.concede": "Concede the bicycle seat",
+    "stable-life.event.pigeon-territorial-dispute.choice.negotiate": "Negotiate",
     "stable-life.event.pigeon-territorial-dispute.description": "A pigeon has decided the bicycle is its bicycle. It has brought documentation.",
+    "stable-life.event.pigeon-territorial-dispute.outcome.conceded": "The pigeon accepts your surrender graciously.",
+    "stable-life.event.pigeon-territorial-dispute.outcome.negotiated": "A settlement is reached. The terms favor the pigeon.",
     "stable-life.event.pigeon-territorial-dispute.title": "Territorial Dispute",
     "stable-life.event.shift-schedule-cut.description": "The schedule changes and a shift disappears from under you. The rent does not follow suit.",
+    "stable-life.event.shift-schedule-cut.outcome.message": "A shift has been removed. It will not be missed by the person who removed it.",
     "stable-life.event.shift-schedule-cut.title": "Shift Cut Short",
     "stable-life.event.storm-damages-roof.description": "Wind overnight, and a stain on the ceiling by morning that was not there before.",
+    "stable-life.event.storm-damages-roof.outcome.message": "The ceiling has developed a stain with ambitions.",
     "stable-life.event.storm-damages-roof.title": "The Storm Finds the Roof",
     "stable-life.event.storm-repair-bill.description": "The roof is fixed. The invoice explains, at length, why it took three weeks.",
+    "stable-life.event.storm-repair-bill.outcome.message": "The roof is fixed. Your finances are the new leak.",
     "stable-life.event.storm-repair-bill.title": "The Repair Bill",
     "stable-life.event.surprise-bonus.description": "The till balanced for once, and some of the difference lands in your pay.",
+    "stable-life.event.surprise-bonus.outcome.message": "A bonus arrives. Nobody can explain it, and you have wisely not asked.",
     "stable-life.event.surprise-bonus.title": "Surprise Bonus",
     "stable-life.event.tax-penalty-assessment.description": "The tone from two weeks ago becomes a number.",
+    "stable-life.event.tax-penalty-assessment.outcome.message": "The penalty has been assessed, with interest in both senses.",
     "stable-life.event.tax-penalty-assessment.title": "Penalty Assessment",
     "stable-life.event.team-morale-day.description": "Someone brought a cake. It is being treated as a major event.",
+    "stable-life.event.team-morale-day.outcome.message": "There was cake. Morale is reported to have occurred.",
     "stable-life.event.team-morale-day.title": "Team Morale Day",
+    "stable-life.event.tutor-offers-extra-session.choice.attend": "Attend the extra session",
+    "stable-life.event.tutor-offers-extra-session.choice.decline": "Decline",
     "stable-life.event.tutor-offers-extra-session.description": "Mr. Alavi has a free hour and a strong opinion about how you should spend it.",
+    "stable-life.event.tutor-offers-extra-session.outcome.attended": "Mr. Alavi explains it a second way. The second way was the good one.",
+    "stable-life.event.tutor-offers-extra-session.outcome.declined": "Mr. Alavi nods. The free hour goes unclaimed.",
     "stable-life.event.tutor-offers-extra-session.title": "An Extra Session",
+    "stable-life.event.winter-flu.choice.power-through": "Power through",
+    "stable-life.event.winter-flu.choice.stay-in-bed": "Stay in bed",
     "stable-life.event.winter-flu.description": "Everyone at work had it. Now it is your turn, and the week has other plans.",
+    "stable-life.event.winter-flu.outcome.powered-through": "You attend everything and remember none of it.",
+    "stable-life.event.winter-flu.outcome.rested": "You recover at the traditional speed.",
     "stable-life.event.winter-flu.title": "Winter Flu",
-    "stable-life.goal.career-advancement.description": "Professional work, or better.",
-    "stable-life.goal.career-advancement.label": "Career Advancement",
-    "stable-life.goal.certified-professional.description": "Finish the entry IT certification.",
-    "stable-life.goal.certified-professional.label": "Certified Professional",
-    "stable-life.goal.financial-cushion.description": "Five hundred dollars in hand, and keep it there for eight straight weeks.",
-    "stable-life.goal.financial-cushion.label": "A Financial Cushion",
     "stable-life.goal.stable-life.description": "Two thousand dollars, a certificate, skilled work, sixty happiness, sixty health, and nothing overdue. Twelve months.",
     "stable-life.goal.stable-life.label": "A Stable Life",
+    "stable-life.headline.bank": "Bank Introduces Fee for Noticing Fees",
+    "stable-life.headline.bus": "Bus Arrives On Time, Passengers Unsure How to Proceed",
+    "stable-life.headline.council": "Council Approves Plan to Discuss Approving Plans",
+    "stable-life.headline.diner": "Diner Soup Celebrates Eleventh Consecutive Day",
+    "stable-life.headline.form": "Form B-17 Sighted Near Community College; Residents Urged Not to Approach",
+    "stable-life.headline.goose": "Goose Declines to Comment, Again",
+    "stable-life.headline.grocer": "Bargain Groceries Now Nine Percent More Bargain Than Grocery",
+    "stable-life.headline.meeting": "Meeting Concludes Early; Authorities Investigating",
+    "stable-life.headline.neighbour": "Neighbor Returns Borrowed Item; Experts Call It Isolated Incident",
+    "stable-life.headline.pigeon": "Pigeon Files for Planning Permission, Gets It",
+    "stable-life.headline.queue": "Department of Forms Opens Queue for Queue Applications",
+    "stable-life.headline.rent": "Rents Described as Stable by People Who Collect Them",
+    "stable-life.headline.stairs": "Staircase Adds Extra Step, Cites Personal Growth",
+    "stable-life.headline.study": "Study Finds Most Studies Were Also Very Tired",
+    "stable-life.headline.weather": "Weather Expected to Continue for Foreseeable Future",
+    "stable-life.headline.work": "Area Employer Seeks Entry-Level Candidate With Nine Years of Entering",
     "stable-life.housing.cheap-studio.description": "One room, but it is the whole apartment, and nobody else's name is on the lease.",
     "stable-life.housing.cheap-studio.name": "Cheap Studio",
     "stable-life.housing.decent-apartment.description": "Enough rooms that guests no longer have to guess which pile is furniture.",
@@ -3276,20 +4415,30 @@
     "stable-life.item.washing-machine.name": "Washing Machine",
     "stable-life.item.work-uniform.description": "Looks the part, and now that's worth something.",
     "stable-life.item.work-uniform.name": "Work Uniform",
+    "stable-life.job.data-entry-clerk-part-time.description": "The same forms, fewer of them. The unentered ones will wait. They have experience.",
+    "stable-life.job.data-entry-clerk-part-time.title": "Data Entry Clerk, Part-Time",
     "stable-life.job.data-entry-clerk.description": "Entry tier. No credential required, per §6.1.",
     "stable-life.job.data-entry-clerk.title": "Data Entry Clerk",
+    "stable-life.job.dishwasher-part-time.description": "Half the sink, slightly more than half the pay, and the rest of the week to become someone else.",
+    "stable-life.job.dishwasher-part-time.title": "Dishwasher, Part-Time",
     "stable-life.job.dishwasher.description": "Entry tier. No credential required, per §6.1 — just a sink and a willingness.",
     "stable-life.job.dishwasher.title": "Dishwasher",
     "stable-life.job.infrastructure-engineer.description": "Professional tier. §6.4: open positions here are finite and competed for.",
+    "stable-life.job.infrastructure-engineer.requirement.programming": "Infrastructure work needs Programming 55.",
     "stable-life.job.infrastructure-engineer.title": "Infrastructure Engineer",
     "stable-life.job.line-cook.description": "Skilled tier — §6.1's \"demonstrated skill\" is the Cooking skill, per §6.2's requirements list.",
+    "stable-life.job.line-cook.requirement.cooking": "Line cooks need Cooking 25.",
     "stable-life.job.line-cook.title": "Line Cook",
+    "stable-life.job.requirement.uniform": "You need a work uniform.",
     "stable-life.job.retail-associate.description": "Entry tier. No credential required, per §6.1.",
     "stable-life.job.retail-associate.title": "Retail Associate",
     "stable-life.job.shift-supervisor.description": "Professional tier. §6.4: open positions here are finite and competed for.",
+    "stable-life.job.shift-supervisor.requirement.management": "Supervising needs Management 40.",
     "stable-life.job.shift-supervisor.title": "Shift Supervisor",
     "stable-life.job.systems-administrator.description": "Skilled tier — §6.1's \"demonstrated skill\" is the Programming skill, per §6.2.",
+    "stable-life.job.systems-administrator.requirement.programming": "Systems work needs Programming 25.",
     "stable-life.job.systems-administrator.title": "Systems Administrator",
+    "stable-life.job.termination.attendance": "You have been absent often enough that the absence has been made permanent.",
     "stable-life.job.wifi-scapegoat.description": "Senior tier — §6.1: scarce, track record plus reputation. §6.6's own joke ending for this chain.",
     "stable-life.job.wifi-scapegoat.title": "Person Blamed When Wi-Fi Stops",
     "stable-life.location.bank.description": "Two hops from Home, which is exactly as far as money should be.",
@@ -3326,7 +4475,17 @@
     "stable-life.npc.old-friend.description": "Known since before any of this started. Still shows up at the recreation area on a bad week.",
     "stable-life.npc.old-friend.memory.known-before": "Knew you before any of this started.",
     "stable-life.npc.old-friend.name": "Priya",
-    "stable-life.scenario.description": "Two hundred dollars, no job, basic education, a rented room, one week of food, and fifty-two weeks.",
+    "stable-life.opportunity.cook-wanted.description": "The diner needs a line cook by Monday. Your qualification is that you are already in the building.",
+    "stable-life.opportunity.cook-wanted.name": "The Cook Has Left",
+    "stable-life.opportunity.focus-group.description": "The Department would like your opinion on a form. It pays, which suggests the form is very bad.",
+    "stable-life.opportunity.focus-group.name": "Focus Group",
+    "stable-life.opportunity.market-stall.description": "Someone cannot use their stall. You have things. Nobody has asked whether you want to keep them.",
+    "stable-life.opportunity.market-stall.name": "A Table at the Weekend Market",
+    "stable-life.opportunity.neighbor-errand.description": "It is one sofa and four flights of stairs. He describes this as a small thing.",
+    "stable-life.opportunity.neighbor-errand.name": "Tomasz Needs a Hand",
+    "stable-life.opportunity.systems-wanted.description": "The Civic Data Office has lost the person who knew where the switch was.",
+    "stable-life.opportunity.systems-wanted.name": "Someone Must Restart It",
+    "stable-life.scenario.description": "Three hundred and fifty dollars, no job, basic education, a rented room, one week of food, and fifty-two weeks.",
     "stable-life.scenario.name": "Stable Life",
     "stable-life.scene": "Week {week}. {location}.",
     "stable-life.skill.cooking.name": "Cooking",

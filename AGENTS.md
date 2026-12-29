@@ -139,9 +139,8 @@ boundary in the engine repo exists to make that visible.
 
 `engine/` is a **git submodule** pinned to a commit, and `package.json` resolves the dependency
 to `file:engine/src/engine`. It is built from source rather than installed from a registry
-because the engine's published version and its `main` diverge — 0.10.0 is in its `package.json`
-and the newest tag is `v0.8.0`. Pinning a commit is the only way to say exactly what this
-content was authored against.
+because the engine's `main` and its releases can differ, and a commit is the only way to say
+exactly what this content was authored against.
 
 | Command | Does |
 |---|---|
