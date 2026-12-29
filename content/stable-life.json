@@ -1810,6 +1810,30 @@
             "operator": "greater_than",
             "value": 0
           },
+          "automaticOutcome": {
+            "effects": [
+              {
+                "target": "player.needs.stress",
+                "operation": "add",
+                "value": 8,
+                "sourceId": "event-pickpocketed"
+              }
+            ],
+            "rewards": [
+              {
+                "type": "money",
+                "target": "player.finances.cashCents",
+                "value": -2000
+              }
+            ],
+            "messages": [
+              {
+                "key": "stable-life.event.pickpocketed.outcome.message",
+                "visible": true,
+                "tone": "negative"
+              }
+            ]
+          },
           "choices": [
             {
               "id": "report-it",
@@ -1821,7 +1845,7 @@
                     "effects": [
                       {
                         "target": "player.needs.stress",
-                        "operation": "add",
+                        "operation": "subtract",
                         "value": 4,
                         "sourceId": "event-pickpocketed"
                       }
@@ -1830,7 +1854,10 @@
                       {
                         "type": "money",
                         "target": "player.finances.cashCents",
-                        "value": -800
+                        "value": 1200,
+                        "parameters": {
+                          "keepCents": 800
+                        }
                       }
                     ],
                     "messages": [
@@ -1850,26 +1877,13 @@
               "outcomes": [
                 {
                   "outcome": {
-                    "effects": [
-                      {
-                        "target": "player.needs.stress",
-                        "operation": "add",
-                        "value": 8,
-                        "sourceId": "event-pickpocketed"
-                      }
-                    ],
-                    "rewards": [
-                      {
-                        "type": "money",
-                        "target": "player.finances.cashCents",
-                        "value": -2000
-                      }
-                    ],
+                    "effects": [],
+                    "rewards": [],
                     "messages": [
                       {
-                        "key": "stable-life.event.pickpocketed.outcome.message",
+                        "key": "stable-life.event.pickpocketed.outcome.written-off",
                         "visible": true,
-                        "tone": "negative"
+                        "tone": "neutral"
                       }
                     ]
                   }
@@ -1891,6 +1905,30 @@
           "conditions": {
             "all": []
           },
+          "automaticOutcome": {
+            "effects": [
+              {
+                "target": "player.needs.stress",
+                "operation": "add",
+                "value": 10,
+                "sourceId": "event-mugging-attempt"
+              }
+            ],
+            "rewards": [
+              {
+                "type": "money",
+                "target": "player.finances.cashCents",
+                "value": -3000
+              }
+            ],
+            "messages": [
+              {
+                "key": "stable-life.event.mugging-attempt.outcome.taken",
+                "visible": true,
+                "tone": "negative"
+              }
+            ]
+          },
           "choices": [
             {
               "id": "hand-over-wallet",
@@ -1898,21 +1936,8 @@
               "outcomes": [
                 {
                   "outcome": {
-                    "effects": [
-                      {
-                        "target": "player.needs.stress",
-                        "operation": "add",
-                        "value": 10,
-                        "sourceId": "event-mugging-attempt"
-                      }
-                    ],
-                    "rewards": [
-                      {
-                        "type": "money",
-                        "target": "player.finances.cashCents",
-                        "value": -3000
-                      }
-                    ],
+                    "effects": [],
+                    "rewards": [],
                     "messages": [
                       {
                         "key": "stable-life.event.mugging-attempt.outcome.handed-over",
@@ -1940,13 +1965,25 @@
                   "outcome": {
                     "effects": [
                       {
+                        "target": "player.needs.stress",
+                        "operation": "subtract",
+                        "value": 10,
+                        "sourceId": "event-mugging-attempt"
+                      },
+                      {
                         "target": "player.needs.energy",
                         "operation": "subtract",
                         "value": 5,
                         "sourceId": "event-mugging-attempt"
                       }
                     ],
-                    "rewards": [],
+                    "rewards": [
+                      {
+                        "type": "money",
+                        "target": "player.finances.cashCents",
+                        "value": 3000
+                      }
+                    ],
                     "messages": [
                       {
                         "key": "stable-life.event.mugging-attempt.outcome.ran-away",
@@ -1964,25 +2001,13 @@
                   "outcome": {
                     "effects": [
                       {
-                        "target": "player.needs.stress",
-                        "operation": "add",
-                        "value": 10,
-                        "sourceId": "event-mugging-attempt"
-                      },
-                      {
                         "target": "player.needs.energy",
                         "operation": "subtract",
                         "value": 5,
                         "sourceId": "event-mugging-attempt"
                       }
                     ],
-                    "rewards": [
-                      {
-                        "type": "money",
-                        "target": "player.finances.cashCents",
-                        "value": -3000
-                      }
-                    ],
+                    "rewards": [],
                     "messages": [
                       {
                         "key": "stable-life.event.mugging-attempt.outcome.caught",
@@ -4418,7 +4443,8 @@
     "stable-life.event.mugging-attempt.description": "Someone blocks the alley shortcut and asks, not very politely, for your wallet.",
     "stable-life.event.mugging-attempt.outcome.caught": "You do not run fast enough. This is noted by all parties.",
     "stable-life.event.mugging-attempt.outcome.handed-over": "A brief transaction. No receipt is offered.",
-    "stable-life.event.mugging-attempt.outcome.ran-away": "You run very well for someone who does not.",
+    "stable-life.event.mugging-attempt.outcome.ran-away": "You take the wallet back, then run very well for someone who does not.",
+    "stable-life.event.mugging-attempt.outcome.taken": "The wallet changes hands before you have fully formed an opinion.",
     "stable-life.event.mugging-attempt.title": "Mugging Attempt",
     "stable-life.event.neighbor-borrows-again.choice.lend-it": "Lend it",
     "stable-life.event.neighbor-borrows-again.choice.refuse": "Say no",
@@ -4438,8 +4464,9 @@
     "stable-life.event.pickpocketed.choice.report-it": "Report it",
     "stable-life.event.pickpocketed.choice.write-it-off": "Write it off",
     "stable-life.event.pickpocketed.description": "A crowd, a jostle, and a lighter pocket than you started the day with.",
-    "stable-life.event.pickpocketed.outcome.message": "Your wallet returns to you lighter. The hand that borrowed it does not return at all.",
-    "stable-life.event.pickpocketed.outcome.reported": "An officer writes it all down, slowly. Some of the money turns up in a bin.",
+    "stable-life.event.pickpocketed.outcome.message": "A hand has been in your pocket. It left with what it came for.",
+    "stable-life.event.pickpocketed.outcome.reported": "An officer writes it all down, slowly. Whatever can be recovered is.",
+    "stable-life.event.pickpocketed.outcome.written-off": "You let it go. It was already gone.",
     "stable-life.event.pickpocketed.title": "Pickpocketed",
     "stable-life.event.pigeon-territorial-dispute.choice.concede": "Concede the bicycle seat",
     "stable-life.event.pigeon-territorial-dispute.choice.negotiate": "Negotiate",
