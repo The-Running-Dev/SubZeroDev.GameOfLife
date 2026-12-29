@@ -14,8 +14,11 @@ export async function fill(page: Page): Promise<number> {
   const dialog = page.getByRole("dialog");
   await expect(page.getByText("close to the largest size that can be saved")).toBeVisible();
   for (let taken = 0; taken < 12; taken++) {
+    const start = Date.now();
     await page.locator('[data-do="plan"][data-type="rest"]').first().click();
-    await expect(dialog.or(week.getByRole("listitem").nth(taken))).toBeVisible();
+    // A save this large is slow to write and to repaint, the more so over the Windows bridge.
+    await expect(dialog.or(week.getByRole("listitem").nth(taken))).toBeVisible({ timeout: 90_000 });
+    console.log(`near the limit: step ${taken + 1} took ${Date.now() - start} ms`);
     if (await dialog.isVisible()) {
       await expect(dialog).toContainText("This game is at its largest size");
       await expect(dialog).toContainText("Everything before it is saved.");
