@@ -134,6 +134,21 @@ The flu, the dentist, the boiler, the friend's favour and the fridge take their 
 in the last week (the owner's decision). Other choice events, such as overtime, are never answered there and do
 nothing. Stress, and the flu's extra energy from powering through, come with the answer.
 
+**Report and choices (PR 166), tested at `ea9e07e`.** CI runs
+[52602994488](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52602994488) (web: 100 unit and
+121 browser tests passed, 9 skipped; Windows: 58 host and 26 application tests passed) and
+[52602995180](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52602995180) (content: 326 tests,
+`content/` matching the sources). Only this PR's results are in this paragraph; the tables above are PR 163's.
+
+| Item | Result | Evidence |
+|---|---|---|
+| The week's report names each of the five events and what it costs, in a normal week, in the last week and when it ends the game | Passed, engine | `src/campaigns/stable-life.harm.test.ts` |
+| A save from before names the event it owed, and one that arrives afterwards | Passed, engine through the client, browser and Windows (the fridge, then the boiler) | `test/harm.test.ts`, `e2e/harm.spec.ts`, `e2e-windows/host.spec.ts` |
+| Both answers to the friend's favour say what they do to Priya | Passed, browser | `e2e/harm.spec.ts` |
+
+Not checked: a person playing it; the last-week and game-ending reports on screen, which use the same dialog as
+any week's report.
+
 ## Borrowing on an older save
 
 A save made before the limit existed has no record of pay, so it can borrow nothing until wages are paid
