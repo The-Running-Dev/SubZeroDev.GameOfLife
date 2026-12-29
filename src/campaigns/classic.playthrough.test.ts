@@ -125,6 +125,40 @@ describe("S31 — a player who does nothing", () => {
   }, 600_000);
 });
 
+/** The rival moves up by itself, with the same action and the same refusals as the player. On
+ *  this seed it takes the decent apartment in week 44 when nobody else has. */
+describe("S31 — the two compete for a premium home", () => {
+  const HOME = "housing-decent-apartment";
+  const race = () => new Player("home-6", campaign("hard", "climber"));
+  const rivalHome = (player: Player) => rivalOf(player).actor.housing.definitionId;
+  const week = (player: Player) => playWeek(player, CLERICAL, { study: false });
+  const offered = (player: Player) => {
+    expect(player.answer().reach("home")).toBe(true);
+    return player.view.planning.options.find((o) => o.actionType === "move_housing" && o.targetId === HOME)!;
+  };
+
+  it("refuses the player a home the rival took first", () => {
+    const player = race();
+    while (!player.over && rivalHome(player) !== HOME) week(player);
+    expect(rivalHome(player)).toBe(HOME);
+    expect(offered(player)).toMatchObject({ available: false, reasonCode: "position_filled" });
+  }, 600_000);
+
+  it("keeps the rival out of a home the player took first", () => {
+    const player = race();
+    while (player.kind.calendar.currentWeek < 40) week(player);
+    expect(offered(player).available).toBe(true);
+    expect(player.offer("move_housing", HOME)).toBe(true);
+    player.endWeek();
+    expect(player.kind.player.housing.definitionId).toBe(HOME);
+    while (!player.over) {
+      week(player);
+      expect(rivalHome(player)).not.toBe(HOME);
+    }
+    expect(player.kind.calendar.currentWeek).toBeGreaterThan(44);
+  }, 600_000);
+});
+
 describe("S31 — the race repeats and resumes", () => {
   it("replays the same from the same seed and inputs", () => {
     const run = (): GameState => {
