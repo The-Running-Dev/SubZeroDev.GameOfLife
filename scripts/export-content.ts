@@ -38,6 +38,8 @@ import {
   stableLifeCatalog,
   stableLifeMigration,
 } from "../src/campaigns/stable-life.js";
+import { buildBulgariaCampaign, bulgariaCatalog } from "../src/campaigns/bulgaria.js";
+import { buildClassicCampaign, classicCatalog, CLASSIC_VARIANTS } from "../src/campaigns/classic.js";
 
 export interface Entry {
   readonly file: string;
@@ -55,6 +57,12 @@ export const entries: readonly Entry[] = [
     catalog: stableLifeCatalog,
     migration: stableLifeMigration,
   },
+  ...CLASSIC_VARIANTS.map((variant) => ({
+    file: `classic-${variant.difficulty}-${variant.personality}.json`,
+    build: () => buildClassicCampaign(variant),
+    catalog: classicCatalog(variant),
+  })),
+  { file: "bulgaria.json", build: () => buildBulgariaCampaign(), catalog: bulgariaCatalog },
 ];
 
 const kinds = { simulation: simulationKind } as unknown as KindRegistry;

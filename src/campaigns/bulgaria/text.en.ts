@@ -1,0 +1,92 @@
+/**
+ * Language: the Sofia setting in English. Keys are Stable Life's, so a key not listed here reads as
+ * it does there, and a Bulgarian table with the same keys needs no engine or price change. The names
+ * and places are the culture; `prices.ts` owns every amount this text prints.
+ */
+
+import { CHOICE_COSTS, CUSHION, GOAL_SAVINGS, STARTING_CASH } from "./prices.js";
+
+const euro = (cents: number): string => `€${(cents / 100).toLocaleString("en-US")}`;
+
+export const BULGARIA_TEXT_EN: Readonly<Record<string, string>> = {
+  "stable-life.campaign.title": "Life in the Fast Lane — Sofia",
+  "stable-life.campaign.description": `Life in the Fast Lane, in Sofia. Fifty-two weeks to turn ${euro(STARTING_CASH)} and a rented room into something that survives a bad month and a government office.`,
+  "stable-life.scenario.name": "A Stable Life in Sofia",
+  "stable-life.scenario.description": `${euro(STARTING_CASH)}, no job, basic education, a rented room, one week of food, and fifty-two weeks. Somebody will ask why you did not stay abroad. You never left.`,
+  "stable-life.goal.stable-life.description": `${euro(GOAL_SAVINGS)}, a certificate, skilled work, sixty happiness, sixty health, and nothing overdue. Twelve months.`,
+  "stable-life.achievement.financial-cushion.description": `Held ${euro(CUSHION)} at the end of a week.`,
+
+  "stable-life.location.home.description": "A rented room in a panel block. The hub of the map, and the only place four other places are one hop away from.",
+  "stable-life.location.market.name": "Zhenski Market",
+  "stable-life.location.recreation-area.name": "South Park",
+  "stable-life.location.community-college.name": "Vocational Training Centre",
+  "stable-life.location.department-of-forms.name": "Municipality",
+  "stable-life.location.department-of-forms.description": "The office opens at eight. The note on the door says it is in a meeting until half past eleven.",
+  "stable-life.location.employment-office.name": "Labour Office",
+
+  "stable-life.employer.greasy-spoon-diner.name": "The Patient Sheep Mehana",
+  "stable-life.employer.civic-data-office.name": "Municipal Data Directorate",
+  "stable-life.employer.bright-mart-retail.name": "Kvartal Market",
+
+  "stable-life.npc.bank-loan-officer.name": "Mr. Petrov",
+  "stable-life.npc.civic-office-coworker.name": "Martin",
+  "stable-life.npc.civic-office-coworker.description": "Two desks over at the Municipal Data Directorate. Knows exactly how long coffee can stretch.",
+  "stable-life.npc.community-college-teacher.name": "Mr. Georgiev",
+  "stable-life.npc.diner-manager.name": "Desislava",
+  "stable-life.npc.diner-manager.description": "Runs the floor at the mehana. Remembers who showed up for the double shift.",
+  "stable-life.npc.forms-clerk.name": "Ms. Dimitrova",
+  "stable-life.npc.forms-clerk.description": "Sits behind window six at the Municipality. Has seen every version of your certificate expire.",
+  "stable-life.npc.landlord-rented-room.name": "Baba Stoyanka",
+  "stable-life.npc.landlord-rented-room.description": "Owns the rented room, and maintains that three other rooms are hers because she has watered the plants there since 1998.",
+  "stable-life.npc.next-door-neighbor.name": "Bai Tosho",
+  "stable-life.npc.next-door-neighbor.description": "Lives one door down. Parks diagonally. Borrows things and, to be fair, returns most of them.",
+  "stable-life.npc.old-friend.name": "Radka",
+  "stable-life.npc.old-friend.description": "Known since before any of this started. Knows a cheaper mechanic.",
+
+  "stable-life.headline.bank": "Bank Introduces Fee for Asking About Last Year's Fee",
+  "stable-life.headline.bus": "Tram Arrives On Time, Passengers Suspect Filming",
+  "stable-life.headline.council": "Municipality Approves Meeting to Schedule Meeting",
+  "stable-life.headline.diner": "Mehana Bean Soup Celebrates Eleventh Consecutive Day",
+  "stable-life.headline.form": "Certificate Expires While Owner Still Queuing For It",
+  "stable-life.headline.grocer": "Tomato Prices Explained; Explanation Also Costs More",
+  "stable-life.headline.meeting": "Family Inheritance Discussion Reaches 1994 in Record Twelve Minutes",
+  "stable-life.headline.neighbour": "Neighbour Parks Inside Lines; Block Residents Demand Inquiry",
+  "stable-life.headline.queue": "Room 14 Refers Visitors to Room 6, Which Refers Them to Room 14",
+  "stable-life.headline.rent": "Rents Described as Reasonable by People Who Collect Them",
+  "stable-life.headline.stairs": "Block Stairwell Light Repaired; Nobody Admits Paying",
+  "stable-life.headline.work": "Sofia Employer Seeks Junior With Nine Years of Junior",
+
+  "stable-life.event.apartment-viewing-offered.description": "A studio two blocks over is between tenants. Forty people have been told it is yours.",
+  "stable-life.event.appliance-breaks.choice.replace-it": `Replace it (${euro(CHOICE_COSTS.replaceFridge)})`,
+  "stable-life.event.boiler-gives-up.title": "The Hot Water Gives Up",
+  "stable-life.event.boiler-gives-up.choice.call-a-plumber": `Call a man who knows a man (${euro(CHOICE_COSTS.plumber)})`,
+  "stable-life.event.boiler-gives-up.outcome.repaired": "Hot water returns. He mentions that it was already like that.",
+  "stable-life.event.bus-fare-increase.title": "New Ticket Machines",
+  "stable-life.event.bus-fare-increase.description": "The transport company modernises. The modern price is higher.",
+  "stable-life.event.car-breakdown.title": "Bicycle Breakdown",
+  "stable-life.event.car-breakdown.choice.pay-the-shop": `Pay the repair shop (${euro(CHOICE_COSTS.repairShop)})`,
+  "stable-life.event.dental-emergency.choice.pay-for-treatment": `Pay the dentist (${euro(CHOICE_COSTS.dentist)})`,
+  "stable-life.event.friend-needs-a-favor.description": "Radka asks for a Saturday, to help at a village house with five co-owners and no deed. You already feel bad at the thought of saying no.",
+  "stable-life.event.friend-needs-a-favor.outcome.declined": "Radka says it is fine, in the voice used for things that are not.",
+  "stable-life.event.friend-needs-a-favor.outcome.helped": "It was mostly measuring a fence. Radka will remember the fence.",
+  "stable-life.event.hardship-relief-payment.description": "A form filed months ago has survived every certificate attached to it.",
+  "stable-life.event.landlord-inspection.description": "Two days' notice, delivered one day ago. Baba Stoyanka has a key and an opinion.",
+  "stable-life.event.landlord-inspection.outcome.as-is": "Baba Stoyanka writes something down. It is not short.",
+  "stable-life.event.landlord-inspection.outcome.tidied": "Baba Stoyanka finds nothing, and seems to respect you for hiding it so well.",
+  "stable-life.event.late-tax-filing-notice.description": "The Revenue Agency would like the form from last season. It has a tone.",
+  "stable-life.event.late-tax-filing-notice.outcome.drawer": "The drawer accepts the form. The Revenue Agency does not.",
+  "stable-life.event.late-tax-filing-notice.outcome.forgotten": "The Agency loses its own copy. This is not discussed.",
+  "stable-life.event.limited-time-sale.choice.buy-now": `Buy now (${euro(CHOICE_COSTS.buySale)})`,
+  "stable-life.event.microwave-objects.choice.get-it-fixed": `Get it fixed (${euro(CHOICE_COSTS.fixMicrowave)})`,
+  "stable-life.event.neighbor-borrows-again.description": "Bai Tosho needs to borrow something. Bai Tosho has needed to borrow something since March.",
+  "stable-life.event.neighbor-borrows-again.outcome.refused": "Bai Tosho understands. Bai Tosho also remembers.",
+  "stable-life.event.neon-sign-misunderstanding.title": "A Visit From the Inspectorates",
+  "stable-life.event.neon-sign-misunderstanding.description": "The neon sign in the window has been mistaken for a business. Three inspectorates arrive. None of them are customers.",
+  "stable-life.event.neon-sign-misunderstanding.outcome.message": "You are now, briefly, a registered company. You offer everyone coffee.",
+  "stable-life.event.tutor-offers-extra-session.description": "Mr. Georgiev has a free hour and a strong opinion about how you should spend it.",
+  "stable-life.event.tutor-offers-extra-session.outcome.attended": "Mr. Georgiev explains it a second way. The second way was the good one.",
+  "stable-life.event.tutor-offers-extra-session.outcome.declined": "Mr. Georgiev nods. The free hour goes unclaimed.",
+  "stable-life.opportunity.systems-wanted.description": "The Municipal Data Directorate has lost the person who knew where the switch was.",
+  "stable-life.opportunity.focus-group.description": "The Municipality would like your opinion on a form. It pays, which suggests the form is very bad.",
+  "stable-life.opportunity.neighbor-errand.name": "Bai Tosho Needs a Hand",
+};

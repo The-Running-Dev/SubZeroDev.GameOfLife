@@ -17,9 +17,9 @@ import { published } from "./stable-life.player.js";
 type SaveRecord = Parameters<SessionPersistence["saves"]["put"]>[0];
 type SessionRecord = Parameters<SessionPersistence["sessions"]["put"]>[0];
 
-export function host() {
+export function host(campaign = published()) {
   const kinds = { simulation: simulationKind } as unknown as KindRegistry;
-  const built = buildValidatedContentRegistry([fromPortable(published()).built], kinds);
+  const built = buildValidatedContentRegistry([fromPortable(campaign).built], kinds);
   if (!built.ok || !built.value) throw new Error(JSON.stringify(built.errors));
   const registry = built.value;
   const sessions = new Map<string, SessionRecord>();
@@ -44,7 +44,7 @@ export function host() {
   const load = async (blob: string) => {
     saves.set("kept", {
       saveId: "kept",
-      campaignId: published().campaign.id,
+      campaignId: campaign.campaign.id,
       blob,
       savedAt: "2026-12-28T00:00:00.000Z",
       savedAtSeq: 0,

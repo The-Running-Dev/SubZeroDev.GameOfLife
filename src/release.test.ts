@@ -10,7 +10,7 @@ import { digestManifestResolution } from "@the-running-dev/game-engine/authoring
 import { describe, expect, it } from "vitest";
 
 import { host } from "./campaigns/stable-life.host.js";
-import { currentBuild, refusals, type Release } from "../scripts/check-release.js";
+import { currentBuild, refusals, type Build, type Release } from "../scripts/check-release.js";
 import { entries, exportContent } from "../scripts/export-content.js";
 
 const releases = fileURLToPath(new URL("../releases", import.meta.url));
@@ -97,8 +97,8 @@ describe("releases", () => {
 
   it.each<[string, (m: Manifest) => void, string]>([
     ["another format", (m) => (m.formatVersion = 1), "not format version 2"],
-    ["no entries", resolved((m) => (m.campaigns = [])), "exactly one campaign"],
-    ["a second entry", resolved((m) => m.campaigns.push({ ...m.campaigns[0] })), "exactly one campaign"],
+    ["no entries", resolved((m) => (m.campaigns = [])), "at least one campaign"],
+    ["an entry twice", resolved((m) => m.campaigns.push({ ...m.campaigns[0] })), "exported campaign files"],
     ["an entry that is not an object", (m) => (m.campaigns = [null]), "without its file"],
     ["no id", resolved((m) => delete m.campaigns[0].id), "without its id"],
     ["a numeric version", (m) => (m.campaigns[0].version = 2), "without its version"],
@@ -140,30 +140,36 @@ describe("releases", () => {
       });
     try {
       await exportContent(entries, path.join(scratch, "content"));
-      const build = currentBuild(path.join(scratch, "content"));
-      const folder = path.join(scratch, build.version);
+      const builds = currentBuild(path.join(scratch, "content"));
+      expect(builds).toHaveLength(entries.length);
+      const [first] = builds as [Build];
 
       const unrecorded = run(path.join(scratch, "content"));
       expect(unrecorded.status).toBe(1);
-      expect(unrecorded.stderr).toContain(`release refused: ${build.version} has no release.json`);
+      expect(unrecorded.stderr).toContain(`release refused: ${first.version} has no release.json`);
 
-      const { layer, save, endWeek } = host();
-      const exported = path.join(scratch, "content", "stable-life.json");
-      const { sessionId } = await layer.createSession({ campaignId: JSON.parse(readFileSync(exported, "utf8")).campaign.id, seed: "release" });
-      await endWeek(sessionId);
-      mkdirSync(folder);
-      writeFileSync(path.join(folder, "release.json"), JSON.stringify(build));
-      cpSync(exported, path.join(folder, "campaign.json"));
-      writeFileSync(path.join(folder, "save.json"), await save(sessionId));
+      const folderOf = (id: string) => path.join(scratch, first.version, id === first.id ? "" : id);
+      for (const [index, { id, version, engineCommit, digest }] of builds.entries()) {
+        const exported = path.join(scratch, "content", entries[index]!.file);
+        const { layer, save, endWeek } = host(JSON.parse(readFileSync(exported, "utf8")));
+        const { sessionId } = await layer.createSession({ campaignId: id, seed: "release" });
+        await endWeek(sessionId);
+        mkdirSync(folderOf(id), { recursive: true });
+        writeFileSync(path.join(folderOf(id), "release.json"), JSON.stringify({ version, engineCommit, digest }));
+        cpSync(exported, path.join(folderOf(id), "campaign.json"));
+        writeFileSync(path.join(folderOf(id), "save.json"), await save(sessionId));
+      }
       const complete = run(path.join(scratch, "content"));
       expect(complete.stderr).toBe("");
       expect(complete.status).toBe(0);
-      expect(complete.stdout).toContain(`${build.version} matches its release record`);
+      for (const { id, version } of builds) expect(complete.stdout).toContain(`${version} matches its release record (${id})`);
 
-      writeFileSync(path.join(folder, "release.json"), JSON.stringify({ ...build, engineCommit: "0".repeat(40) }));
+      // One campaign that moved stops the publish, and is named.
+      const last = builds.at(-1)!;
+      writeFileSync(path.join(folderOf(last.id), "release.json"), JSON.stringify({ ...last, engineCommit: "0".repeat(40) }));
       const moved = run(path.join(scratch, "content"));
       expect(moved.status).toBe(1);
-      expect(moved.stderr).toContain("release refused: the engine commit differs from the published one");
+      expect(moved.stderr).toContain(`release refused: the engine commit differs from the published one (${last.id})`);
     } finally {
       rmSync(scratch, { recursive: true, force: true });
     }
@@ -177,9 +183,10 @@ describe("releases", () => {
   });
 
   it("holds the development version to the record, once it has one", async () => {
-    const build = currentBuild();
-    if (PUBLISHED.some((r) => r.version === build.version)) expect(await refusals(build)).toEqual([]);
-    else expect(await refusals(build)).not.toEqual([]);
+    for (const build of currentBuild()) {
+      if (PUBLISHED.some((r) => r.version === build.version)) expect(await refusals(build)).toEqual([]);
+      else expect(await refusals(build)).not.toEqual([]);
+    }
   });
 
   it("S7: loads every kept save in this build", async () => {

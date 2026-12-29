@@ -2,7 +2,8 @@
  * The release rule (`design/40-initial-release.md`). A published campaign version names one engine
  * commit and one exported campaign. `releases/<version>/` keeps that pair (`release.json`) with the
  * campaign (`campaign.json`) and a save written by that build (`save.json`, whose seed and action
- * log are the replay evidence).
+ * log are the replay evidence). That is Stable Life's record; each other campaign keeps the same
+ * three files in `releases/<version>/<campaign id>/`, and one refusal stops the whole publish.
  *
  * A publish step runs `npm run check` and then `npm run release:check` first. It fails closed: a
  * version with no complete record does not publish. Development versions have no record and are not given one.
@@ -40,12 +41,21 @@ const readJson = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 
+/** One campaign of the current build. */
+export interface Build extends Release {
+  id: string;
+}
+
+/** The campaign whose record sits at the top of `releases/<version>/`, as `0.1.0` published it.
+ *  Every other campaign's record is in a folder of its id beneath that one. */
+const FIRST_CAMPAIGN = "life-in-the-fast-lane-stable-life";
+
 /**
- * What this checkout would publish. Identity, version and digest are read from the campaign file
- * itself, and `manifest.json` must agree with it in every field. Anything else throws. A release
- * record names one campaign, so a manifest with another number of entries is refused too.
+ * What this checkout would publish, one entry per campaign. Identity, version and digest are read
+ * from each campaign file itself, and `manifest.json` must agree with it in every field. Anything
+ * else throws.
  */
-export function currentBuild(contentDir = path.join(root, "content")): Release {
+export function currentBuild(contentDir = path.join(root, "content")): Build[] {
   // Read in place rather than through `readJson`, so the CP3 test sees these reads and holds them
   // to the one exception the contract names.
   const manifest = JSON.parse(readFileSync(path.join(contentDir, "manifest.json"), "utf8"));
@@ -53,23 +63,28 @@ export function currentBuild(contentDir = path.join(root, "content")): Release {
     throw new Error(`manifest.json ${why}`);
   };
   if (manifest?.formatVersion !== 2) refuse("is not format version 2");
-  if (!Array.isArray(manifest.campaigns) || manifest.campaigns.length !== 1) refuse("must list exactly one campaign");
-  const [entry] = manifest.campaigns;
-  for (const field of ["file", "id", "version", "digest"]) {
-    if (!isText(entry?.[field])) refuse(`has an entry without its ${field}`);
+  if (!Array.isArray(manifest.campaigns) || manifest.campaigns.length === 0) refuse("must list at least one campaign");
+  for (const entry of manifest.campaigns) {
+    for (const field of ["file", "id", "version", "digest"]) {
+      if (!isText(entry?.[field])) refuse(`has an entry without its ${field}`);
+    }
   }
-  const published = readdirSync(contentDir).filter((file) => file.endsWith(".json") && file !== "manifest.json");
-  if (published.length !== 1 || published[0] !== entry.file) refuse("does not list exactly the exported campaign files");
-
-  const campaign = JSON.parse(readFileSync(path.join(contentDir, entry.file), "utf8"));
-  const digest = digestPortableCampaign(campaign);
-  if (campaign.campaign.id !== entry.id) refuse(`names another campaign than ${entry.file} holds`);
-  if (campaign.campaign.version !== entry.version) refuse(`names another version than ${entry.file} holds`);
-  if (digest !== entry.digest) refuse(`has another digest than ${entry.file}`);
-  if (manifest.resolution !== digestManifestResolution(manifest.campaigns)) refuse("has a resolution digest that does not match its entries");
+  const listed: string[] = manifest.campaigns.map((entry: { file: string }) => entry.file).sort();
+  const published = readdirSync(contentDir).filter((file) => file.endsWith(".json") && file !== "manifest.json").sort();
+  if (!isDeepStrictEqual(published, listed)) refuse("does not list exactly the exported campaign files");
+  if (new Set(manifest.campaigns.map((entry: { id: string }) => entry.id)).size !== listed.length) refuse("lists a campaign twice");
 
   const engineCommit = execFileSync("git", ["-C", path.join(root, "engine"), "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  return { version: entry.version, engineCommit, digest };
+  const builds: Build[] = manifest.campaigns.map((entry: { file: string; id: string; version: string; digest: string }) => {
+    const campaign = JSON.parse(readFileSync(path.join(contentDir, entry.file), "utf8"));
+    const digest = digestPortableCampaign(campaign);
+    if (campaign.campaign.id !== entry.id) refuse(`names another campaign than ${entry.file} holds`);
+    if (campaign.campaign.version !== entry.version) refuse(`names another version than ${entry.file} holds`);
+    if (digest !== entry.digest) refuse(`has another digest than ${entry.file}`);
+    return { id: entry.id, version: entry.version, engineCommit, digest };
+  });
+  if (manifest.resolution !== digestManifestResolution(manifest.campaigns)) refuse("has a resolution digest that does not match its entries");
+  return builds;
 }
 
 /** True when the kept save loads on the kept campaign and its action log replays to the saved state. */
@@ -108,8 +123,8 @@ async function replays(folder: string, version: string): Promise<boolean> {
 }
 
 /** Why `build` may not be published, given the records under `releases`. Empty when it may. */
-export async function refusals(build: Release, releases = path.join(root, "releases")): Promise<string[]> {
-  const folder = path.join(releases, build.version);
+export async function refusals(build: Release & { id?: string }, releases = path.join(root, "releases")): Promise<string[]> {
+  const folder = path.join(releases, build.version, build.id && build.id !== FIRST_CAMPAIGN ? build.id : "");
   const missing = ["release.json", "campaign.json", "save.json"].filter((file) => !existsSync(path.join(folder, file)));
   if (missing.length > 0) return missing.map((file) => `${build.version} has no ${file}`);
 
@@ -126,9 +141,12 @@ export async function refusals(build: Release, releases = path.join(root, "relea
 
 if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [releases, contentDir] = process.argv.slice(2);
-  const build = currentBuild(contentDir);
-  const reasons = await refusals(build, releases);
-  for (const reason of reasons) console.error(`release refused: ${reason}`);
-  if (reasons.length === 0) console.log(`${build.version} matches its release record`);
-  process.exit(reasons.length === 0 ? 0 : 1);
+  let refused = false;
+  for (const build of currentBuild(contentDir)) {
+    const reasons = await refusals(build, releases);
+    for (const reason of reasons) console.error(`release refused: ${reason}${build.id === FIRST_CAMPAIGN ? "" : ` (${build.id})`}`);
+    if (reasons.length === 0) console.log(`${build.version} matches its release record (${build.id})`);
+    refused ||= reasons.length > 0;
+  }
+  process.exit(refused ? 1 : 0);
 }
