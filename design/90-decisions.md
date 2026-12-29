@@ -921,3 +921,10 @@ Context: `scripts/check-release.ts` must compare the manifest with the exported 
 Chosen: CP3 names that one script as an exception. The rule is unchanged for game and client code.
 Rejected: rebuilding the export into another folder to check it, which would not test the files a publish would take; dropping CP3, which still keeps the content path from reading its own output.
 Reversibility: cheap
+
+### 2026-12-29 — The Classic campaigns are built and tested but not exported
+Context: the release checks on `main` require the manifest to list exactly one campaign, and the rival is still provisional.
+Chosen: keep `classic` and `classic-hard` as sources with their tests, out of `content/`. A client cannot offer them until a release may carry them. This supersedes the export in the entry on Classic above.
+Rejected: widening the release check for unfinished campaigns, which changes what `main` accepts for release.
+Reversibility: cheap
+

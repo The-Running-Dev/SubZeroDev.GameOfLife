@@ -38,12 +38,6 @@ import {
   stableLifeCatalog,
   stableLifeMigration,
 } from "../src/campaigns/stable-life.js";
-import {
-  buildClassicCampaign,
-  buildClassicHardCampaign,
-  classicCatalog,
-  classicHardCatalog,
-} from "../src/campaigns/classic.js";
 
 export interface Entry {
   readonly file: string;
@@ -61,8 +55,6 @@ export const entries: readonly Entry[] = [
     catalog: stableLifeCatalog,
     migration: stableLifeMigration,
   },
-  { file: "classic.json", build: buildClassicCampaign, catalog: classicCatalog },
-  { file: "classic-hard.json", build: buildClassicHardCampaign, catalog: classicHardCatalog },
 ];
 
 const kinds = { simulation: simulationKind } as unknown as KindRegistry;
