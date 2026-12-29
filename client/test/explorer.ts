@@ -63,6 +63,10 @@ export function exploreWeek(player: Player, covered: Set<string>): void {
   // Two events only happen to someone with a bicycle.
   const wantsBicycle = ["pigeon-territorial-dispute:concede", "car-breakdown:walk-for-a-week"].some((c) => !done().has(`choice:${c}`));
   if (wantsBicycle && !ownsBicycle(player)) buyBicycle(player);
+  // And one only to someone with a microwave.
+  const wantsMicrowave = ["get-it-fixed", "put-up-with-it"].some((c) => !done().has(`choice:microwave-objects:${c}`));
+  const ownsMicrowave = player.kind.player.inventory.some((i) => i.definitionId === "item-microwave");
+  if (wantsMicrowave && !ownsMicrowave && player.cash >= 20_000 && player.reach("market", 1)) player.offer("shop", "item-microwave");
   // A favor is only ever asked by a friend, so every year keeps in touch with one.
   if (!tried(player).has("socialize") && player.reach("recreation-area", 1)) player.offer("socialize", "npc-old-friend");
   let added = 0;

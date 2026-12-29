@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const read = (file: string): string => readFileSync(new URL(file, import.meta.url), "utf8");
-const saves = JSON.parse(read("../test-data/saves.json")) as { offer: string; course: string };
+const saves = JSON.parse(read("../test-data/saves.json")) as { offer: string; course: string; theft: string };
 
 async function newGame(page: Page): Promise<void> {
   await page.goto("/");
@@ -125,3 +125,35 @@ test("N-1, N-2: a course planned but not yet paid shows its rules, as of the end
   await expect(courses).toContainText(/\d+ weeks long, with \d+ study unit\(s\) a week\. As this week will leave it on the current plan:/);
   await expect(courses).toContainText(/Attendance \d+%, needs \d+%/);
 });
+
+for (const [choice, brings, recovered] of [
+  ["Report it", /get back \$\d/, true],
+  ["Write it off", /Nothing is given back\./, false],
+] as const) {
+  test(`theft: ${choice} is shown before it is chosen, survives a reload and happens as shown`, async ({ page }) => {
+    await open(page, saves.theft);
+    const event = page.getByRole("region", { name: "Event" }).filter({ hasText: "has already been taken" });
+    await expect(event.getByText(/\$[\d.,]+ has already been taken\./)).toHaveCount(1);
+    const button = event.getByRole("listitem").filter({ hasText: choice });
+    await expect(button).toContainText(brings);
+    const shown = (await button.textContent())!.match(/get back (\$[\d]+\.\d\d)/)?.[1];
+
+    // The theft is still pending and still priced after the page is closed and reopened.
+    await page.reload();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(button).toContainText(brings);
+    await button.getByRole("button").click();
+    const entry = page.getByRole("region", { name: "This week" }).getByRole("listitem").filter({ hasText: brings });
+    await expect(entry).toContainText(brings);
+    await expect(event).toContainText("has already been taken");
+
+    await page.getByRole("button", { name: "End week" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+    const report = page.getByRole("dialog");
+    await expect(report.getByRole("heading", { name: "What happened" })).toBeVisible();
+    expect(recovered).toBe(shown !== undefined);
+    // What was offered back is what the week's cash line adds, and nothing comes back otherwise.
+    const cash = (await report.textContent())!.match(/Cash\$([\d.]+) → \$([\d.]+)You gained/);
+    expect(cash ? (Number(cash[2]) - Number(cash[1])).toFixed(2) : undefined).toBe(shown?.slice(1));
+  });
+}

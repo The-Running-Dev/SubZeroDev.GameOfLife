@@ -134,6 +134,7 @@ export const EN = {
   "cost.noFee": "no fee",
   "event.taken": "{amount} has already been taken.",
   "answer.sure": "At the end of the week: {what}.",
+  "answer.none": "Nothing is given back.",
   "answer.maybe": "It could bring: {what}.",
   "answer.loss": "lose up to {amount}",
   "answer.recovery": "get back {amount}",

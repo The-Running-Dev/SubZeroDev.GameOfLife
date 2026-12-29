@@ -91,6 +91,8 @@ function effectWords({ kind, target, operation, value }: AnswerEffect): string {
 /** What an answer brings, as the engine has it: what is certain, then each way it could come out. */
 function answerLines(answer: Answer): string[] {
   const list = (effects: AnswerEffect[]) => effects.map(effectWords).join(", ") || t("plan.nothingMore");
+  // After a loss already taken, an answer that changes nothing says so rather than saying nothing.
+  if (answer.takenCents !== undefined && !answer.sure.length && !answer.results.length) return [t("answer.none")];
   return [
     answer.sure.length ? t("answer.sure", { what: list(answer.sure) }) : "",
     ...answer.results.map((r) => t(r.result === "success" ? "plan.works" : r.result === "failure" ? "plan.fails" : "answer.maybe", { what: list(r.effects) })),
