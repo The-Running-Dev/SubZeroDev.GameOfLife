@@ -2,8 +2,15 @@
 
 Items are those of `design/40-initial-release.md` §7. This says what was checked; it accepts nothing.
 
-**Checked:** commit `b8cd82c`, engine `1993a02`, a development pin on GameEngine PR 842 which is **not merged**, CI run
-[52485085812](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52485085812).
+| | |
+|---|---|
+| Tested code | `bf2767a` (GameOfLife PR 163, with `main` `a9ad716`, which has PR 165) |
+| Engine | `7ab8020` (GameEngine `main`, PR 843 merged) |
+| CI run | [52513764763](https://github.com/The-Running-Dev/SubZeroDev.GameOfLife/actions/runs/52513764763) (web and Windows), content job 267 tests |
+| Results | Web: 54 unit tests and 96 browser tests passed, 8 skipped (phone copies of keyboard and desktop-only tests). Windows: 56 host tests and 21 application tests passed |
+
+A later commit that changes only this report does not change what was tested.
+
 Browser tests run in Chromium on Linux at a desktop and a phone (390 px) viewport. Windows tests run the built
 application on a GitHub Windows runner, driven over remote debugging. Nothing below was done by a person.
 
@@ -33,7 +40,7 @@ application on a GitHub Windows runner, driven over remote debugging. Nothing be
 |---|---|---|---|
 | 1 | Builds and launches | Passed | `windows` job |
 | 2 | Loads its bundled client, no development server | Passed | same; the page is `https://fastlane.local` |
-| 3 | A new game starts and can be played | Passed | a whole won year, 378 actions |
+| 3 | A new game starts and can be played | Passed | a whole won year, 387 actions |
 | 4 | Save, close and reopen | Passed | the process is killed and started again |
 | 5 | The reopened game is byte-identical | Passed | the stored slot is unchanged after Continue; state equality with the web client is item 7 |
 | 6 | Damaged, unsupported and interrupted-write cases | Passed | `e2e-windows/host.spec.ts`; `host/tests` (each write step, two processes) |
@@ -42,27 +49,71 @@ application on a GitHub Windows runner, driven over remote debugging. Nothing be
 | 9 | Outside navigation and requests blocked; bad bridge messages refused | Passed | CL11 |
 | — | Two app instances on one save folder; a file changed on disk | Passed | `e2e-windows/host.spec.ts` |
 | — | A locked file and an unreadable entry: other saves and New game still work | Passed | `e2e-windows/host.spec.ts`; access denied by permissions was not set up on Windows |
-| — | Closing the window with unsaved progress | Passed as far as the window staying open | the Yes and No buttons of the question were **not** pressed |
+| — | Closing the window with unsaved progress: No keeps it open, Yes closes it | Passed, pressed by the test | `e2e-windows/host.spec.ts` sends the dialog the message a click sends; no person clicked |
 
-Also unverified, each with its steps and evidence in [`host/README.md`](../host/README.md#acceptance-by-hand):
-the native export and import dialogs, the buttons of the close question, and developer-tools keys and right-click in a release build. So Windows
-acceptance is **not complete**.
+## Thefts, mugging and the microwave
+
+Each case starts from a save and is played in the browser (`e2e/thefts.spec.ts`, `e2e/findings.spec.ts`) and in
+the Windows application (`e2e-windows/host.spec.ts`). The theft cases must end in exactly the state the engine
+reaches by the same steps, so the two clients agree with each other and with what is stored.
+
+| Case | Save | Shown before choosing |
+|---|---|---|
+| Theft reported and written off, with enough to recover | real campaign | what comes back, or that nothing does |
+| Theft under $8, reported: nothing comes back | real campaign | $2.00 taken, nothing offered back |
+| Mugging gone after, recovered and lost | real campaign | $30.00 taken, $30.00 back if it works |
+| Theft as the last week ends: taken before the goals are judged | real campaign | no response: the game is over |
+| Two pickpockets waiting at once, answered differently | **altered** (below) | $20.00 and $12.00, each on its own card |
+| Microwave fixed and put up with | real campaign | the stress each choice costs |
+
+An outstanding response is carried across a page reload, and in Windows across a killed process, both before and
+after it is answered. "Go after them" and "Let them keep it" are the mugging choices; their ids are unchanged
+(`run-away`, `hand-over-wallet`).
+
+The published campaign cannot make two pickpockets wait at once: nothing schedules one and the cooldown outlasts
+a week. That case uses a save altered to hold two already due, so it shows the engine and screens handle it, not
+that a player can meet it.
+
+## Save compatibility and replay
+
+| Check | Result | Evidence |
+|---|---|---|
+| A 0.1.0 save loads into a new slot, the original stays, no history is offered | Passed | `test/cases.test.ts`, `src/campaigns/stable-life.migration.test.ts`, `stable-life.history.test.ts` |
+| A save too old to migrate is refused and left alone | Passed | `test/cases.test.ts` |
+| The same seed and actions reach the same state; a save continues identically | Passed | `test/session.test.ts`, `src/campaigns/stable-life.playthrough.test.ts` |
+| A week charges the time and money the plan showed, over three played years | Passed | `src/campaigns/stable-life.charged.test.ts` (§7 check 3) |
+| A failed maintenance check charges what was shown and leaves the clock | Passed | same file, case P4, on a fixture: the published campaign checks no maintenance |
+
+## Left for a person
+
+Exact steps and the evidence to keep are in [`host/README.md`](../host/README.md#acceptance-by-hand).
+
+1. A complete game played by hand, with screenshots (§7 check 8).
+2. The native export and import dialogs.
+3. Playing with the network adapter off.
+4. Developer tools blocked in a release build (keys and right-click).
+
+Windows acceptance is **not complete** until these are recorded.
+
+## Open gameplay decision
+
+A choice event that fires as the last week ends, such as overtime or flu, is never answered and does nothing. A
+theft still happens, because it takes the money as it fires. This is kept as it is until Ben decides otherwise.
+
+## Display limits
+
+O37 (words from keys) is held by source checks in `test/boundaries.test.ts`, not a browser test. A value with no
+words of its own is still worded from its identifier. A loss caused by an event is shown on the event's card and
+in the week's report; the report line does not name the event.
 
 ## Measurements
 
 | Measure | Browser (Linux CI) | Windows CI |
 |---|---|---|
-| Largest save seen | 46,692 characters (limit 2 Mi, about 45 times that) | 41,832 (won year) |
-| Slowest single action | 290 ms | 222 ms |
-| Reload and open a saved game | 106–227 ms | not recorded |
-| Write a finished year's save, 20 writes | median ≤ 1 ms, worst 3 ms | median 12 ms, worst 36 ms |
+| Largest save seen | 45,794 characters (limit 2 Mi, about 45 times that) | 42,692 (won year) |
+| Slowest single action | 255 ms | 222 ms |
+| Reload and open a saved game | 118–329 ms | not recorded |
+| Write a finished year's save, 20 writes | median ≤ 2 ms, worst 42 ms | median 13 ms, worst 19 ms |
 
 Screenshots from the Windows job are in its `windows-acceptance` artifact; the browser
 job keeps its own as `browser-acceptance`.
-
-## First independent pass, client findings
-
-C-1 to C-4 and criteria O2, O5, O6, O8, O17, O21, O28, O30 have browser tests in `e2e/findings.spec.ts` or
-`e2e/full-game.spec.ts`. O37 is held by a source check in `test/boundaries.test.ts`, not a browser test; values such
-as career tiers and qualification levels are still worded from their identifiers. Event choices show time, money
-and chance only, and a loss caused by an event does not name the event.

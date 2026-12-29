@@ -23,13 +23,34 @@ and is not written or removed. Removing a damaged slot moves it into `saves\quar
 
 ## Acceptance by hand
 
-The `windows` job in `.github/workflows/client.yml` automates the rest. These need a person, and are
-**unverified** until someone records them. Use a release build (no `TestBuild`).
+The `windows` job in `.github/workflows/client.yml` automates the rest, including both buttons of the close
+question (pressed by the test, not clicked by a person). The four checks below need a person, and are
+**unverified** until someone records them.
 
-| Check | Steps | Evidence |
+Build a release copy of the commit being accepted on a Windows PC with Git, Node 24, .NET 10 and the WebView2
+runtime. In PowerShell:
+
+```powershell
+git clone --recurse-submodules https://github.com/The-Running-Dev/SubZeroDev.GameOfLife.git
+cd SubZeroDev.GameOfLife
+git checkout <commit>
+git submodule update --init --recursive
+npm run setup
+npm ci
+npm --prefix client ci
+npm --prefix client run build
+dotnet build host/src/FastLane.Host -c Release
+.\host\src\FastLane.Host\bin\Release\net10.0-windows\LifeInTheFastLane.exe
+```
+
+For the web client, in a second window: `npm --prefix client run preview`, then open <http://localhost:4173>.
+
+| Check | Steps | Evidence to keep |
 |---|---|---|
-| Truly offline | Turn the network adapter off, launch, play a week, close, reopen, Continue | Screenshot with the adapter off and week 2 |
-| Export dialog | Export, choose a folder, open the file in the web client with "Import a save" | The file, and a screenshot of the imported game |
-| Import dialog | Export from the web client, "Import a save" in the app | Screenshot of the imported game |
-| Close with unsaved progress | Hold the slot's `.lock` file open in another program, make a move, close the window; answer No, then close again and answer Yes | Screenshot of the question and of the app still open |
-| Release developer tools | Press F12 and Ctrl+Shift+I; right-click (CI checks only that no debug port opens) | Screenshot showing nothing opened |
+| A full game by hand | In the app, press "New game" and play to the ending: each week plan actions, answer any event, press "End week". Note anything unclear or wrong. Screenshot the first week, a mid-game week, an event and the ending | The screenshots, the seed if one was typed, and the exported save |
+| Export dialog | In the app press "Export", choose a folder and save. In the web client press "Import a save" and pick that file. Then repeat in the app and press Cancel | Screenshot of the dialog and of the same week in the web client |
+| Import dialog | In the web client press "Export". In the app go to the title screen, press "Import a save" and pick that file. Then repeat and press Cancel | Screenshot of the dialog and of the imported game |
+| Truly offline | Close the app. Turn the network adapter off (Settings, Network and internet). Launch, play a week, close, launch again, press "Continue" | Screenshot showing the adapter off and week 2 |
+| Developer tools | In the release build press F12 and Ctrl+Shift+I, and right-click the page | Screenshot showing nothing opened |
+
+Saves are in `%LOCALAPPDATA%\LifeInTheFastLane\saves`; rename that folder first to start clean without losing it.
