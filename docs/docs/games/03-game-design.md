@@ -867,6 +867,39 @@ the end-of-week resolution to be suspendable and resumable, which is both
 significant machinery and the most likely place for replay determinism to quietly
 break.
 
+Some events that ask for a decision also do something as they arrive, at the end
+of week N, before goals and failure are judged. The answer in week N+1 can win part
+of it back, and no answer is chosen for the player. In Stable Life:
+
+| Event | On arrival | What the answer then does |
+|---|---|---|
+| Flu | health −10, energy −4 | stay in bed: health +7. Power through: energy −8 |
+| Dental emergency | health −6 | pay: health +14. Endure: stress +9 |
+| Broken boiler | health −4 | plumber: stress −2, health +4. Coat: stress +8 |
+| A friend's favour | happiness −4 | help: happiness +11, energy −8. Excuse: the friendship cools |
+| Broken fridge | happiness −3 | replace: stress −2, happiness +3. Live without: stress +4 |
+
+The two thefts work the same way with money and stress.
+
+**The last week.** There is no week N+1, so an event arriving as the final week ends
+is never answered: what it did on arrival stands and nothing is won back. A player
+who would have finished at health 62 finishes at 52 after the flu, short of the 60
+the goal asks. Other events that ask for a decision, such as overtime, do nothing
+if they arrive then.
+
+**Victory and failure.** A week is judged in this order: events, then goals, then
+failure, and a goal and a failure met together count as a win. Any of the five can
+therefore block or delay a win that the week would otherwise have brought, by
+dropping health or happiness below the goal. In an earlier week the game goes on,
+and a later week can still win. It cannot turn a winning week into a failed one: the goal needs health of
+at least 60, no arrival takes more than 10, and failure needs health 0. A player
+whose health is 10 or less when the flu arrives is finished by it (6 or less for the
+dentist, 4 or less for the boiler) before being asked. With an ordinary week's own
+losses, that is about 13, 9 and 7 on screen as the week starts.
+
+**Where the sums differ.** An answer gives back its whole amount even where the harm
+stopped at 0, and the earlier harm is seen by that week's thresholds.
+
 ### 11.6 Event Chains
 
 One event may schedule or unlock another.

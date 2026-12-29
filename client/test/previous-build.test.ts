@@ -36,7 +36,15 @@ it("loads a previous build's save unchanged, and plays on to the state that buil
   expect(state(game.exportEnvelope())).toEqual(state(recorded.worked));
   expect((await view()).planning.borrowing).toMatchObject({ limitCents: 0, recentPayCents: [] });
   for (const step of recorded.rest) expect((await game.submit(step.actionId, step.params)).ok).toBe(true);
-  expect(comparable(state(game.exportEnvelope()))).toEqual(comparable(state(recorded.later)));
+  // One thing differs on purpose. The waiting toothache now does its harm before the week's actions, so
+  // exercise wins it back, where it used to be wasted at full health and the harm landed after. The
+  // counters count changes made, so they move with it.
+  const expected = comparable(state(recorded.later)) as { kindState: { player: { needs: { health: number }; counters: Record<string, number> } } };
+  expected.kindState.player.needs.health += 6;
+  expected.kindState.player.counters["action_exercise"]! += 2;
+  expected.kindState.player.counters["action_respond_to_event"]! += 2;
+  expected.kindState.player.counters["event_effect"]! -= 1;
+  expect(comparable(state(game.exportEnvelope()))).toEqual(expected);
   expect((await view()).planning.borrowing!.limitCents).toBeGreaterThan(0);
 });
 

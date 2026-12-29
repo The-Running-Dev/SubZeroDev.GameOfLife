@@ -1619,6 +1619,18 @@
           "conditions": {
             "all": []
           },
+          "automaticOutcome": {
+            "effects": [
+              {
+                "target": "player.needs.happiness",
+                "operation": "subtract",
+                "value": 3,
+                "sourceId": "event-appliance-breaks"
+              }
+            ],
+            "rewards": [],
+            "messages": []
+          },
           "choices": [
             {
               "id": "replace-it",
@@ -1632,6 +1644,12 @@
                         "target": "player.needs.stress",
                         "operation": "subtract",
                         "value": 2,
+                        "sourceId": "event-appliance-breaks"
+                      },
+                      {
+                        "target": "player.needs.happiness",
+                        "operation": "add",
+                        "value": 3,
                         "sourceId": "event-appliance-breaks"
                       }
                     ],
@@ -1658,12 +1676,6 @@
                         "target": "player.needs.stress",
                         "operation": "add",
                         "value": 4,
-                        "sourceId": "event-appliance-breaks"
-                      },
-                      {
-                        "target": "player.needs.happiness",
-                        "operation": "subtract",
-                        "value": 3,
                         "sourceId": "event-appliance-breaks"
                       }
                     ],
@@ -2396,6 +2408,18 @@
             "operator": "greater_than",
             "value": 8
           },
+          "automaticOutcome": {
+            "effects": [
+              {
+                "target": "player.needs.health",
+                "operation": "subtract",
+                "value": 4,
+                "sourceId": "event-boiler-gives-up"
+              }
+            ],
+            "rewards": [],
+            "messages": []
+          },
           "choices": [
             {
               "id": "call-a-plumber",
@@ -2409,6 +2433,12 @@
                         "target": "player.needs.stress",
                         "operation": "subtract",
                         "value": 2,
+                        "sourceId": "event-boiler-gives-up"
+                      },
+                      {
+                        "target": "player.needs.health",
+                        "operation": "add",
+                        "value": 4,
                         "sourceId": "event-boiler-gives-up"
                       }
                     ],
@@ -2435,12 +2465,6 @@
                         "target": "player.needs.stress",
                         "operation": "add",
                         "value": 8,
-                        "sourceId": "event-boiler-gives-up"
-                      },
-                      {
-                        "target": "player.needs.health",
-                        "operation": "subtract",
-                        "value": 4,
                         "sourceId": "event-boiler-gives-up"
                       }
                     ],
@@ -2599,6 +2623,24 @@
             "operator": "less_than",
             "value": 70
           },
+          "automaticOutcome": {
+            "effects": [
+              {
+                "target": "player.needs.health",
+                "operation": "subtract",
+                "value": 10,
+                "sourceId": "event-winter-flu"
+              },
+              {
+                "target": "player.needs.energy",
+                "operation": "subtract",
+                "value": 4,
+                "sourceId": "event-winter-flu"
+              }
+            ],
+            "rewards": [],
+            "messages": []
+          },
           "choices": [
             {
               "id": "stay-in-bed",
@@ -2610,14 +2652,8 @@
                     "effects": [
                       {
                         "target": "player.needs.health",
-                        "operation": "subtract",
-                        "value": 3,
-                        "sourceId": "event-winter-flu"
-                      },
-                      {
-                        "target": "player.needs.energy",
-                        "operation": "subtract",
-                        "value": 4,
+                        "operation": "add",
+                        "value": 7,
                         "sourceId": "event-winter-flu"
                       }
                     ],
@@ -2641,15 +2677,9 @@
                   "outcome": {
                     "effects": [
                       {
-                        "target": "player.needs.health",
-                        "operation": "subtract",
-                        "value": 10,
-                        "sourceId": "event-winter-flu"
-                      },
-                      {
                         "target": "player.needs.energy",
                         "operation": "subtract",
-                        "value": 12,
+                        "value": 8,
                         "sourceId": "event-winter-flu"
                       }
                     ],
@@ -2680,6 +2710,18 @@
           "conditions": {
             "all": []
           },
+          "automaticOutcome": {
+            "effects": [
+              {
+                "target": "player.needs.health",
+                "operation": "subtract",
+                "value": 6,
+                "sourceId": "event-dental-emergency"
+              }
+            ],
+            "rewards": [],
+            "messages": []
+          },
           "choices": [
             {
               "id": "pay-for-treatment",
@@ -2693,7 +2735,7 @@
                       {
                         "target": "player.needs.health",
                         "operation": "add",
-                        "value": 8,
+                        "value": 14,
                         "sourceId": "event-dental-emergency"
                       }
                     ],
@@ -2716,12 +2758,6 @@
                 {
                   "outcome": {
                     "effects": [
-                      {
-                        "target": "player.needs.health",
-                        "operation": "subtract",
-                        "value": 6,
-                        "sourceId": "event-dental-emergency"
-                      },
                       {
                         "target": "player.needs.stress",
                         "operation": "add",
@@ -2772,6 +2808,18 @@
               }
             }
           },
+          "automaticOutcome": {
+            "effects": [
+              {
+                "target": "player.needs.happiness",
+                "operation": "subtract",
+                "value": 4,
+                "sourceId": "event-friend-needs-a-favor"
+              }
+            ],
+            "rewards": [],
+            "messages": []
+          },
           "choices": [
             {
               "id": "help-out",
@@ -2784,7 +2832,7 @@
                       {
                         "target": "player.needs.happiness",
                         "operation": "add",
-                        "value": 7,
+                        "value": 11,
                         "sourceId": "event-friend-needs-a-favor"
                       },
                       {
@@ -2818,14 +2866,7 @@
               "outcomes": [
                 {
                   "outcome": {
-                    "effects": [
-                      {
-                        "target": "player.needs.happiness",
-                        "operation": "subtract",
-                        "value": 4,
-                        "sourceId": "event-friend-needs-a-favor"
-                      }
-                    ],
+                    "effects": [],
                     "rewards": [
                       {
                         "type": "relationship",
@@ -4388,13 +4429,13 @@
     "stable-life.event.apartment-viewing-offered.title": "A Studio Comes Free",
     "stable-life.event.appliance-breaks.choice.live-without": "Live without it",
     "stable-life.event.appliance-breaks.choice.replace-it": "Replace it ($35)",
-    "stable-life.event.appliance-breaks.description": "It gives one last hum and stops. Everything in it has opinions about that now.",
+    "stable-life.event.appliance-breaks.description": "It gives one last hum and stops. Everything in it has opinions about that now. The loss is already felt. A replacement would make up for some of it.",
     "stable-life.event.appliance-breaks.outcome.lived-without": "You now keep the milk on the windowsill and hope.",
     "stable-life.event.appliance-breaks.outcome.replaced": "A replacement hums in the corner. It sounds confident.",
     "stable-life.event.appliance-breaks.title": "The Fridge Dies",
     "stable-life.event.boiler-gives-up.choice.call-a-plumber": "Call a plumber ($120)",
     "stable-life.event.boiler-gives-up.choice.wear-a-coat": "Wear a coat indoors",
-    "stable-life.event.boiler-gives-up.description": "It had been making the noise for weeks. The noise has stopped, which is worse.",
+    "stable-life.event.boiler-gives-up.description": "It had been making the noise for weeks. The noise has stopped, which is worse. The cold is already in. Heat would chase some of it out.",
     "stable-life.event.boiler-gives-up.outcome.coat": "You sleep in the coat. The coat has not complained.",
     "stable-life.event.boiler-gives-up.outcome.repaired": "Heat returns, along with an invoice of similar warmth.",
     "stable-life.event.boiler-gives-up.title": "The Boiler Gives Up",
@@ -4412,7 +4453,7 @@
     "stable-life.event.credential-recognized.title": "Someone Noticed",
     "stable-life.event.dental-emergency.choice.endure-it": "Endure it",
     "stable-life.event.dental-emergency.choice.pay-for-treatment": "Pay the dentist ($150)",
-    "stable-life.event.dental-emergency.description": "A tooth that had been managing quietly for years decides to stop managing.",
+    "stable-life.event.dental-emergency.description": "A tooth that had been managing quietly for years decides to stop managing. It already hurts. Treatment would undo the damage, and then some.",
     "stable-life.event.dental-emergency.outcome.endured": "You now chew on one side, permanently and with dignity.",
     "stable-life.event.dental-emergency.outcome.treated": "The tooth is quiet. The wallet has taken over.",
     "stable-life.event.dental-emergency.title": "Dental Emergency",
@@ -4421,7 +4462,7 @@
     "stable-life.event.employee-of-the-month.title": "Employee of the Month",
     "stable-life.event.friend-needs-a-favor.choice.beg-off": "Make an excuse",
     "stable-life.event.friend-needs-a-favor.choice.help-out": "Give up the Saturday",
-    "stable-life.event.friend-needs-a-favor.description": "Priya asks for a Saturday. She has never asked for a Saturday before.",
+    "stable-life.event.friend-needs-a-favor.description": "Priya asks for a Saturday. She has never asked for a Saturday before. You already feel bad at the thought of saying no.",
     "stable-life.event.friend-needs-a-favor.outcome.declined": "Priya says it is fine, in the voice used for things that are not.",
     "stable-life.event.friend-needs-a-favor.outcome.helped": "It was mostly boxes. Priya will remember the boxes.",
     "stable-life.event.friend-needs-a-favor.title": "A Friend Needs a Favor",
@@ -4528,7 +4569,7 @@
     "stable-life.event.tutor-offers-extra-session.title": "An Extra Session",
     "stable-life.event.winter-flu.choice.power-through": "Power through",
     "stable-life.event.winter-flu.choice.stay-in-bed": "Stay in bed",
-    "stable-life.event.winter-flu.description": "Everyone at work had it. Now it is your turn, and the week has other plans.",
+    "stable-life.event.winter-flu.description": "Everyone at work had it. Now it is your turn, and the week has other plans. It has already helped itself to your health. Bed would win some of that back.",
     "stable-life.event.winter-flu.outcome.powered-through": "You attend everything and remember none of it.",
     "stable-life.event.winter-flu.outcome.rested": "You recover at the traditional speed.",
     "stable-life.event.winter-flu.title": "Winter Flu",

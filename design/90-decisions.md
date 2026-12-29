@@ -967,3 +967,18 @@ Context: The owner decided difficulty and rival personality are chosen separatel
 Chosen: One campaign per difficulty and personality, built from Stable Life. Hard gives the rival +30 cooking, +30 programming and +30 discipline. Rival progress is measured against a player who only works, over 104 seeds, because a player who wins early cuts the rival's year short.
 Rejected: **New-game options in the engine**, a contract change for the same choice. **Starting cash on Hard**, which the engine refuses and the owner did not want for a win rate. **Exact win rates as test thresholds**, which the owner ruled out; the tests hold that Standard is a contest and Hard is harder on each seed set.
 Reversibility: cheap; balance is measured again after savings, raises and performance.
+
+### 2026-12-29 — Harmful events act at once
+
+Context: an event that only offered choices did nothing until answered, so one firing in the last week was never applied: a player at health 62 met the flu and still won. The owner chose "harmful events act at once".
+Chosen: the flu, dental emergency, broken boiler, friend's favour and broken fridge take their harm to health and happiness in an `automaticOutcome`, in every week, and their answers give part back, as the thefts do. Stress stays on the answers, since no amount is common to both and it is not a goal. The flu takes the 4 energy both answers share, and powering through takes the other 8. No answer is chosen for the player. Because the harm now lands before the week's actions, anything that week does to a need acts on the reduced figure: exercise can win back harm that it would have wasted at full health. Consequences accepted: where happiness stops at 0 the generous answer still gives back its whole amount (up to 4 points more for the favour, 3 for the fridge); health gives back up to 3 more when stress of 80 or more takes it to 0 in the answer week; a save from before, waiting at low health, can end healthier (largest differences found in the tested range: 6 flu, 6 dentist, 3 boiler), and in a few the old build ended the game where this one plays on (flu ending at 7 health, boiler at 4); the free favour and fridge answers can cost 5 more stress; any of the five can block or delay a win; and a flu that finds health at 10 or less when it arrives ends the game even for a player who would have stayed in bed.
+Rejected: choosing an answer for the player in the last week, which decides for them; harm only in the last week, which makes one week play by other rules; taking the whole free-answer stress or energy on arrival, which lets a clamped need give back more than was taken; changing the engine or the pin.
+Deferred: the engine records the money taken by an event and pays back no more (`takenCents`), but keeps no such record for a need. A recorded need loss with a capped give-back would remove both happiness edges.
+Reversibility: cheap
+
+### 2026-12-29 — Ordinary CI runs the release check
+
+Context: `release:check` ran only from the publishing workflow (a tag or a manual start), so CI had never run it and no test showed it refusing a release.
+Chosen: a test runs the check's command line as a child process, against the repository and against release records it writes to a temporary directory, so it runs wherever `npm test` does and publishes nothing. The script takes optional releases and content directories for that. `release.yml` is unchanged.
+Rejected: a `release:check` step in ordinary CI, which fails on every development version.
+Reversibility: cheap

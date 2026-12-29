@@ -128,10 +128,11 @@ Exact steps and the evidence to keep are in [`host/README.md`](../host/README.md
 
 Windows acceptance is **not complete** until these are recorded.
 
-## Open gameplay decision
+## Events that arrive in the last week
 
-A choice event that fires as the last week ends, such as overtime or flu, is never answered and does nothing. A
-theft still happens, because it takes the money as it fires. This is kept as it is until Ben decides otherwise.
+The flu, the dentist, the boiler, the friend's favour and the fridge take their harm as they fire, so it stands
+in the last week (the owner's decision). Other choice events, such as overtime, are never answered there and do
+nothing. Stress, and the flu's extra energy from powering through, come with the answer.
 
 ## Borrowing on an older save
 
