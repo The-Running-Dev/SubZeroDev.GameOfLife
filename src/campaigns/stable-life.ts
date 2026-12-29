@@ -1141,7 +1141,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
           uniformRequirement,
           {
             type: "skill",
-            condition: { field: "player.skills.programming", operator: "greater_or_equal", value: 55 },
+            condition: { field: "player.skills.programming", operator: "greater_or_equal", value: 30 },
             failureCode: "requirement_unmet",
             messageKey: "stable-life.job.infrastructure-engineer.requirement.programming",
           },
@@ -1171,7 +1171,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
       uniformRequirement,
       {
         type: "skill",
-        condition: { field: "player.skills.programming", operator: "greater_or_equal", value: 55 },
+        condition: { field: "player.skills.programming", operator: "greater_or_equal", value: 30 },
         failureCode: "requirement_unmet",
         messageKey: "stable-life.job.infrastructure-engineer.requirement.programming",
       },
@@ -1182,7 +1182,15 @@ const jobs: SimulationCampaignSource["jobs"] = [
         toJobId: "job-wifi-scapegoat",
         minimumWeeksInRole: 16,
         minimumPerformance: 65,
-        requirements: [uniformRequirement],
+        requirements: [
+          uniformRequirement,
+          {
+            type: "skill",
+            condition: { field: "player.skills.management", operator: "greater_or_equal", value: 45 },
+            failureCode: "requirement_unmet",
+            messageKey: "stable-life.job.wifi-scapegoat.requirement.management",
+          },
+        ],
         contested: true,
         baseChance: 35,
       },
@@ -1205,10 +1213,21 @@ const jobs: SimulationCampaignSource["jobs"] = [
     tier: "senior",
     schedule: { weeklyTimeCost: 8, flexibility: 40 },
     compensation: { baseWeeklyPayCents: WAGE_TABLE_CENTS.senior },
-    requirements: [uniformRequirement],
+    // "Track record plus reputation": the management a degree module gives, above what the
+    // professional tier asks, and a check that usually says no.
+    requirements: [
+      uniformRequirement,
+      {
+        type: "skill",
+        condition: { field: "player.skills.management", operator: "greater_or_equal", value: 45 },
+        failureCode: "requirement_unmet",
+        messageKey: "stable-life.job.wifi-scapegoat.requirement.management",
+      },
+    ],
     performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 },
     promotionPaths: [],
     terminationRules: [attendanceRule],
+    hiringCheck: { skill: "management", difficulty: 70 },
     contested: true,
     positionsAvailable: 1,
     tags: ["career-clerical"],

@@ -927,4 +927,9 @@ Context: review of PR 165. Both thefts were settled by the answer, a week later:
 Chosen: the event's `automaticOutcome` takes the money and the stress as it fires, and its choices only give back, under the engine's `corrections: "apply"` rule. Reporting a pickpocket returns what was taken less $8 (`keepCents`); a successful run from a mugging returns all of it and its stress. The mugging is included because it had the same three faults. Stress moves into `automaticOutcome` so that a game ending that week keeps it. The engine states what each answer brings, and the client shows that rather than working it out.
 Rejected: the loss as an answer's price, which would gate the free answer on cash; a fixed refund of $12, which gives money back that was never taken when less than $20 was held; settling unanswered choices when a game ends, which decides for the player; theft accounting in the client, which would be a second set of rules.
 Not changed: events that only offer choices still do nothing until answered, so one that fires in the last week is never applied.
+
+### 2026-12-28 — Every job can be taken, and the top job asks for management
+Context: the only programming course raises the skill to 30, so the infrastructure engineer (55) could never be taken. The Wi-Fi job paid $780 for a uniform and no hiring check, against its own description.
+Chosen: infrastructure asks programming 30 and keeps its check at difficulty 60. The Wi-Fi job asks management 45, the most a course gives, by application and by promotion, with a check at difficulty 70. A test holds every job requirement to what the content can give.
+Rejected: a second programming course, which is new content; programming 60 for the Wi-Fi job, which nothing reaches.
 Reversibility: cheap
