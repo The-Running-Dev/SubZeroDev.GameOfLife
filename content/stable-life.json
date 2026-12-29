@@ -323,7 +323,7 @@
                   "condition": {
                     "field": "player.skills.programming",
                     "operator": "greater_or_equal",
-                    "value": 55
+                    "value": 30
                   },
                   "failureCode": "requirement_unmet",
                   "messageKey": "stable-life.job.infrastructure-engineer.requirement.programming"
@@ -389,7 +389,7 @@
               "condition": {
                 "field": "player.skills.programming",
                 "operator": "greater_or_equal",
-                "value": 55
+                "value": 30
               },
               "failureCode": "requirement_unmet",
               "messageKey": "stable-life.job.infrastructure-engineer.requirement.programming"
@@ -420,6 +420,16 @@
                   },
                   "failureCode": "requirement_unmet",
                   "messageKey": "stable-life.job.requirement.uniform"
+                },
+                {
+                  "type": "skill",
+                  "condition": {
+                    "field": "player.skills.management",
+                    "operator": "greater_or_equal",
+                    "value": 45
+                  },
+                  "failureCode": "requirement_unmet",
+                  "messageKey": "stable-life.job.wifi-scapegoat.requirement.management"
                 }
               ],
               "contested": true,
@@ -477,6 +487,16 @@
               },
               "failureCode": "requirement_unmet",
               "messageKey": "stable-life.job.requirement.uniform"
+            },
+            {
+              "type": "skill",
+              "condition": {
+                "field": "player.skills.management",
+                "operator": "greater_or_equal",
+                "value": 45
+              },
+              "failureCode": "requirement_unmet",
+              "messageKey": "stable-life.job.wifi-scapegoat.requirement.management"
             }
           ],
           "performance": {
@@ -497,6 +517,10 @@
               "messageKey": "stable-life.job.termination.attendance"
             }
           ],
+          "hiringCheck": {
+            "skill": "management",
+            "difficulty": 70
+          },
           "contested": true,
           "positionsAvailable": 1,
           "tags": [
@@ -4266,6 +4290,10 @@
       "planValidation": "strict",
       "housingEffects": "weekly",
       "debtInterestBasisPointsPerWeek": 100,
+      "borrowing": {
+        "payWeeks": 4,
+        "percentOfPay": 50
+      },
       "traitEffects": "apply",
       "locationGatedActions": [
         "eat",
@@ -4579,7 +4607,7 @@
     "stable-life.job.dishwasher.description": "Entry tier. No credential required, per §6.1 — just a sink and a willingness.",
     "stable-life.job.dishwasher.title": "Dishwasher",
     "stable-life.job.infrastructure-engineer.description": "Professional tier. §6.4: open positions here are finite and competed for.",
-    "stable-life.job.infrastructure-engineer.requirement.programming": "Infrastructure work needs Programming 55.",
+    "stable-life.job.infrastructure-engineer.requirement.programming": "Infrastructure work needs Programming 30.",
     "stable-life.job.infrastructure-engineer.title": "Infrastructure Engineer",
     "stable-life.job.line-cook.description": "Skilled tier — §6.1's \"demonstrated skill\" is the Cooking skill, per §6.2's requirements list.",
     "stable-life.job.line-cook.requirement.cooking": "Line cooks need Cooking 25.",
@@ -4595,6 +4623,7 @@
     "stable-life.job.systems-administrator.title": "Systems Administrator",
     "stable-life.job.termination.attendance": "You have been absent often enough that the absence has been made permanent.",
     "stable-life.job.wifi-scapegoat.description": "Senior tier — §6.1: scarce, track record plus reputation. §6.6's own joke ending for this chain.",
+    "stable-life.job.wifi-scapegoat.requirement.management": "Being blamed at this level needs Management 45.",
     "stable-life.job.wifi-scapegoat.title": "Person Blamed When Wi-Fi Stops",
     "stable-life.location.bank.description": "Two hops from Home, which is exactly as far as money should be.",
     "stable-life.location.bank.name": "Bank",

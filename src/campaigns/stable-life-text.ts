@@ -89,7 +89,7 @@ export const NESTED_TEXT: ReadonlyArray<{ key: string; text: string }> = Object.
   "stable-life.event.winter-flu.choice.stay-in-bed": "Stay in bed",
   "stable-life.event.winter-flu.outcome.powered-through": "You attend everything and remember none of it.",
   "stable-life.event.winter-flu.outcome.rested": "You recover at the traditional speed.",
-  "stable-life.job.infrastructure-engineer.requirement.programming": "Infrastructure work needs Programming 55.",
+  "stable-life.job.infrastructure-engineer.requirement.programming": "Infrastructure work needs Programming 30.",
   "stable-life.job.line-cook.requirement.cooking": "Line cooks need Cooking 25.",
   "stable-life.job.requirement.uniform": "You need a work uniform.",
   "stable-life.job.shift-supervisor.requirement.management": "Supervising needs Management 40.",
@@ -98,4 +98,5 @@ export const NESTED_TEXT: ReadonlyArray<{ key: string; text: string }> = Object.
   "stable-life.event.mugging-attempt.outcome.caught": "You do not run fast enough. This is noted by all parties.",
   "stable-life.event.late-tax-filing-notice.outcome.forgotten": "The Department loses its own copy. This is not discussed.",
   "stable-life.event.job-interview-invitation.outcome.stumbled": "The interview went surprisingly well. So, unfortunately, did the next one.",
+  "stable-life.job.wifi-scapegoat.requirement.management": "Being blamed at this level needs Management 45.",
 }).map(([key, text]) => ({ key, text }));

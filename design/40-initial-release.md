@@ -390,34 +390,55 @@ hold bare state, and `deserialize` neither migrates nor checks the kind version.
 interface SlotRecord {
   slotFormat: 1;
   slotId: string;
-  generation: number;   // 1 on the first write, +1 on each later one
+  generation: number;   // 1 on the first write, +1 on each later one; not used to decide anything
+  revision?: string;    // fresh and random on every write; absent from records an earlier build wrote
   current: string;      // SaveEnvelope
   previous?: string;    // the envelope `current` replaced
   savedAt: string;
 }
 
+// An opaque string a storage returns for exactly what it read. It identifies the stored bytes, so it changes
+// when they change by any route, and no two writes share it, even across a delete and a re-creation.
+type Revision = string;
+
 interface SaveStorage {
-  list(): Promise<readonly SlotSummary[]>;   // each with its status
+  list(): Promise<readonly SlotSummary[]>;   // each with its status; one bad slot never fails the list
   read(slotId: string): Promise<ReadResult>;
-  write(slotId: string, envelope: string, expectedGeneration: number): Promise<number>; // 0 creates
-  remove(slotId: string, expectedGeneration: number | "damaged"): Promise<void>;
+  write(slotId: string, envelope: string, expected: Revision | null): Promise<Revision>; // null creates
+  remove(slotId: string, observed: Revision, mode: "delete" | "quarantine"): Promise<void>;
 }
 
 type ReadResult =
-  | { status: "ok"; record: SlotRecord }
-  | { status: "recovered"; record: SlotRecord; cause: string }  // from the backup; the slot is damaged
-  | { status: "damaged"; cause: string }                        // nothing usable
+  | { status: "ok"; record: SlotRecord; revision: Revision }
+  | { status: "recovered"; record: SlotRecord; cause: string; revision: Revision }  // from the backup
+  | { status: "damaged"; cause: string; revision: Revision }                        // nothing usable
+  | { status: "inaccessible"; cause: string }                                       // the bytes could not be read
   | { status: "absent" };
-}
 ```
 
+- A `Revision` is compared only by the storage that issued it and is never stored in an envelope or a record.
+  A slot id may be used again; its revisions are not.
+- `write` is atomic. It refuses with a conflict unless what is stored is exactly what `expected` names, and then
+  moves `current` to `previous` in the same step. So a caller only ever replaces bytes it has validated or
+  written itself.
+- `remove` is atomic and acts only on what `observed` names, so it can never take a later write or a
+  replacement. `delete` refuses a damaged slot; `quarantine` moves whatever it holds aside. A confirmation is
+  bound to the revision the player was shown, not to one read after they answer.
+- A slot that cannot be read is **inaccessible**, not absent: it is listed, it is never written, removed or
+  chosen for a new save, and it does not stop the other slots or a new game.
+- **Upgrade.** Records without `revision` are read as they are. Nothing is rewritten until the game is next
+  saved, and an earlier build ignores the extra field.
 - Each game has its own autosave slot, and Continue opens the newest. Manual saves are separate slots.
-- `write` is atomic. It refuses with a conflict when the stored generation is not the expected one, and otherwise
-  moves `current` to `previous` in the same step.
 - Commands and writes run one at a time. No further command is accepted until the last write succeeds. A failed
   write shows "not saved", offers a retry and an export of the unsaved envelope.
-- On a conflict (another tab or process wrote the slot) the client stops and offers to reload the stored game or
-  to keep its own as a new slot. It never merges and never overwrites.
+- **Unsaved progress is not dropped without being asked.** While the open game is unsaved, the session layer
+  refuses to replace or close it (menu, new game, load, import, reload after a conflict) unless the caller says
+  to discard it. The player may retry, keep it in a new slot, export it, discard it, or cancel. A failed or
+  cancelled step leaves the open game as it was. Closing the page or the window warns as far as the platform
+  allows; a killed process or a phone browser discarding a tab cannot be stopped.
+- On a conflict (another tab or process wrote, removed or re-created the slot, or its bytes changed) the client
+  stops and offers to reload the stored game or to keep its own as a new slot. It never merges and never
+  overwrites.
 
 **Loading.** Every envelope, stored or imported, passes a size check and then `loadGame`, which validates shape,
 checksum, identities and kind state, and migrates.
@@ -466,11 +487,11 @@ confirmation and moves its bytes to a quarantine the app never deletes.
 
 **Determinism.** Restoring without migration gives the same `serialize()` output as the state saved.
 
-**Browser storage.** IndexedDB, with the generation check and the write in one `readwrite` transaction, so two
+**Browser storage.** IndexedDB, with the revision check and the write in one `readwrite` transaction, so two
 tabs cannot both succeed. The client asks for persistent storage and says that export is the backup.
 
 **Windows storage.** One file per slot under `%LOCALAPPDATA%`, written to a temporary file in the same folder,
-flushed, then atomically replaced, keeping a `.bak`. The generation check and replace happen under an exclusive
+flushed, then atomically replaced, keeping a `.bak`. The revision check and replace happen under an exclusive
 per-slot lock, which also covers a second instance. A damaged or missing main file with a `.bak` is
 reported as `recovered`, and nothing is renamed or rewritten. A leftover temporary file is ignored.
 
@@ -492,6 +513,7 @@ follows the patterns Hollow Moon uses. Licensing, updater, installer framework a
   known type, and each gets one acknowledgement or typed error. Unknown, malformed or oversized messages are
   refused. The page never supplies a path: slot ids are checked against a fixed pattern.
 - The bridge carries `SaveStorage` and nothing else that writes. Envelopes are opaque strings to the host.
+  Besides it, the page tells the host whether the open game is unsaved, so closing the window can ask first.
 - Export and import go through native file dialogs.
 
 Hollow Moon is private and this repository is public, so the host is **written for this game, not copied**.

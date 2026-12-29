@@ -1,0 +1,71 @@
+name: Clients
+
+# The web client and the Windows host, built and exercised. The content gate stays in verify.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - uses: actions/setup-node@v5
+        with: { node-version: "24" }
+      - run: npm run setup
+      # The scripted players the browser tests replay live with the campaign sources.
+      - run: npm ci
+      - run: npm ci
+        working-directory: client
+      - run: npm run typecheck
+        working-directory: client
+      - run: npm test
+        working-directory: client
+      - run: npx playwright install --with-deps chromium
+        working-directory: client
+      - run: npm run test:e2e
+        working-directory: client
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: browser-acceptance
+          path: client/test-results
+          if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - uses: actions/setup-node@v5
+        with: { node-version: "24" }
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: "10.0.x" }
+      - run: npm run setup
+      - run: npm ci
+      - run: npm ci
+        working-directory: client
+      - run: npm run build
+        working-directory: client
+      - run: dotnet test host/tests/FastLane.Host.Core.Tests
+      # The release build first, kept aside, to check that it is locked down.
+      - run: dotnet build host/src/FastLane.Host -c Release -o host/out/release
+      - run: dotnet build host/src/FastLane.Host -c Release -p:TestBuild=true --no-incremental
+      - run: npx playwright install chromium
+        working-directory: client
+      - run: npm run test:windows
+        working-directory: client
+        env:
+          FASTLANE_EXE: ${{ github.workspace }}\host\src\FastLane.Host\bin\Release\net10.0-windows\LifeInTheFastLane.exe
+          FASTLANE_RELEASE_EXE: ${{ github.workspace }}\host\out\release\LifeInTheFastLane.exe
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: windows-acceptance
+          path: client/test-results
+          if-no-files-found: ignore
