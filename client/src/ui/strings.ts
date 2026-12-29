@@ -72,7 +72,7 @@ export const EN = {
   "banner.keep": "Keep this game in a new slot",
   "banner.reload": "Load the other one",
   "banner.export": "Export this game",
-  "banner.nearLimit": "This game is close to the largest size that can be saved. Every change to a plan adds to it. Export a copy while you can still play.",
+  "banner.nearLimit": "This game is close to the largest size that can be saved. Every change to a plan adds to it. Export a copy to keep one elsewhere.",
 
   "dialog.close": "Close",
   "dialog.carryOn": "Carry on",
@@ -89,7 +89,7 @@ export const EN = {
   "dialog.amount": "Enter an amount above zero, in dollars with no more than two decimals.",
   "dialog.seed": "A seed can be at most {max} characters. This one has {count}.",
   "dialog.fullTitle": "This game is at its largest size",
-  "dialog.full": "That step was not taken, and no more progress can be saved in this game. Everything before it is saved. Export it to keep a copy.",
+  "dialog.full": "That step was not taken, because the save would be too large to load again. Everything before it is saved. Ending the week may no longer fit; export the game to keep a copy.",
   "dialog.refusedEntry": "Planned item {number}: {reason}",
   "dialog.answerTitle": "Answer first",
   "dialog.answerOne": "An event is waiting for your answer. The week cannot end until then.",

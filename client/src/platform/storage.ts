@@ -86,7 +86,7 @@ export const MAX_ENVELOPE_CHARS = 2 * 1024 * 1024;
 
 export class SaveTooLargeError extends Error {
   constructor() {
-    super("This game has reached the largest size that can be saved, so that step was not taken. Everything before it is saved. Export the save to keep a copy.");
+    super("This game has reached the largest size that can be saved, so that step was not taken. Everything before it is saved.");
     this.name = "SaveTooLargeError";
   }
 }
