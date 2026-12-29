@@ -1695,6 +1695,53 @@ const events: SimulationCampaignSource["events"] = [
     ],
     tags: ["immediate"],
   },
+  // Only an owned microwave can misbehave: the third purchase with an event of its own, beside
+  // the bicycle and the neon sign (`design/41` O25). Added rather than gating an existing event,
+  // so a player who never buys one plays exactly the same year.
+  {
+    id: "event-microwave-objects",
+    category: "purchases",
+    title: { key: "stable-life.event.microwave-objects.title", text: "The Microwave Objects" },
+    description: {
+      key: "stable-life.event.microwave-objects.description",
+      text: "It now stops halfway through, with a hum that sounds personal. Dinner has opinions.",
+    },
+    weight: 6,
+    cooldownWeeks: 12,
+    conditions: {
+      exists: { collection: "player.inventory", where: { field: "definitionId", operator: "equals", value: "item-microwave" } },
+    },
+    choices: [
+      {
+        id: "get-it-fixed",
+        labelKey: "stable-life.event.microwave-objects.choice.get-it-fixed",
+        moneyCostCents: DOLLARS(20),
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "subtract", value: 2, sourceId: "event-microwave-objects" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.microwave-objects.outcome.fixed", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "put-up-with-it",
+        labelKey: "stable-life.event.microwave-objects.choice.put-up-with-it",
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "add", value: 3, sourceId: "event-microwave-objects" }],
+              rewards: [],
+              messages: [{ key: "stable-life.event.microwave-objects.outcome.endured", visible: true, tone: "absurd" }],
+            },
+          },
+        ],
+      },
+    ],
+    tags: ["immediate"],
+  },
   {
     id: "event-limited-time-sale",
     category: "purchases",
@@ -1763,11 +1810,48 @@ const events: SimulationCampaignSource["events"] = [
     // S16.3 — a second, distinct example of a cash-conditional event (S16.3 only requires
     // one; this one gates on cash being present at all rather than below a threshold).
     conditions: { field: "player.finances.cashCents", operator: "greater_than", value: 0 },
+    // The theft happens as the event fires, before the goals are judged, so later spending cannot
+    // change what was taken and a last week cannot lose it. Reporting then recovers all but $8
+    // (`keepCents`), which is the mitigation `design/41` O14 asks for.
     automaticOutcome: {
       effects: [{ target: "player.needs.stress", operation: "add", value: 8, sourceId: "event-pickpocketed" }],
       rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(20) }],
       messages: [{ key: "stable-life.event.pickpocketed.outcome.message", visible: true, tone: "negative" }],
     },
+    choices: [
+      {
+        id: "report-it",
+        labelKey: "stable-life.event.pickpocketed.choice.report-it",
+        timeCost: 1,
+        outcomes: [
+          {
+            outcome: {
+              effects: [{ target: "player.needs.stress", operation: "subtract", value: 4, sourceId: "event-pickpocketed" }],
+              rewards: [{
+                type: "money",
+                target: "player.finances.cashCents",
+                value: DOLLARS(12),
+                parameters: { keepCents: DOLLARS(8) },
+              }],
+              messages: [{ key: "stable-life.event.pickpocketed.outcome.reported", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+      {
+        id: "write-it-off",
+        labelKey: "stable-life.event.pickpocketed.choice.write-it-off",
+        outcomes: [
+          {
+            outcome: {
+              effects: [],
+              rewards: [],
+              messages: [{ key: "stable-life.event.pickpocketed.outcome.written-off", visible: true, tone: "neutral" }],
+            },
+          },
+        ],
+      },
+    ],
     tags: ["conditional"],
   },
   {
@@ -1781,6 +1865,12 @@ const events: SimulationCampaignSource["events"] = [
     weight: 4,
     cooldownWeeks: 12,
     conditions: { all: [] },
+    // As with the pickpocket, the wallet goes as the event fires; running well brings it back.
+    automaticOutcome: {
+      effects: [{ target: "player.needs.stress", operation: "add", value: 10, sourceId: "event-mugging-attempt" }],
+      rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(30) }],
+      messages: [{ key: "stable-life.event.mugging-attempt.outcome.taken", visible: true, tone: "negative" }],
+    },
     choices: [
       {
         id: "hand-over-wallet",
@@ -1788,10 +1878,8 @@ const events: SimulationCampaignSource["events"] = [
         outcomes: [
           {
             outcome: {
-              effects: [
-                { target: "player.needs.stress", operation: "add", value: 10, sourceId: "event-mugging-attempt" },
-              ],
-              rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(30) }],
+              effects: [],
+              rewards: [],
               messages: [
                 {
                   key: "stable-life.event.mugging-attempt.outcome.handed-over",
@@ -1811,16 +1899,19 @@ const events: SimulationCampaignSource["events"] = [
           {
             onDegree: ["success", "critical"],
             outcome: {
-              effects: [{ target: "player.needs.energy", operation: "subtract", value: 5, sourceId: "event-mugging-attempt" }],
-              rewards: [],
+              effects: [
+                { target: "player.needs.stress", operation: "subtract", value: 10, sourceId: "event-mugging-attempt" },
+                { target: "player.needs.energy", operation: "subtract", value: 5, sourceId: "event-mugging-attempt" },
+              ],
+              rewards: [{ type: "money", target: "player.finances.cashCents", value: DOLLARS(30) }],
               messages: [{ key: "stable-life.event.mugging-attempt.outcome.ran-away", visible: true, tone: "neutral" }],
             },
           },
           {
             onDegree: ["failure", "critical_failure"],
             outcome: {
-              effects: [{ target: "player.needs.stress", operation: "add", value: 10, sourceId: "event-mugging-attempt" }, { target: "player.needs.energy", operation: "subtract", value: 5, sourceId: "event-mugging-attempt" }],
-              rewards: [{ type: "money", target: "player.finances.cashCents", value: -DOLLARS(30) }],
+              effects: [{ target: "player.needs.energy", operation: "subtract", value: 5, sourceId: "event-mugging-attempt" }],
+              rewards: [],
               messages: [{ key: "stable-life.event.mugging-attempt.outcome.caught", visible: true, tone: "negative" }],
             },
           },
@@ -2348,7 +2439,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.neighbor-borrows-again.title", text: "Borrowed, Again" },
     description: {
       key: "stable-life.event.neighbor-borrows-again.description",
-      text: "Tomasz needs the toolkit. Tomasz has needed the toolkit since March.",
+      text: "Tomasz needs to borrow something. Tomasz has needed to borrow something since March.",
     },
     weight: 8,
     cooldownWeeks: 40,
