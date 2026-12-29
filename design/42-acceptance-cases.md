@@ -73,6 +73,22 @@ Commitments (X cases are in the next section): **W10** holds A, attendance-only 
 week: `work` is refused `time_not_committed`, no wage, counted as missed. **W11** works overtime at A, changes to B
 at week end: the overtime is paid at A's rate and nothing of it carries to B.
 
+## Thefts
+
+A pickpocket takes up to $20 and a mugging up to $30 as the event fires, after that week's bills and before the
+goals are judged. Cases are in `src/campaigns/stable-life.theft.test.ts`.
+
+| Id | Given | When | Then |
+|---|---|---|---|
+| **T1** | A pickpocket with any amount of cash | It fires | The lesser of the cash and $20 is gone and recorded; cash is never negative |
+| **T2** | T1 | Report it | All but $8 of what was taken comes back, once; the loss is the lesser of the cash and $8; one time unit; 4 stress |
+| **T3** | T1 | Write it off | Nothing comes back; free, no time; 8 stress |
+| **T4** | T1, then money earned or spent before the answer | Report it | The same amount comes back |
+| **T5** | A theft in the last week, or one that brings on a failure | Week end | The loss and its stress stand; no answer is left to give |
+| **T6** | A theft in an otherwise winning week | Week end | The goals are judged on the cash after the loss; if that stops the win, a later report can earn it back |
+| **T7** | A pending theft | Before answering | The amount taken and what each answer returns are shown, apart from the answer's time and price |
+| **T8** | A mugging | Run, and succeed | What was taken comes back with its stress; failing returns nothing and takes no more |
+
 ## Saves across builds
 
 | Id | Given | When | Then |
