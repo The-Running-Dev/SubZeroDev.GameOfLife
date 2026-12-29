@@ -1,12 +1,20 @@
 /**
  * Harmful events that act as they arrive, from the saves in test/fixtures/before-harm.json: each card
- * says the harm has landed, and each answer says what it brings.
+ * says the harm has landed, each answer says what it brings, and the report names the event.
  */
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const recorded = JSON.parse(readFileSync(new URL("../test/fixtures/before-harm.json", import.meta.url), "utf8")) as
   Record<string, { envelope: string }>;
+
+const SAYS: Record<string, string> = {
+  "event-winter-flu": "Winter Flu: it costs you 10 health and 4 energy.",
+  "event-dental-emergency": "Dental Emergency: the toothache costs you 6 health.",
+  "event-boiler-gives-up": "The Boiler Gives Up: the cold costs you 4 health.",
+  "event-friend-needs-a-favor": "A Friend Needs a Favor: the thought of saying no costs you 4 happiness.",
+  "event-appliance-breaks": "The Fridge Dies: losing it costs you 3 happiness.",
+};
 
 /** event, a sentence on its card, then each answer and what it says it brings */
 const CARDS: [string, string, [string, string][]][] = [
@@ -17,7 +25,7 @@ const CARDS: [string, string, [string, string][]][] = [
   ["event-boiler-gives-up", "The cold is already in.",
     [["Call a plumber", "At the end of the week: Stress (lower is better) −2, Health +4."], ["Wear a coat indoors", "At the end of the week: Stress (lower is better) +8."]]],
   ["event-friend-needs-a-favor", "You already feel bad at the thought of saying no.",
-    [["Give up the Saturday", "At the end of the week: Happiness +11, Energy −8."], ["Make an excuse", "Nothing is given back."]]],
+    [["Give up the Saturday (Priya thinks more of you: +6)", "At the end of the week: Happiness +11, Energy −8."], ["Make an excuse (Priya thinks less of you: −4)", "Nothing is given back."]]],
   ["event-appliance-breaks", "The loss is already felt.",
     [["Replace it", "At the end of the week: Stress (lower is better) −2, Happiness +3."], ["Live without it", "At the end of the week: Stress (lower is better) +4."]]],
 ];
@@ -39,10 +47,13 @@ for (const [eventId, harm, answers] of CARDS) {
     await event.getByRole("listitem").filter({ hasText: answers[1]![0] }).getByRole("button").click();
     // The harm owed to a save from before is reported with the first thing done in it.
     const report = page.getByRole("dialog");
+    await expect(report).toContainText(SAYS[eventId]!);
     await expect(report).toContainText(eventId === "event-friend-needs-a-favor" || eventId === "event-appliance-breaks" ? "Happiness" : "Health");
     await report.getByRole("button", { name: "Carry on" }).click();
     await page.getByRole("button", { name: "End week" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+    // This save's next week brings the boiler, an arrival after the save is taken up.
+    if (eventId === "event-appliance-breaks") await expect(page.getByRole("dialog")).toContainText(SAYS["event-boiler-gives-up"]!);
     await page.getByRole("button", { name: "Carry on" }).click();
     await expect(page.getByRole("region", { name: "This week" })).toBeVisible();
   });

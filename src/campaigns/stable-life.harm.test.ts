@@ -77,6 +77,47 @@ const changed = (player: Player, weeks: number, change?: (content: Json) => void
   );
 };
 
+/** What the week's report says as each arrives: its name, and what it costs. */
+const SAYS: Record<string, string> = {
+  [FLU]: "Winter Flu: it costs you 10 health and 4 energy.",
+  [DENTAL]: "Dental Emergency: the toothache costs you 6 health.",
+  [BOILER]: "The Boiler Gives Up: the cold costs you 4 health.",
+  [FRIEND]: "A Friend Needs a Favor: the thought of saying no costs you 4 happiness.",
+  [FRIDGE]: "The Fridge Dies: losing it costs you 3 happiness.",
+};
+const arrivalKey = (eventId: string) => `stable-life.event.${eventId.slice("event-".length)}.arrival`;
+/** The report's lines for the week that is ending. */
+function reported(player: Player) {
+  const result = player.tryEndWeek();
+  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  return result.messages.filter((message) => message.visible).map((message) => message.key);
+}
+
+describe("what the report says as harm arrives", () => {
+  const text = published().strings;
+  const lastWeek = (c: Json) => { c.scenarios[0].weekLimit = 1; };
+
+  it.each(TABLE.map(([eventId]) => eventId))("%s names itself and what it costs", (eventId) => {
+    expect(text[arrivalKey(eventId)]).toBe(SAYS[eventId]);
+    expect(reported(start([eventId]))).toContain(arrivalKey(eventId));
+  });
+
+  it.each(TABLE.map(([eventId]) => eventId))("%s is named in the last week, where no card is left", (eventId) => {
+    const player = start([eventId], {}, lastWeek);
+    expect(reported(player)).toContain(arrivalKey(eventId));
+    expect(player.over).toBe(true);
+    expect(pendings(player)).toEqual([]);
+  });
+
+  it.each([FLU, DENTAL, BOILER])("%s is named when it ends the game at once", (eventId) => {
+    // The week itself takes 4 health, which leaves 1 for the event to take.
+    const player = start([eventId], { health: 5 });
+    expect(reported(player)).toContain(arrivalKey(eventId));
+    expect(player.kind.resolution?.resolution).toBe("failed");
+    expect(pendings(player)).toEqual([]);
+  });
+});
+
 describe.each(TABLE)("%s", (eventId, choices) => {
   it("takes its harm as it arrives and waits for an answer", () => {
     const player = struck(eventId);
