@@ -1,4 +1,6 @@
 import { advantageWords } from "./choice.js";
+import { currencySymbol } from "./money.js";
+import { cashWarning, performanceCard, raiseCard } from "./work.js";
 import type { PlanningOption as PlanOption, SimulationView } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
 import type { GameSessions, SaveStatus, Snapshot } from "../platform/session.js";
@@ -64,7 +66,7 @@ function plannedPurchase(instanceId: string, { view }: Model): string | undefine
 const ITEM_ACTIONS = new Set(["sell_item", "maintain_item", "repair_item"]);
 
 /** The actions that move an amount the player chooses. */
-const AMOUNT_ACTIONS = new Set(["borrow_money", "repay_debt", "deposit_savings", "invest"]);
+const AMOUNT_ACTIONS = new Set(["borrow_money", "repay_debt", "deposit_savings", "withdraw_savings", "invest"]);
 
 function optionLabel(option: PlanOption, model: Model): string {
   const verb = actionWord(option.actionType);
@@ -132,9 +134,13 @@ function optionButton(option: PlanOption, model: Model, label = optionLabel(opti
   const key = `${option.actionType}:${option.targetId ?? ""}:${option.choiceId ?? ""}`;
   // The most a loan accepts, as the engine has it.
   const most = option.actionType === "borrow_money" ? model.view.planning.borrowing?.availableCents : undefined;
+  const short = option.actionType === "withdraw_savings" ? model.view.planning.forecast?.cashWarning : undefined;
+  const suggested = short?.savingsCover
+    ? (short.shortCents / 100).toFixed(2)
+    : most === undefined || most >= 10_000 ? "100" : (most / 100).toFixed(2);
   const amount =
     AMOUNT_ACTIONS.has(option.actionType) && option.available
-      ? `<label class="amount">${t("option.amount")} <input type="number" min="0.01" step="0.01" inputmode="decimal" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="${most === undefined || most >= 10_000 ? "100" : (most / 100).toFixed(2)}"${most === undefined ? "" : ` max="${(most / 100).toFixed(2)}"`} /></label>${most === undefined ? "" : `<p class="result">${esc(t("option.upTo", { amount: money(most) }))}</p>`}`
+      ? `<label class="amount">${esc(t("option.amount", { currency: currencySymbol() }))} <input type="number" min="0.01" step="0.01" inputmode="decimal" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="${suggested}"${most === undefined ? "" : ` max="${(most / 100).toFixed(2)}"`} /></label>${most === undefined ? "" : `<p class="result">${esc(t("option.upTo", { amount: money(most) }))}</p>`}`
       : "";
   const fee = option.successChance === undefined ? price(option) : `${price(option)} · ${odds(option, option.successChance)}`;
   const brings = (option.answer ? answerLines(option.answer) : []).map((line) => `<p class="result">${esc(line)}</p>`).join("");
@@ -285,6 +291,7 @@ export function endWeekLines({ planning }: View, names: Naming): string[] {
   const forecast = planning.forecast;
   const eaten = (forecast?.consumption ?? []).map((c) => (c.definitionId ? names.name(c.definitionId) : t("forecast.noGroup", { group: c.group })));
   return [
+    cashWarning(planning),
     forecast ? t("end.rent", { cash: money(forecast.housingChargeCents) }) : "",
     forecast ? (eaten.length ? t("end.food", { food: eaten.join(", ") }) : t("end.noFood")) : "",
     planning.remainingTimeUnits ? t("end.unused", { count: planning.remainingTimeUnits }) : "",
@@ -328,7 +335,7 @@ function plan(model: Model): string {
   return `<section class="card" aria-label="${t("plan.label")}">
     <h2>${t("plan.title")}</h2>
     <ol class="plan">${entries.join("") || `<li>${t("plan.empty")}</li>`}</ol>
-    <h3>${t("forecast.title")}</h3>${forecastList(model)}
+    <h3>${t("forecast.title")}</h3>${planning.forecast?.cashWarning ? `<p class="banner" role="status">${esc(cashWarning(planning))}</p>` : ""}${forecastList(model)}
     <div class="row">${action("clear", { key: "clear" }, t("plan.clear"))}${action("end", { key: "end" }, t("plan.end"), 'class="primary"')}</div>
   </section>`;
 }
@@ -498,6 +505,7 @@ function life(model: Model): string {
     ${row("life.committed", esc(t("life.committedValue", { used: view.calendar.committedTimeUnits, total: view.calendar.totalTimeUnits })))}
     ${row("life.eviction", esc(term("eviction", (view.housing as { evictionStage?: string }).evictionStage ?? "none")))}
     ${row("life.home", `${esc(names.name(view.housing.definitionId))}${overdue}`)}
+    ${view.planning.savingsCents === undefined ? "" : row("life.savings", money(view.finances.savingsCents) + (view.planning.savingsCents === view.finances.savingsCents ? "" : ` ${esc(t("head.afterPlan", { cash: money(view.planning.savingsCents) }))}`))}
     ${row("life.debt", money(view.finances.debtCents))}
     ${borrowing ? row("life.limit", money(borrowing.limitCents)) + row("life.available", money(borrowing.availableCents)) + row("life.recentPay", list(borrowing.recentPayCents.map(money))) : ""}
     ${row("life.belongings", list(belongings))}
@@ -578,5 +586,5 @@ export function gameView(model: Model): string {
   const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
     ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", t("hint.traits")))} ${esc(traits.join(", "))}.</p>`
     : "";
-  return `${banner(model)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${rivals(model)}${jobs(model)}${life(model)}</div></div>${journal(model)}`;
+  return `${banner(model)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${rivals(model)}${jobs(model)}${raiseCard(view)}${performanceCard(view, model.names)}${life(model)}</div></div>${journal(model)}`;
 }

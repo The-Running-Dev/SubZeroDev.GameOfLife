@@ -1,5 +1,6 @@
 import type { SessionActionResult, StateChange, StringTable } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
+import { money } from "./money.js";
 import { t, term, type Key } from "./strings.js";
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -16,8 +17,7 @@ export function toCents(text: string): number | undefined {
   return cents > 0 && Number.isSafeInteger(cents) ? cents : undefined;
 }
 
-export const money = (cents: number): string =>
-  `${cents < 0 ? "−" : ""}$${(Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+export { money };
 
 export const humanize = (id: string): string => {
   const words = id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_\-.]+/g, " ").trim().toLowerCase();

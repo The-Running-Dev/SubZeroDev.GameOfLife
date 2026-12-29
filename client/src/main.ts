@@ -8,6 +8,7 @@ import { t } from "./ui/strings.js";
 import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
 import { esc, money, naming, toCents, type Naming } from "./ui/text.js";
 import { choose, disclosure, variantName, type Picked } from "./ui/choice.js";
+import { useCulture } from "./ui/money.js";
 import "./styles.css";
 
 const app = document.querySelector<HTMLElement>("#app")!;
@@ -74,6 +75,7 @@ let started = false;
 async function showGame(): Promise<void> {
   const snapshot = await games.snapshot();
   const campaign = campaignOf(games.campaignId);
+  speak(campaign);
   names = naming(campaign.content, snapshot.strings);
   paint(
     gameView({
@@ -87,6 +89,12 @@ async function showGame(): Promise<void> {
       started,
     }),
   );
+}
+
+/** The campaign on screen decides how money and its language read. */
+function speak({ culture }: Campaign): void {
+  useCulture(culture);
+  document.documentElement.lang = culture.locale;
 }
 
 const said = (error: unknown): string => (error instanceof LoadError ? t(`load.${error.problem}`) : (error as Error).message);
@@ -131,6 +139,7 @@ async function showTitle(problem = ""): Promise<void> {
       ${problem ? `<p class="why">${esc(problem)}</p>` : ""}</li>`;
   };
   const { campaign, html } = choose(content.campaigns, picked);
+  speak(campaign);
   const advantages = disclosure(campaign);
   paint(`<section class="title card">
     <h1>${t("app.title")}</h1>

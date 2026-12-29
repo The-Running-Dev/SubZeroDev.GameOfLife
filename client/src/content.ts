@@ -1,3 +1,4 @@
+import { cultureOf, type Culture } from "./ui/money.js";
 import {
   ENGINE_VERSION,
   buildValidatedContentRegistry,
@@ -16,6 +17,7 @@ export interface Campaign {
   content: SimulationCampaign;
   /** The campaign's own English strings, for what is shown before a game is created. */
   strings: Record<string, string>;
+  culture: Culture;
 }
 
 /** Builds the engine over the published portable JSON, the same files any other host fetches. */
@@ -32,6 +34,7 @@ export function loadGameContent(portable: PortableCampaign, ...others: PortableC
     title: (source.catalog as { title: string }).title,
     content: built.campaign.content as SimulationCampaign,
     strings: source.strings as Record<string, string>,
+    culture: cultureOf(source.strings as Record<string, string>),
   }));
   const first = campaigns[0]!;
   return {

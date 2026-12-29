@@ -23,6 +23,7 @@ interface Dimension {
 }
 
 const DIMENSIONS: readonly Dimension[] = [
+  { name: "setting", label: "choice.setting", of: (c) => c.strings["campaign.setting"] ?? t("choice.home") },
   { name: "mode", label: "choice.mode", of: (c) => t(isRace(c) ? "choice.race" : "choice.solo") },
   { name: "difficulty", label: "choice.difficulty", of: (c) => text(c, difficulty(c)?.labelKey, humanize((difficulty(c)?.id ?? "").replace(/^difficulty-/, ""))) },
   { name: "rival", label: "choice.rival", of: (c) => (scenario(c)?.rivals ?? []).map((r) => text(c, r.displayNameKey, r.displayNameKey)).join(", ") },
