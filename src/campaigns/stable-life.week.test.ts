@@ -205,7 +205,12 @@ function agree(player: Player) {
   // Rent goes unpaid only when the week used up the cash.
   if (shortfall > 0) expect(after.finances.cashCents, week).toBe(0);
 
-  expect(forecast, week).toEqual({
+  // The warning is there only when this week's bills find too little cash.
+  const { cashWarning, ...figures } = forecast as typeof forecast & { cashWarning?: { shortCents: number; savingsCover: boolean } };
+  expect(cashWarning !== undefined, week).toBe(shortfall > 0);
+  if (cashWarning) expect(cashWarning.shortCents, week).toBeGreaterThanOrEqual(shortfall);
+
+  expect(figures, week).toEqual({
     wageCents: sum("wage_payment"),
     housingChargeCents: charge,
     shortfallCents: shortfall,

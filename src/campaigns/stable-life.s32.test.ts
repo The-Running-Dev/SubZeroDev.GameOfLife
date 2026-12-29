@@ -104,11 +104,11 @@ describe("salary negotiation", () => {
         player.offer("work");
       }
       player.endWeek();
-      expect(employment(player).weeklyPayCents).toBeLessThanOrEqual(Math.floor(base * 1.15));
+      expect(employment(player).weeklyPayCents).toBeLessThanOrEqual(Math.floor((base * 115) / 100));
     }
     // Three raises of 5% compound past 15%, so the last is cut to the ceiling.
     expect(asked).toBeGreaterThanOrEqual(3);
-    expect(employment(player).weeklyPayCents).toBe(Math.floor(base * 1.15));
+    expect(employment(player).weeklyPayCents).toBe(Math.floor((base * 115) / 100));
   });
 });
 

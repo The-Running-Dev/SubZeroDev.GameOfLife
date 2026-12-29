@@ -1252,7 +1252,7 @@ describe("Stable Life — goals and victory (S23)", () => {
     const stableLifeGoal = goals.find((g) => g.id === "goal-stable-life")!;
     const stateWithCredentials = (credentials: readonly Record<string, unknown>[]) => ({
       player: {
-        finances: { cashCents: 200_000, debtCents: 0 },
+        finances: { cashCents: 200_000, cashAndSavingsCents: 200_000, debtCents: 0 },
         housing: { overdueRentCents: 0 },
         career: { highestTierAchieved: "skilled" },
         education: { credentials },
@@ -1335,6 +1335,8 @@ describe("Stable Life — goals and victory (S23)", () => {
       player: {
         finances: {
           cashCents: overrides.cashCents ?? scenario.startingCashCents,
+          // Cash plus savings, which the engine computes as it reads; nothing is saved here.
+          cashAndSavingsCents: overrides.cashCents ?? scenario.startingCashCents,
           debtCents: overrides.debtCents ?? 0,
         },
         housing: { overdueRentCents: overrides.overdueRentCents ?? 0 },
