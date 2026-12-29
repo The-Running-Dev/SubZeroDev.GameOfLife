@@ -32,5 +32,11 @@ deletes (an IndexedDB store in a browser, `saves/quarantine/` on Windows).
 Measured 2026-12-28 on engine e04e9c8 and unchanged on 3a990ab, whole years clicked through in Chromium: the largest envelope was
 46,692 characters (a year of 411 actions that tries everything), a won year was 42,273 at most across both career paths, a year lost at week 52 was 40,011, and the slowest single
 action, including the save, took under 300 ms. The limit is 2 Mi characters, about 45 times the largest,
-because the action log also grows each time a plan is changed. The host enforces the same number. Windows
+because the action log also grows each time a plan is changed. The host enforces the same number.
+
+Nothing over the limit is written, so whatever is saved can be loaded. A step that would take the save past
+it is not taken: the game stays at its last save, which can still be exported, copied and reopened. The
+screen warns from nine tenths of the limit. A game stops at week 52 and a full one uses about a fortieth
+of the limit, so reaching it takes many thousands of plan changes. A new game's seed is at most 200
+characters; a longer one is refused, not cut. Windows
 write time for a won year was 12 ms median and 36 ms at worst in CI on 2026-12-29.

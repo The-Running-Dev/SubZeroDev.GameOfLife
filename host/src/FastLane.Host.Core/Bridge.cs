@@ -22,8 +22,11 @@ public sealed class Bridge(SlotStore store, IFileDialogs dialogs, string origin)
     public const int MaxRevisionChars = 200;
     /// <summary>The client's envelope limit; the measurement behind it is in client/README.md.</summary>
     public const int MaxEnvelopeChars = 2 * 1024 * 1024;
-    /// <summary>An envelope escaped inside a JSON string can grow, so the message limit is higher.</summary>
-    public const int MaxMessageChars = 2 * MaxEnvelopeChars;
+    /// <summary>
+    /// Escaped inside a JSON string, an envelope can double (every quote and backslash); the rest
+    /// of a request is allowed for on top.
+    /// </summary>
+    public const int MaxMessageChars = 2 * MaxEnvelopeChars + 1024;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

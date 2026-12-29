@@ -77,6 +77,24 @@ export class SlotInaccessibleError extends Error {
   }
 }
 
+/**
+ * The largest envelope that is written or loaded, in UTF-16 code units; the measurement behind it
+ * is in client/README.md. Every storage refuses a larger one, so nothing is ever saved that cannot
+ * be loaded again. The Windows host holds the same number (`Bridge.MaxEnvelopeChars`).
+ */
+export const MAX_ENVELOPE_CHARS = 2 * 1024 * 1024;
+
+export class SaveTooLargeError extends Error {
+  constructor() {
+    super("This game has reached the largest size that can be saved, so that step was not taken. Everything before it is saved. Export the save to keep a copy.");
+    this.name = "SaveTooLargeError";
+  }
+}
+
+export function checkEnvelopeSize(envelope: string): void {
+  if (envelope.length > MAX_ENVELOPE_CHARS) throw new SaveTooLargeError();
+}
+
 export const SLOT_ID = /^[a-z0-9-]{1,64}$/;
 
 /** The browser's revision is the stored value itself, so any change to it is a different revision. */
@@ -91,6 +109,7 @@ export function nextRecord(
   savedAt: string,
 ): SlotRecord {
   if (!SLOT_ID.test(slotId)) throw new Error(`invalid slot id "${slotId}"`);
+  checkEnvelopeSize(envelope);
   const found = classify(stored, slotId);
   if (found.status === "recovered" || found.status === "damaged") throw new SlotDamagedError(slotId);
   const old = found.status === "ok" ? found : undefined;

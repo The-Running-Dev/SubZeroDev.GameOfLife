@@ -2,11 +2,11 @@ import type { PortableCampaign, ValidationError } from "@the-running-dev/game-en
 import portable from "../../content/stable-life.json";
 import { loadGameContent } from "./content.js";
 import { detectPlatform, type Platform } from "./platform/detect.js";
-import { GameSessions, LoadError, SaveBlockedError, UnsavedError } from "./platform/session.js";
+import { GameSessions, LoadError, MAX_SEED_CHARS, SaveBlockedError, SaveTooLargeError, SeedTooLongError, UnsavedError } from "./platform/session.js";
 import { SlotConflictError, SlotDamagedError, type ReadResult, type RemoveMode, type Revision, type SlotSummary } from "./platform/storage.js";
 import { t } from "./ui/strings.js";
 import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
-import { esc, money, naming, type Naming } from "./ui/text.js";
+import { esc, money, naming, toCents, type Naming } from "./ui/text.js";
 import "./styles.css";
 
 const app = document.querySelector<HTMLElement>("#app")!;
@@ -74,6 +74,7 @@ async function showGame(): Promise<void> {
       snapshot,
       view: snapshot.scene.view.kindView as View,
       status: games.status,
+      nearLimit: games.nearLimit,
       history: games.history(),
       content: content.content,
       names,
@@ -255,8 +256,8 @@ async function handle(button: HTMLElement): Promise<void> {
       if (data["choice"]) params["choiceId"] = data["choice"];
       const amount = app.querySelector<HTMLInputElement>(`input[data-amount="${CSS.escape(data["type"]!)}"]`);
       if (amount) {
-        const cents = Math.round(Number(amount.value) * 100);
-        if (!(cents > 0)) return showDialog(t("dialog.refusedTitle"), `<p>${t("dialog.amount")}</p>`, closeButton());
+        const cents = toCents(amount.value);
+        if (cents === undefined) return showDialog(t("dialog.refusedTitle"), `<p>${t("dialog.amount")}</p>`, closeButton());
         Object.assign(params, { amountCents: cents });
       }
       if (await submit("plan.add", params)) announce(t("announce.added"));
@@ -316,6 +317,15 @@ document.addEventListener("click", (event) => {
       if (dialog.open) dialog.close();
       if ((error instanceof SaveBlockedError || error instanceof UnsavedError) && games.isOpen) return showGame();
       if (error instanceof LoadError && !games.isOpen) return showTitle(said(error));
+      if (error instanceof SaveTooLargeError) {
+        // Part of a route may already have been taken.
+        await showGame();
+        return showDialog(t("dialog.fullTitle"), `<p>${t("dialog.full")}</p>`, `<button type="button" data-do="export">${t("banner.export")}</button>${closeButton()}`);
+      }
+      if (error instanceof SeedTooLongError) {
+        const length = app.querySelector<HTMLInputElement>("#seed")!.value.trim().length;
+        return showDialog(t("dialog.refusedTitle"), `<p>${esc(t("dialog.seed", { max: MAX_SEED_CHARS, count: length }))}</p>`, closeButton());
+      }
       showDialog(t("dialog.wrong"), `<p>${esc(said(error))}</p>`, closeButton());
     })
     .finally(() => (busy = false));

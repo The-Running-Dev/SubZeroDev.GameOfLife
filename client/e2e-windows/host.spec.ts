@@ -15,6 +15,8 @@ import { promisify } from "node:util";
 import { suiteScript } from "../e2e/bundle.js";
 import { replay, type Recorded } from "../e2e/replay.js";
 import type { Borrowing } from "../e2e/borrowing.js";
+import { oddCents } from "../e2e/cents.js";
+import { fill, type Limit } from "../e2e/limit.js";
 import { CASES, money, type Recorded as TheftCases, type Twins } from "../e2e/thefts.js";
 
 const exe = process.env["FASTLANE_EXE"];
@@ -570,4 +572,48 @@ test("borrowing in the application: the limit, a loan of all of it, and none aft
   const second = await resume(lapsed);
   await expect(second.page.getByRole("region", { name: "Your life" })).toContainText("Can borrow now$0.00");
   await expect(second.page.locator('[data-do="plan"][data-type="borrow_money"]')).toHaveAttribute("aria-disabled", "true");
+});
+
+/** The state in the imported slot, without its random id. */
+const imported = async (data: string): Promise<unknown> => {
+  const record = JSON.parse(await readFile(path.join(data, "saves", "auto-imported.json"), "utf8")) as Slot;
+  return { ...(JSON.parse(record.current) as { state: object }).state, gameId: "x" };
+};
+
+test("borrowing in the application: odd cents are borrowed and repaid exactly", async () => {
+  const { worked, cents } = JSON.parse(await readFile(new URL("../test-data/borrowing.json", import.meta.url), "utf8")) as Borrowing;
+  const { data, page } = await resume(worked.envelope);
+  await oddCents(page, worked.availableCents);
+  expect(await imported(data)).toEqual(cents);
+});
+
+test("job application in the application: its chance is shown as things stand, on the option and in the plan", async () => {
+  const { envelope, after, chance } = JSON.parse(await readFile(new URL("../test-data/application.json", import.meta.url), "utf8")) as {
+    envelope: string;
+    after: unknown;
+    chance: number;
+  };
+  const { data, page } = await resume(envelope);
+  const week = page.getByRole("region", { name: "This week" });
+  const apply = page.locator('[data-do="plan"][data-type="apply_for_job"][data-target="job-line-cook"]');
+  await page.locator("details").evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+  await expect(apply).toContainText(`${chance}% chance as things stand`);
+  await apply.click();
+  await expect(week).toContainText(`${chance}% chance as things stand. It may change before the week ends.`);
+  await week.getByRole("button", { name: "End week" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+  await page.getByRole("button", { name: "Carry on" }).click();
+  expect(await imported(data)).toEqual(after);
+});
+
+test("size limit in the application: a step that would not fit is refused and the last save is kept", async () => {
+  const { near } = JSON.parse(await readFile(new URL("../test-data/limit.json", import.meta.url), "utf8")) as Limit;
+  const { data, page } = await resume(near);
+  const taken = await fill(page);
+  expect(taken).toBeGreaterThan(0);
+  const [saved] = (await slots(data)).filter((slot) => slot.slotId === "auto-imported");
+  expect(saved!.current.length).toBeLessThanOrEqual(2 * 1024 * 1024);
+
+  const reopened = await restart(data);
+  await expect(reopened.getByRole("region", { name: "This week" }).getByRole("listitem")).toHaveCount(taken);
 });

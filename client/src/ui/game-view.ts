@@ -11,6 +11,8 @@ export interface Model {
   snapshot: Snapshot;
   view: View;
   status: SaveStatus;
+  /** The save is close to the largest there can be. */
+  nearLimit?: boolean;
   history: Week[] | undefined;
   content: GameContent["content"];
   names: Naming;
@@ -131,7 +133,7 @@ function optionButton(option: PlanOption, model: Model, label = optionLabel(opti
   const most = option.actionType === "borrow_money" ? model.view.planning.borrowing?.availableCents : undefined;
   const amount =
     AMOUNT_ACTIONS.has(option.actionType) && option.available
-      ? `<label class="amount">${t("option.amount")} <input type="number" min="1" step="1" inputmode="numeric" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="${most === undefined ? 100 : Math.min(100, most / 100)}"${most === undefined ? "" : ` max="${most / 100}"`} /></label>${most === undefined ? "" : `<p class="result">${esc(t("option.upTo", { amount: money(most) }))}</p>`}`
+      ? `<label class="amount">${t("option.amount")} <input type="number" min="0.01" step="0.01" inputmode="decimal" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="${most === undefined || most >= 10_000 ? "100" : (most / 100).toFixed(2)}"${most === undefined ? "" : ` max="${(most / 100).toFixed(2)}"`} /></label>${most === undefined ? "" : `<p class="result">${esc(t("option.upTo", { amount: money(most) }))}</p>`}`
       : "";
   const fee = option.successChance === undefined ? price(option) : `${price(option)} · ${odds(option, option.successChance)}`;
   const brings = (option.answer ? answerLines(option.answer) : []).map((line) => `<p class="result">${esc(line)}</p>`).join("");
@@ -482,8 +484,8 @@ function journal(model: Model): string {
   return `<details class="card" data-key="journal"><summary>${t("journal.weeks", { count: weeks.length })}</summary>${weeks.join("") || `<p>${t("journal.empty")}</p>`}</details>`;
 }
 
-function banner(status: SaveStatus): string {
-  if (status === "saved") return "";
+function banner({ status, nearLimit }: Model): string {
+  if (status === "saved") return nearLimit ? `<p class="banner" role="status">${t("banner.nearLimit")}</p>` : "";
   const fix =
     status === "failed"
       ? action("retry", { key: "retry" }, t("banner.retry"))
@@ -512,7 +514,7 @@ export function gameView(model: Model): string {
 
   if (snapshot.scene.status !== "active") {
     const met = view.goals.some((g) => g.status === "completed");
-    return `${banner(model.status)}${head}<section class="card"><h2 id="ending" tabindex="-1">${t(met ? "ending.met" : "ending.missed")}</h2></section>${goals(model)}${life(model)}${journal(model)}`;
+    return `${banner(model)}${head}<section class="card"><h2 id="ending" tabindex="-1">${t(met ? "ending.met" : "ending.missed")}</h2></section>${goals(model)}${life(model)}${journal(model)}`;
   }
   const hint =
     view.calendar.currentWeek === 1 && view.plan.actions.length === 0 && !view.career.currentEmployment
@@ -524,5 +526,5 @@ export function gameView(model: Model): string {
   const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
     ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", t("hint.traits")))} ${esc(traits.join(", "))}.</p>`
     : "";
-  return `${banner(model.status)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${jobs(model)}${life(model)}</div></div>${journal(model)}`;
+  return `${banner(model)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${jobs(model)}${life(model)}</div></div>${journal(model)}`;
 }

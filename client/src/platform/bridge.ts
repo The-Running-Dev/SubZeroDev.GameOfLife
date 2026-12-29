@@ -1,4 +1,4 @@
-import { SlotConflictError, SlotDamagedError, SlotInaccessibleError, type ReadResult, type RemoveMode, type Revision, type SaveStorage, type SlotSummary } from "./storage.js";
+import { checkEnvelopeSize, SaveTooLargeError, SlotConflictError, SlotDamagedError, SlotInaccessibleError, type ReadResult, type RemoveMode, type Revision, type SaveStorage, type SlotSummary } from "./storage.js";
 
 /**
  * The client half of the Windows host bridge, protocol version 2. The other half is
@@ -77,6 +77,8 @@ export class Bridge implements SaveStorage {
   }
 
   async write(slotId: string, envelope: string, expected: Revision | null): Promise<Revision> {
+    // Before posting: the host drops a message over its own limit without saying which one it was.
+    checkEnvelopeSize(envelope);
     return (await this.call("write", { slotId, envelope, expected })) as Revision;
   }
 
@@ -90,6 +92,7 @@ export class Bridge implements SaveStorage {
   }
 
   async exportFile(name: string, envelope: string): Promise<void> {
+    checkEnvelopeSize(envelope);
     await this.call("export", { name, envelope }, null);
   }
 

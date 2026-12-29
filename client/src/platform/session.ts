@@ -19,13 +19,22 @@ import {
   type SessionPersistence,
   type StringTable,
 } from "@the-running-dev/game-engine";
-import { SlotConflictError, SlotDamagedError, type Revision, type SaveStorage } from "./storage.js";
+import { MAX_ENVELOPE_CHARS, SaveTooLargeError, SlotConflictError, SlotDamagedError, type Revision, type SaveStorage } from "./storage.js";
+
+export { MAX_ENVELOPE_CHARS, SaveTooLargeError };
 
 type SaveRecord = Parameters<SessionPersistence["saves"]["put"]>[0];
 type SessionRecordValue = Parameters<SessionPersistence["sessions"]["put"]>[0];
 
-/** A size check before parsing, over 40 times the largest measured year (client/README.md). */
-export const MAX_ENVELOPE_CHARS = 2 * 1024 * 1024;
+/** The longest seed a new game takes. A save that already has a longer one still loads. */
+export const MAX_SEED_CHARS = 200;
+
+export class SeedTooLongError extends Error {
+  constructor(length: number) {
+    super(`A seed can be at most ${MAX_SEED_CHARS} characters. This one has ${length}.`);
+    this.name = "SeedTooLongError";
+  }
+}
 
 export type LoadProblem = "damaged" | "unreadable_version" | "other_game" | "too_large" | "missing" | "inaccessible";
 
@@ -275,6 +284,7 @@ export class GameSessions {
   newGame(seed?: string, leave: Leave = {}): Promise<void> {
     return this.exclusive(async () => {
       this.guard(leave);
+      if (seed && seed.length > MAX_SEED_CHARS) throw new SeedTooLongError(seed.length);
       const { sessionId } = await this.layer.createSession({
         campaignId: this.options.campaignId,
         ...(seed ? { seed } : {}),
@@ -318,6 +328,11 @@ export class GameSessions {
   }
 
   private async continueInNewSlot(sessionId: string, envelope: string): Promise<void> {
+    // A save written back by this build can be longer than the one that was read.
+    if (envelope.length > MAX_ENVELOPE_CHARS) {
+      await this.layer.deleteSession(sessionId);
+      throw new LoadError("too_large");
+    }
     const slotId = await this.freeSlot(`auto-${header(envelope).state.gameId}`.slice(0, 60));
     const open: Open = { sessionId, slotId, revision: null, envelope, status: "failed" };
     // An unsaved game is only given up once its replacement is safely written.
@@ -357,6 +372,11 @@ export class GameSessions {
     });
   }
 
+  /** Whether the open game is within a tenth of the largest save. */
+  get nearLimit(): boolean {
+    return (this.open?.envelope.length ?? 0) >= MAX_ENVELOPE_CHARS * 0.9;
+  }
+
   /** Submits one engine action and writes the result. No action is taken while unsaved. */
   submit(actionId: string, params?: ActionParams): Promise<SessionActionResult> {
     return this.exclusive(async () => {
@@ -364,7 +384,15 @@ export class GameSessions {
       if (open.status !== "saved") throw new SaveBlockedError(open.status);
       const result = await this.layer.submitAction(open.sessionId, actionId, params);
       if (!result.ok) return result;
-      open.envelope = await this.envelopeOf(open.sessionId);
+      const envelope = await this.envelopeOf(open.sessionId);
+      if (envelope.length > MAX_ENVELOPE_CHARS) {
+        // The action log only grows. Go back to the last save rather than play on unsaved.
+        const sessionId = await this.restore(open.envelope);
+        await this.layer.deleteSession(open.sessionId);
+        open.sessionId = sessionId;
+        throw new SaveTooLargeError();
+      }
+      open.envelope = envelope;
       // A failed write is reported through `status`; the result still describes what happened.
       await this.flush(open).catch(() => undefined);
       return result;

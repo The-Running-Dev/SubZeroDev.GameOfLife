@@ -116,6 +116,25 @@ public sealed class BridgeTests : IDisposable
         Assert.Equal("too_large", Code(Send(
             $$"""{"v":2,"id":"a","op":"remove","slotId":"auto-1","observed":"{{new string('a', Bridge.MaxRevisionChars + 1)}}","mode":"delete"}""")));
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void TakesAnEnvelopeUpToTheLimit_HoweverMuchEscapingGrowsIt(int over, bool accepted)
+    {
+        // Quotes and backslashes only, which double on the way here.
+        var envelope = string.Concat(Enumerable.Repeat("\"\\", Bridge.MaxEnvelopeChars / 2)) + new string('x', over);
+        var message = JsonSerializer.Serialize(
+            new { v = 2, id = "r1234567", op = "write", slotId = new string('a', 64), envelope, expected = (string?)null },
+            new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        Assert.True(message.Length > 2 * Bridge.MaxEnvelopeChars);
+
+        var response = Send(message);
+
+        Assert.Equal(accepted, response.GetProperty("ok").GetBoolean());
+        if (!accepted) Assert.Equal("too_large", Code(response));
+        Assert.Equal(accepted, File.Exists(Path.Combine(_root, new string('a', 64) + ".json")));
+    }
+
     [Fact]
     public void RefusesAnOversizedMessage() =>
         Assert.Equal("too_large", Code(Send(new string(' ', Bridge.MaxMessageChars + 1))));

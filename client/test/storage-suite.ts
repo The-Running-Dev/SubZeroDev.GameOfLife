@@ -3,7 +3,7 @@
  * browser and over the Windows host's bridge, so it uses nothing but the interface. Returns the
  * failures rather than asserting, because two of those places have no test runner inside.
  */
-import type { SaveStorage } from "../src/platform/storage.js";
+import { MAX_ENVELOPE_CHARS, type SaveStorage } from "../src/platform/storage.js";
 
 export async function storageSuite(storage: SaveStorage): Promise<string[]> {
   const failures: string[] = [];
@@ -36,7 +36,16 @@ export async function storageSuite(storage: SaveStorage): Promise<string[]> {
   const long = await storage.write(slot, text, (await read())!.revision);
   check("an envelope comes back exactly", (await read())?.record.current === text);
 
-  await storage.remove(slot, long, "delete");
+  // The largest envelope, of the characters that grow most on the way to the Windows host.
+  const largest = '"\\'.repeat(MAX_ENVELOPE_CHARS / 2);
+  const full = await storage.write(slot, largest, long).catch(() => undefined);
+  check("an envelope at the limit is written", full !== undefined && (await read())?.record.current === largest);
+  const over = full ?? (await read())!.revision;
+  check("one character over is refused", await refused(storage.write(slot, `${largest}x`, over)));
+  check("an oversized write leaves the save and its backup", (await read())?.revision === over && (await read())?.record.previous === text);
+  check("an oversized envelope creates nothing", (await refused(storage.write(`${slot}-over`, `${largest}x`, null))) && (await storage.read(`${slot}-over`)).status === "absent");
+
+  await storage.remove(slot, over, "delete");
   check("a removed slot is absent", (await storage.read(slot)).status === "absent");
   check("a write to a deleted slot is refused", await refused(storage.write(slot, "back", long)));
 

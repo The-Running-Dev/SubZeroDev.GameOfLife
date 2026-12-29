@@ -1,6 +1,7 @@
 /** Contract lines about what the client and host may depend on (design/20-contract.md). */
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, it } from "vitest";
+import { MAX_ENVELOPE_CHARS } from "../src/platform/storage.js";
 import { EN } from "../src/ui/strings.js";
 
 const root = new URL("../../", import.meta.url);
@@ -41,4 +42,10 @@ it("O37: tiers, credential levels and eviction stages have words of their own", 
     ...["none", "warning", "penalty", "formal_notice", "hearing_scheduled", "evicted"].map((v) => `eviction.${v}`),
   ];
   expect(keys.filter((key) => !(key in EN))).toEqual([]);
+});
+
+it("the web client and the Windows host hold the same largest save", () => {
+  const host = readFileSync(new URL("host/src/FastLane.Host.Core/Bridge.cs", root), "utf8");
+  expect(host).toContain("MaxEnvelopeChars = 2 * 1024 * 1024;");
+  expect(MAX_ENVELOPE_CHARS).toBe(2 * 1024 * 1024);
 });

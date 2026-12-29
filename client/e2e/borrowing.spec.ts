@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 import type { Borrowing } from "./borrowing.js";
+import { oddCents } from "./cents.js";
 import { money } from "./thefts.js";
 
 const recorded = JSON.parse(readFileSync(new URL("../test-data/borrowing.json", import.meta.url), "utf8")) as Borrowing;
@@ -55,4 +56,14 @@ test("borrowing: nothing to lend four weeks after the last wage", async ({ page 
   const borrow = page.locator('[data-do="plan"][data-type="borrow_money"]');
   await expect(borrow).toHaveAttribute("aria-disabled", "true");
   await expect(borrow.locator("xpath=..")).toContainText(/borrow|limit|credit|lend/i);
+});
+
+test("borrowing: odd cents are borrowed and repaid exactly", async ({ page }) => {
+  const { worked, cents } = recorded;
+  await open(page, worked.envelope);
+  await oddCents(page, worked.availableCents);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export" }).click();
+  const saved = readFileSync(await (await download).path(), "utf8");
+  expect({ ...(JSON.parse(saved) as { state: object }).state, gameId: "x" }).toEqual(cents);
 });

@@ -940,3 +940,10 @@ Context: an idle player could borrow without limit and never be evicted. The own
 Chosen: half of the wages paid over the last four weeks, less the debt, with no base amount. Medians of 30 games: an idle player is evicted in week 8; one who works 8 weeks, stops and borrows everything, in week 18 owing $459.
 Rejected: a flat $500, which ignores earnings; 100% of pay (evicted week 21 owing $947); a base amount for the unpaid, which no working player needed (0 of 200 behind on rent in weeks 1 to 6).
 Reversibility: cheap
+
+### 2026-12-29 — A step that would not fit in a save is not taken
+
+Context: the load path refused saves over 2 Mi characters, but the browser wrote them and reported them saved. The action log grows with every planned change.
+Chosen: every storage refuses a save over the limit, and the session goes back to the last save when an action would produce one. Seeds are at most 200 characters.
+Rejected: playing on unsaved, which leaves progress that cannot be saved, exported into a loadable file or recovered; trimming the action log or the envelope, which breaks replay and the checksum; a higher limit, which only moves the point.
+Reversibility: cheap

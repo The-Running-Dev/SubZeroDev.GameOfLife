@@ -5,6 +5,17 @@ import { t, term, type Key } from "./strings.js";
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (value: unknown): string => String(value).replace(/[&<>"']/g, (c) => ESCAPES[c]!);
 
+/**
+ * The cents an amount field's text names, or `undefined` when it names none exactly. Read from
+ * the digits, so nothing is rounded: whether the amount is allowed is the engine's to say.
+ */
+export function toCents(text: string): number | undefined {
+  const match = /^(\d*)(?:\.(\d{0,2}))?$/.exec(text.trim());
+  if (!match || !(match[1] || match[2])) return undefined;
+  const cents = Number(match[1] || "0") * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents > 0 && Number.isSafeInteger(cents) ? cents : undefined;
+}
+
 export const money = (cents: number): string =>
   `${cents < 0 ? "−" : ""}$${(Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 

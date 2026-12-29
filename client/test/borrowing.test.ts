@@ -47,6 +47,21 @@ it("records the borrowing cases from the published campaign", async () => {
   const after = { ...(JSON.parse(worked.exportEnvelope()) as { state: object }).state, gameId: "x" };
   const owing = await view(worked);
 
+  // Odd cents: all but 50c, then the 50c in two parts, and two repayments of the same kind.
+  const odd = await session("a", []);
+  await odd.importEnvelope(envelope);
+  const take = async (actionType: string, amountCents: number) => expect((await odd.submit("plan.add", { actionType, amountCents })).ok, `${actionType} ${amountCents}`).toBe(true);
+  await take("borrow_money", before.availableCents - 50);
+  expect((await view(odd)).planning.borrowing!.availableCents).toBe(50);
+  await take("borrow_money", 37);
+  await take("borrow_money", 13);
+  expect((await view(odd)).planning.borrowing!.availableCents).toBe(0);
+  expect((await odd.submit("end_week")).ok).toBe(true);
+  await take("repay_debt", 1055);
+  await take("repay_debt", 1);
+  expect((await odd.submit("end_week")).ok).toBe(true);
+  const cents = { ...(JSON.parse(odd.exportEnvelope()) as { state: object }).state, gameId: "x" };
+
   // Four weeks without a wage and there is nothing to lend against.
   player.goTo("home");
   for (let week = 0; week < 4; week++) player.answer().endWeek();
@@ -58,6 +73,7 @@ it("records the borrowing cases from the published campaign", async () => {
   writeFileSync(new URL("../test-data/borrowing.json", import.meta.url), JSON.stringify({
     worked: { envelope, ...before },
     after,
+    cents,
     owing: { debtCents: owing.finances.debtCents, ...owing.planning.borrowing! },
     lapsed: lapsed.exportEnvelope(),
   }));
