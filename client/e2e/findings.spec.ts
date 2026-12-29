@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const read = (file: string): string => readFileSync(new URL(file, import.meta.url), "utf8");
-const saves = JSON.parse(read("../test-data/saves.json")) as { offer: string; course: string; theft: string };
+const saves = JSON.parse(read("../test-data/saves.json")) as { offer: string; course: string; theft: string; microwave: string };
 
 async function newGame(page: Page): Promise<void> {
   await page.goto("/");
@@ -155,5 +155,20 @@ for (const [choice, brings, recovered] of [
     // What was offered back is what the week's cash line adds, and nothing comes back otherwise.
     const cash = (await report.textContent())!.match(/Cash\$([\d.]+) → \$([\d.]+)You gained/);
     expect(cash ? (Number(cash[2]) - Number(cash[1])).toFixed(2) : undefined).toBe(shown?.slice(1));
+  });
+}
+
+for (const [choice, brings] of [
+  ["Get it fixed", /Stress \(lower is better\) −2/],
+  ["Put up with it", /Stress \(lower is better\) \+3/],
+] as const) {
+  test(`microwave: ${choice} is shown before it is chosen and happens`, async ({ page }) => {
+    await open(page, saves.microwave);
+    const button = page.getByRole("region", { name: "Event" }).getByRole("listitem").filter({ hasText: choice });
+    await expect(button).toContainText(brings);
+    await button.getByRole("button").click();
+    await page.getByRole("button", { name: "End week" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "What happened" })).toBeVisible();
   });
 }

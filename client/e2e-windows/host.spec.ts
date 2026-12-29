@@ -365,3 +365,63 @@ test("F4: closing the window with everything saved just closes", async () => {
   spawn("taskkill", ["/PID", String(app!.pid)], { stdio: "ignore" });
   await gone;
 });
+
+/** Starts the application on a save recorded from the real campaign, as an import would leave it. */
+async function resume(envelope: string): Promise<{ data: string; page: Page }> {
+  const data = await scratch();
+  await launch(data);
+  await kill();
+  const record = { slotFormat: 1, slotId: "auto-imported", generation: 1, current: envelope, savedAt: new Date().toISOString() };
+  await writeFile(path.join(data, "saves", "auto-imported.json"), JSON.stringify(record));
+  const page = await launch(data);
+  await page.getByRole("button", { name: "Continue" }).click();
+  return { data, page };
+}
+
+const recorded = async (): Promise<{ theft: string; microwave: string }> =>
+  JSON.parse(await readFile(new URL("../test-data/saves.json", import.meta.url), "utf8")) as { theft: string; microwave: string };
+
+async function answerAndEndWeek(page: Page, choice: string, brings: RegExp): Promise<string> {
+  const button = page.getByRole("region", { name: "Event" }).getByRole("listitem").filter({ hasText: choice });
+  await expect(button).toContainText(brings);
+  await button.getByRole("button").click();
+  await page.getByRole("button", { name: "End week" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+  const report = page.getByRole("dialog");
+  await expect(report.getByRole("heading", { name: "What happened" })).toBeVisible();
+  return (await report.textContent())!;
+}
+
+for (const [choice, brings, returned] of [
+  ["Report it", /get back \$\d+\.\d\d/, true],
+  ["Write it off", /Nothing is given back\./, false],
+] as const) {
+  test(`theft in the application: ${choice}, pending across a killed process`, async () => {
+    const { theft } = await recorded();
+    const first = await resume(theft);
+    const event = () => page.getByRole("region", { name: "Event" }).filter({ hasText: "has already been taken" });
+    let page = first.page;
+    await expect(event()).toContainText(brings);
+    await kill();
+    page = await launch(first.data);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(event()).toContainText(/\$\d+\.\d\d has already been taken\./);
+    const shown = returned ? (await event().textContent())!.match(/get back \$(\d+\.\d\d)/)![1] : undefined;
+
+    const report = await answerAndEndWeek(page, choice, brings);
+
+    const cash = report.match(/Cash\$([\d.]+) → \$([\d.]+)You gained/);
+    expect(cash ? (Number(cash[2]) - Number(cash[1])).toFixed(2) : undefined).toBe(shown);
+  });
+}
+
+for (const [choice, brings] of [
+  ["Get it fixed", /Stress \(lower is better\) −2/],
+  ["Put up with it", /Stress \(lower is better\) \+3/],
+] as const) {
+  test(`microwave in the application: ${choice}`, async () => {
+    const { microwave } = await recorded();
+    const { page } = await resume(microwave);
+    await answerAndEndWeek(page, choice, brings);
+  });
+}
