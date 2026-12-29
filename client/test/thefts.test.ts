@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import type { PortableCampaign } from "@the-running-dev/game-engine";
+import { canonicalize, sha256Hex } from "subzerodev-data-json";
 
 import { FOOD_SERVICE, Player, playWeek } from "../../src/campaigns/stable-life.player.js";
 import { loadGameContent } from "../src/content.js";
@@ -126,3 +127,54 @@ function cash(state: unknown): number {
   const found = JSON.stringify(state).match(/"cashCents":(-?\d+)/);
   return Number(found![1]);
 }
+
+/**
+ * Two pickpockets waiting at once. The published campaign cannot bring this about by itself, since
+ * nothing schedules a pickpocket and its cooldown outlasts a week, so the save is altered to hold two
+ * already due. Everything after that is the engine's.
+ */
+it("records two pickpockets waiting at once, from an altered save", async () => {
+  const session = () => new GameSessions({ engine: content.engine, registry: content.registry, storage: new MemorySaveStorage(), campaignId: content.campaignId });
+  const pickpockets = (envelope: string) => (JSON.parse(envelope) as { state: { kindState: { pendingEventResponses: Pending[] } } })
+    .state.kindState.pendingEventResponses.filter((p) => p.eventId === "event-pickpocketed");
+
+  for (let n = 0; n < 200; n++) {
+    const game = session();
+    await game.newGame(`twins-${n}`);
+    // Spent down to $32 after rent, so the second theft finds less than the first.
+    for (const [actionType, targetId] of [["travel", "market"], ["shop", "item-used-bicycle"], ["shop", "item-sewing-kit"], ["shop", "item-paperback-novel"]] as const) {
+      expect((await game.submit("plan.add", { actionType, targetId })).ok).toBe(true);
+    }
+    const saved = JSON.parse(game.exportEnvelope()) as {
+      state: { kindState: { scheduledEvents: unknown[] } }; replayCompatible: boolean; checksum: string;
+    };
+    for (const id of ["due-1", "due-2"]) {
+      saved.state.kindState.scheduledEvents.push({ id, eventId: "event-pickpocketed", scheduledWeek: 1, createdWeek: 1 });
+    }
+    saved.checksum = sha256Hex(canonicalize({ state: saved.state, replayCompatible: saved.replayCompatible }));
+    await game.importEnvelope(canonicalize(saved));
+    if (!(await game.submit("end_week")).ok) continue;
+    const envelope = game.exportEnvelope();
+    const pending = pickpockets(envelope);
+    // Different amounts, so that an answer given to the wrong one shows.
+    // And nothing else waiting, so these two answers are all the week asks for.
+    const waiting = (JSON.parse(envelope) as { state: { kindState: { pendingEventResponses: unknown[] } } }).state.kindState.pendingEventResponses;
+    if (pending.length !== 2 || waiting.length !== 2 || pending[0]!.takenCents === pending[1]!.takenCents) continue;
+    expect(pending[0]!.id).not.toBe(pending[1]!.id);
+
+    expect((await game.submit("plan.add", answer(pending[0]!, "report-it").params!)).ok).toBe(true);
+    // One answer is one answer: the other still waits.
+    expect((await game.submit("end_week")).ok).toBe(false);
+    expect((await game.submit("plan.add", answer(pending[1]!, "write-it-off").params!)).ok).toBe(true);
+    expect((await game.submit("end_week")).ok).toBe(true);
+    const after = comparable(game.exportEnvelope());
+    // Both are settled; the new week may bring something else.
+    expect(pickpockets(game.exportEnvelope())).toEqual([]);
+
+    mkdirSync(new URL("../test-data/", import.meta.url), { recursive: true });
+    writeFileSync(new URL("../test-data/twins.json", import.meta.url),
+      JSON.stringify({ envelope, after, takenCents: pending.map((p) => p.takenCents) }));
+    return;
+  }
+  expect.unreachable("no seed left two pickpockets with different amounts");
+});

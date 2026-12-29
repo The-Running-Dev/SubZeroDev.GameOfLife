@@ -12,3 +12,10 @@ export type Recorded = Record<
 >;
 
 export const money = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
+
+/** Two pickpockets waiting at once, from a save altered to hold them (test/thefts.test.ts). */
+export interface Twins {
+  envelope: string;
+  after: unknown;
+  takenCents: [number, number];
+}

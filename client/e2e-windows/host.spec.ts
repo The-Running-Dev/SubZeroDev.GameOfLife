@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { suiteScript } from "../e2e/bundle.js";
 import { replay, type Recorded } from "../e2e/replay.js";
-import { CASES, money, type Recorded as TheftCases } from "../e2e/thefts.js";
+import { CASES, money, type Recorded as TheftCases, type Twins } from "../e2e/thefts.js";
 
 const exe = process.env["FASTLANE_EXE"];
 test.skip(process.platform !== "win32" || !exe, "needs Windows and FASTLANE_EXE");
@@ -499,3 +499,29 @@ for (const theft of CASES) {
     expect({ ...(JSON.parse(record.current) as { state: object }).state, gameId: "x" }).toEqual(after);
   });
 }
+
+test("theft case in the application: two of the same event, each answered by itself", async () => {
+  const { envelope, after, takenCents } = JSON.parse(await readFile(new URL("../test-data/twins.json", import.meta.url), "utf8")) as Twins;
+  const { data, page: first } = await resume(envelope);
+  let page = first;
+  const card = (cents: number) => page.getByRole("region", { name: "Event" }).filter({ hasText: `${money(cents)} has already been taken.` });
+  const answer = (cents: number, choice: string) => card(cents).getByRole("listitem").filter({ hasText: choice }).getByRole("button");
+  const week = () => page.getByRole("region", { name: "This week" });
+
+  await expect(card(takenCents[0])).toHaveCount(1);
+  await expect(card(takenCents[1])).toHaveCount(1);
+  await answer(takenCents[0], "Report it").click();
+  await expect(week()).toContainText("Respond");
+  page = await restart(data);
+  await week().getByRole("button", { name: "End week" }).click();
+  await expect(page.getByRole("dialog")).toContainText("An event is waiting for your answer.");
+  await page.getByRole("dialog").getByRole("button").click();
+  await answer(takenCents[1], "Write it off").click();
+  await expect(week().getByRole("listitem").filter({ hasText: "Respond" })).toHaveCount(2);
+
+  await week().getByRole("button", { name: "End week" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+  await page.getByRole("button", { name: "Carry on" }).click();
+  const record = JSON.parse(await readFile(path.join(data, "saves", "auto-imported.json"), "utf8")) as Slot;
+  expect({ ...(JSON.parse(record.current) as { state: object }).state, gameId: "x" }).toEqual(after);
+});
