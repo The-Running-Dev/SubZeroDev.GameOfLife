@@ -895,8 +895,7 @@ and a later week can still win. It cannot turn a winning week into a failed one:
 at least 60, no arrival takes more than 10, and failure needs health 0. A player
 whose health is 10 or less when the flu arrives is finished by it (6 or less for the
 dentist, 4 or less for the boiler) before being asked. With an ordinary week's own
-losses, that is about 13, 9 and 7 on screen as the week starts. See §13.2 for goals
-and failure.
+losses, that is about 13, 9 and 7 on screen as the week starts.
 
 **Where the sums differ.** An answer gives back its whole amount even where the harm
 stopped at 0, and the earlier harm is seen by that week's thresholds.

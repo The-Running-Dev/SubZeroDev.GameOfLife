@@ -110,7 +110,7 @@ and, for saves from before, `client/test/harm.test.ts`.
 A week is judged in this order: events, then goals, then failure. A goal and a failure met together count as a
 win (`goals_win`, unchanged). So the harm can block or delay a win (H8) but cannot turn a winning week into a
 failed one: the goal needs 60 health, the largest harm is 10 and failure needs 0. The player-facing statement is
-game design §11.5.
+in the game design, under events.
 
 ## Borrowing
 
