@@ -15,3 +15,6 @@ The player is a script, not a person. It plans each week's shift, class and rest
 strategies are named in `tools/balance/cell.balance.ts`. A warning spell runs from a job's first
 warning until the warnings are gone (`cleared`), the job is left, the player is dismissed, or the
 game ends with them standing (`open`).
+
+`results/` was played on engine ddb6204 (see `BUILD.txt`). The four sensible 1,000-game runs of
+`current` were repeated on 2c9dc12, which changes rivals only, and were identical.

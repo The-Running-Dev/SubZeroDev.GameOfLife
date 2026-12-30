@@ -1,0 +1,8 @@
+hard-climber rival-a {"games":120,"rivalWon":60,"playerWon":34,"pTook":25,"rTook":43,"pEvicted":0,"rEvicted":33,"pWarned":0,"rWarned":1,"pLost":0,"rLost":0,"refused":0,"blocked":17}
+standard-climber rival-a {"games":120,"rivalWon":20,"playerWon":51,"pTook":29,"rTook":4,"pEvicted":0,"rEvicted":23,"pWarned":0,"rWarned":7,"pLost":0,"rLost":0,"refused":0,"blocked":19}
+standard-steady rival-a {"games":120,"rivalWon":17,"playerWon":49,"pTook":29,"rTook":0,"pEvicted":0,"rEvicted":1,"pWarned":0,"rWarned":4,"pLost":0,"rLost":1,"refused":0,"blocked":12}
+hard-steady rival-a {"games":120,"rivalWon":52,"playerWon":36,"pTook":27,"rTook":9,"pEvicted":0,"rEvicted":0,"pWarned":0,"rWarned":9,"pLost":0,"rLost":0,"refused":1,"blocked":21}
+hard-climber rival-b {"games":120,"rivalWon":74,"playerWon":22,"pTook":27,"rTook":60,"pEvicted":0,"rEvicted":16,"pWarned":0,"rWarned":4,"pLost":0,"rLost":0,"refused":1,"blocked":19}
+standard-climber rival-b {"games":120,"rivalWon":26,"playerWon":45,"pTook":33,"rTook":5,"pEvicted":0,"rEvicted":10,"pWarned":0,"rWarned":4,"pLost":0,"rLost":0,"refused":0,"blocked":16}
+standard-steady rival-b {"games":120,"rivalWon":27,"playerWon":46,"pTook":31,"rTook":2,"pEvicted":0,"rEvicted":5,"pWarned":0,"rWarned":0,"pLost":0,"rLost":0,"refused":0,"blocked":18}
+hard-steady rival-b {"games":120,"rivalWon":63,"playerWon":23,"pTook":29,"rTook":6,"pEvicted":0,"rEvicted":2,"pWarned":0,"rWarned":4,"pLost":0,"rLost":0,"refused":0,"blocked":22}
