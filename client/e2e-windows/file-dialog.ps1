@@ -26,7 +26,7 @@ public static class FileDialogs {
     [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr window);
     [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr dialog, int id);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, string lParam);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessage")] static extern IntPtr ReadMessage(IntPtr window, uint message, IntPtr wParam, StringBuilder lParam);
 
     static string Class(IntPtr window) {
@@ -71,8 +71,11 @@ public static class FileDialogs {
         return inCombo;
     }
 
+    // Typed a character at a time over the selected name: the save dialog keeps its own copy of the
+    // name from what is typed, and saved under the suggested one when the text was only set.
     public static string Type(IntPtr box, string text) {
-        SendMessage(box, 0x000C, IntPtr.Zero, text);
+        SendMessage(box, 0x00B1, IntPtr.Zero, new IntPtr(-1));
+        foreach (var character in text) SendMessage(box, 0x0102, new IntPtr(character), IntPtr.Zero);
         var read = new StringBuilder(1024);
         ReadMessage(box, 0x000D, (IntPtr)read.Capacity, read);
         return read.ToString();
