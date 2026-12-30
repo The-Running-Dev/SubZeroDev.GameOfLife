@@ -309,7 +309,7 @@ async function handle(button: HTMLElement): Promise<void> {
         const waiting = unanswered === 1 ? t("dialog.answerOne") : t("dialog.answerMany", { count: unanswered });
         return showDialog(t("dialog.answerTitle"), `<p>${waiting}</p>`, closeButton());
       }
-      const lines = endWeekLines(view, names);
+      const lines = endWeekLines(view, names, campaignOf(games.campaignId).content);
       // The engine would refuse the week, so ending it is not offered while an entry is refused.
       const confirm = view.planning.entries.every((e) => e.ok) ? `<button type="button" class="primary" data-do="end-now">${t("plan.end")}</button>` : "";
       return showDialog(t("dialog.endTitle"), lines.map((l) => `<p>${esc(l)}</p>`).join("") || `<p>${t("end.plain")}</p>`,

@@ -7,9 +7,13 @@ import type { Campaign, GameContent } from "../content.js";
 import type { GameSessions } from "../platform/session.js";
 import { money, useCulture } from "../ui/money.js";
 import { t, term } from "../ui/strings.js";
+import { advantageWords } from "../ui/choice.js";
 import { describeChange, describeMessage, holding, humanize, naming, toCents, type Naming } from "../ui/text.js";
-import { cashWarning, lastWarning, limitLines } from "../ui/work.js";
-import { requirement, type Condition, type View } from "../ui/game-view.js";
+import { cashWarning, lastWarning, limitLines, performanceLines, raiseRows } from "../ui/work.js";
+import {
+  alreadyTaken, answerOption, choiceName, courseLines, endWeekLines, entryWords, everOwned, forecastNotes, forecastRows, goalText, jobAsks,
+  opportunityName, optionWords, reasons, reportRows, requirement, takenBy, thereWhy, type Condition, type View, type Words,
+} from "../ui/words.js";
 
 /** Named saves, as the host provides them: a folder of files here, a map in tests. */
 export interface NamedSaves {
@@ -96,29 +100,30 @@ export class TextGame {
     return query ?? this.command(verb, rest);
   }
 
-  private lastWeek(names: Naming): string {
+  private lastWeek(names: Naming, view: View): string {
     const week = this.games.history()?.at(-1);
-    return week ? this.report(week, names).join("\n") : "";
+    return week ? this.report(week, names, everOwned(this.games.history() ?? [], view.inventory)).join("\n") : "";
   }
 
   /** `lastWeek` is off where the week's report has just been said. */
   private async status(lastWeek = true): Promise<string> {
     const { view, names, active } = await this.read();
-    const job = view.career.currentEmployment as { jobId?: string } | undefined;
+    const job = view.career.currentEmployment as { jobId?: string; warnings?: number } | undefined;
     const lines = [
       t("head.week", { week: view.calendar.currentWeek }),
       `${t("field.cashCents")} ${money(view.finances.cashCents)}   ${t("life.savings")} ${money(view.finances.savingsCents)}   ${t("life.debt")} ${money(view.finances.debtCents)}`,
       t("head.timeLeft", { count: view.planning.remainingTimeUnits }),
       (["health", "energy", "happiness", "satiety", "stress"] as const).map((need) => `${t(`need.${need}`)} ${view.needs[need]}`).join("   "),
-      `${t("life.job")}: ${job?.jobId ? names.name(job.jobId) : t("life.none")}`,
-      `${t("life.home")}: ${names.name(view.housing.definitionId)}`,
+      `${t("life.job")}: ${job?.jobId ? names.name(job.jobId) : t("life.none")}${job?.warnings ? `, ${t("life.warnings", { count: job.warnings })}` : ""}`,
+      `${t("life.home")}: ${names.name(view.housing.definitionId)}${view.housing.overdueRentCents ? `, ${t("life.overdue", { cash: money(view.housing.overdueRentCents) })}` : ""}`,
+      `${t("life.eviction")}: ${term("eviction", (view.housing as { evictionStage?: string }).evictionStage ?? "none")}`,
       `${names.name(view.planning.locationId)}`,
       cashWarning(view.planning),
       lastWarning(view.planning),
-      ...(view.planning.taken ?? []).map((p) => `${names.name(p.targetId)}: ${this.takenBy(p.kind, p.targetId, view, names)}`),
+      ...(view.planning.taken ?? []).map((p) => `${names.name(p.targetId)}: ${takenBy(p.kind, p.targetId, { view, names })}`),
       active ? "" : this.ending(view, names),
       // A finished game says what its last week held, however it was opened.
-      active || !lastWeek ? "" : this.lastWeek(names),
+      active || !lastWeek ? "" : this.lastWeek(names, view),
     ];
     return [lines.filter(Boolean).join("\n"), this.waiting(view, names)].filter(Boolean).join("\n\n");
   }
@@ -130,24 +135,31 @@ export class TextGame {
     return t(view.goals.some((g) => g.status === "completed") ? "ending.met" : "ending.missed");
   }
 
-  private takenBy(kind: string, targetId: string, view: View, names: Naming): string {
-    const place = view.planning.taken?.find((p) => p.kind === kind && p.targetId === targetId);
-    if (!place) return "";
-    return t("taken.by", { who: place.by.map((id) => names.text(view.rivals?.find((r) => r.id === id)?.displayNameKey, id)).join(", ") });
-  }
-
   /** Events asking for an answer, which nothing else gets past. */
   private waiting(view: View, names: Naming): string {
+    const model = this.words(view, names);
     return view.pendingEventResponses
       .filter((r) => !view.plan.actions.some((a) => a.type === "respond_to_event" && a.targetId === r.id))
       .map((response) => {
-        const event = this.campaign().content.events.find((e) => e.id === response.eventId) as
-          | { titleKey?: string; descriptionKey?: string; choices?: { id: string; labelKey: string }[] }
-          | undefined;
-        const choices = response.availableChoiceIds.map((id) => `  ${id}  ${names.text(event?.choices?.find((c) => c.id === id)?.labelKey, id)}`);
-        return [names.text(event?.titleKey, response.eventId), names.text(event?.descriptionKey, ""), ...choices].join("\n");
+        const event = model.content.events.find((e) => e.id === response.eventId) as { titleKey?: string; descriptionKey?: string } | undefined;
+        const taken = alreadyTaken(response.id, model);
+        // Each answer with all a player is told before choosing it.
+        const choices = response.availableChoiceIds.flatMap((id) => {
+          const { label, fee, results, why } = optionWords(answerOption(response.id, id, model), model, choiceName(response.id, id, model));
+          return [`  ${id}  ${label} (${fee})`, ...[...results, why].filter(Boolean).map((line) => `      ${line}`)];
+        });
+        return [
+          names.text(event?.titleKey, response.eventId),
+          names.text(event?.descriptionKey, ""),
+          taken ? t("event.taken", { amount: money(taken) }) : "",
+          ...choices,
+        ].filter(Boolean).join("\n");
       })
       .join("\n\n");
+  }
+
+  private words(view: View, names: Naming): Words {
+    return { view, names, content: this.campaign().content };
   }
 
   private async query(verb: string, rest: string[]): Promise<string | undefined> {
@@ -161,76 +173,118 @@ export class TextGame {
       case "look":
         return [
           names.name(planning.locationId),
-          ...planning.options.map((o) => {
+          // Answers are listed with their event, below.
+          ...planning.options.flatMap((o) => {
             const verbFor = Object.keys(VERBS).find((v) => VERBS[v] === o.actionType);
-            if (!verbFor) return "";
-            const why = o.available ? "" : ` — ${names.text(o.messageKey, o.reasonCode ?? "")}`;
-            return `  ${verbFor}${o.targetId ? ` ${o.targetId}` : ""}${why}`;
+            if (!verbFor || o.actionType === "travel") return [];
+            const { label, fee, results, why, most } = optionWords(o, this.words(view, names));
+            return [
+              `  ${verbFor}${o.targetId ? ` ${o.targetId}` : ""} — ${label} (${fee})`,
+              ...[...results, most === undefined ? "" : t("option.upTo", { amount: money(most) }), why].filter(Boolean).map((line) => `      ${line}`),
+            ];
           }),
+          this.waiting(view, names),
         ].filter(Boolean).join("\n");
       case "goals":
         return none(view.goals.flatMap((goal) => {
-          const definition = this.campaign().content.goals.find((g) => g.id === goal.definitionId) as { conditions?: { all?: Condition[] } } | undefined;
+          const definition = this.campaign().content.goals.find((g) => g.id === goal.definitionId) as { descriptionKey?: string; conditions?: { all?: Condition[] } } | undefined;
           return [
             `${names.name(goal.definitionId)}: ${term("goal", goal.status)}`,
-            ...goal.progressNotes.map((n) => `  ${n.satisfied ? "✓" : "○"} ${requirement(definition?.conditions?.all?.[n.conditionIndex] ?? {})}`),
-          ];
+            `  ${names.text(definition?.descriptionKey, "")}`,
+            ...goal.progressNotes.map((n) => {
+              const { satisfied, text } = goalText(definition?.conditions?.all?.[n.conditionIndex] ?? {}, n, { view });
+              return `  ${satisfied ? "✓" : "○"} ${text}`;
+            }),
+            goal.requiredDurationWeeks ? `  ${t("goals.streak", { done: goal.consecutiveWeeksSatisfied, needed: goal.requiredDurationWeeks })}` : "",
+          ].filter((line) => line.trim());
         }));
       case "offers":
-        return none(view.activeOpportunities.map((o) => `${o.id}  ${names.name(o.targetId)}  ${t("text.until", { week: o.expiresAtWeek })}`));
+        return none(view.activeOpportunities.map((o) => `${o.id}  ${opportunityName(o.id, this.words(view, names))}  ${t("text.until", { week: o.expiresAtWeek })}`));
       case "map":
-        return none(planning.destinations.map((d) => `${d.locationId}  ${names.name(d.locationId)}${d.timeCost === undefined ? "" : `  ${t("cost.time", { count: d.timeCost })}`}`));
+        return none(planning.destinations.flatMap((d) => {
+          const why = d.available ? "" : d.shortfallTimeUnits ? t("where.short", { count: d.shortfallTimeUnits }) : d.route.length === 0 ? t("where.noWay") : reasons(d, this.words(view, names));
+          return [
+            `${d.locationId}  ${names.name(d.locationId)}${d.timeCost === undefined ? "" : `  ${t("cost.time", { count: d.timeCost })}`}${d.moneyCostCents ? `  ${money(d.moneyCostCents)}` : ""}`,
+            ...(why ? [`    ${why}`] : []),
+            ...d.options.map((o) => {
+              const option = optionWords(o, this.words(view, names));
+              const held = thereWhy(o, this.words(view, names));
+              return `    ${option.label} (${option.fee})${held ? ` — ${held}` : ""}`;
+            }),
+          ];
+        }));
       case "inventory":
-        return none(view.inventory.map((i) => `${i.instanceId}  ${names.name(i.definitionId)}`));
+        return none(view.inventory.map((i) => {
+          const item = names.name(i.definitionId);
+          return `${i.instanceId}  ${i.condition === 0 ? t("life.unusable", { item }) : i.broken ? t("life.broken", { item }) : item}`;
+        }));
       case "who":
         return none(view.relationships.map((r) => `${names.name(r.npcId)}  ${r.affinity}`));
-      case "plan":
+      case "plan": {
+        const model = this.words(view, names);
         return [
-          none(view.plan.actions.map((a, i) => {
-            const amount = (a.parameters as { amountCents?: number }).amountCents;
-            return `${i + 1}. ${term("action", a.type)}${a.targetId ? ` ${names.name(a.targetId)}` : ""}${amount ? ` ${money(amount)}` : ""}`;
+          none(view.plan.actions.flatMap((_, i) => {
+            const { label, fee, odds, note, results } = entryWords(i, model);
+            return [`${i + 1}. ${label}${fee ? ` (${fee})` : ""}`, ...[...odds, note, ...results].filter(Boolean).map((line) => `    ${line}`)];
           })),
-          cashWarning(planning),
-          lastWarning(planning),
+          ...forecastRows(model).map(({ label, value }) => `${label}: ${value}`),
+          ...forecastNotes(model),
+          // What the screens ask the player to confirm, since `end week` here asks nothing.
+          t("dialog.endTitle"),
+          ...endWeekLines(view, names, model.content).map((line) => `  ${line}`),
         ].filter(Boolean).join("\n");
+      }
       case "jobs":
-        return none(planning.jobs.map((j) => `${j.jobId}  ${names.name(j.jobId)}  ${money(j.weeklyPayCents)}  ${this.takenBy("job", j.jobId, view, names) || t(j.open ? "jobs.open" : "jobs.closed")}`));
+        return none(planning.jobs.flatMap((j) => [
+          `${j.jobId}  ${names.name(j.jobId)}  ${takenBy("job", j.jobId, { view, names }) || t(j.open ? "jobs.open" : "jobs.closed")}`,
+          `    ${t("jobs.pay", { pay: money(j.weeklyPayCents), hours: j.weeklyTimeUnits })}`,
+          ...(j.requirements.length ? jobAsks(j, names).map(({ met, text }) => `    ${met ? "✓" : "○"} ${text}`) : [`    ${t("jobs.none")}`]),
+        ]));
       case "courses":
-        return none(planning.courses.map((c) => `${c.courseId}  ${names.name(c.courseId)}  ${t("course.weeks", { count: c.weeksLeft })}`));
+        return none(planning.courses.flatMap((c) => [
+          `${c.courseId}  ${names.name(c.courseId)}  ${t("course.length", { weeks: c.durationWeeks, study: c.studyUnitsPerWeek })} ${t("course.asOf")}`,
+          ...courseLines(c).map(({ text }) => `    ${text}`),
+        ]));
       case "work-standing": {
-        const { performance, raise } = planning;
+        const { performance } = planning;
+        const { figures, factors, warnings } = performanceLines(view, names);
         return none([
-          ...(performance ? [
-            t("performance.now", { now: performance.performance, next: performance.nextPerformance }),
-            t("performance.target", { target: performance.target, minimum: performance.minimumAcceptable }),
-            performance.warnings ? t("performance.warnings", { count: performance.warnings, causes: performance.warningCauses.map((c) => names.text(`simulation.reason.${c}`, c)).join(" ") }) : t("performance.noWarnings"),
-            lastWarning(planning),
-            ...limitLines(planning, names),
-          ] : []),
-          ...(raise ? [
-            `${t("raise.pay")} ${money(raise.weeklyPayCents)}   ${t("raise.ceiling")} ${money(raise.ceilingWeeklyPayCents)}   ${t("raise.next")} ${t("raise.week", { week: raise.nextRequestWeek })}`,
-          ] : []),
-        ]);
+          ...figures,
+          ...factors.map((line) => `  ${line}`),
+          ...warnings,
+          lastWarning(planning),
+          ...limitLines(view, names),
+          performance ? t("performance.recovery") : "",
+          ...raiseRows(view).map(({ label, value }) => `${label}: ${value}`),
+        ].filter(Boolean));
       }
       case "rival":
-        return none((view.rivals ?? []).map((r) =>
-          `${names.text(r.displayNameKey, r.id)}: ${t(`rival.status.${r.status}`)} ${r.jobId ? names.name(r.jobId) : t("life.none")}, ${term("tier", r.highestTierAchieved)}, ${t("rival.count", { met: r.milestonesMet, total: r.milestonesTotal })}`));
+        return none((view.rivals ?? []).flatMap((r) => [
+          `${names.text(r.displayNameKey, r.id)}: ${t(`rival.status.${r.status}`)}`,
+          `  ${t("life.job")}: ${r.jobId ? names.name(r.jobId) : t("life.none")}`,
+          `  ${t("life.tier")}: ${term("tier", r.highestTierAchieved)}`,
+          `  ${t("life.credentials")}: ${r.credentialLevels.map((l) => term("level", l)).join(", ") || t("life.none")}`,
+          `  ${t("rival.startedWith")}: ${r.advantages.length ? advantageWords(r.advantages) : t("rival.nothingExtra")}`,
+          `  ${t("rival.milestones")}: ${t("rival.count", { met: r.milestonesMet, total: r.milestonesTotal })}`,
+          ...r.milestones.map(({ goalId, index, met }) => {
+            const definition = this.campaign().content.goals.find((g) => g.id === goalId) as { conditions?: { all?: Condition[] } } | undefined;
+            return `    ${met ? "✓" : "○"} ${requirement(definition?.conditions?.all?.[index] ?? {})} — ${t(met ? "rival.met" : "rival.notYet")}`;
+          }),
+        ]));
       default: {
         const weeks = this.games.history();
         if (!weeks) return t("journal.unavailable");
         const last = Number(rest[0] ?? weeks.length);
-        return none(weeks.slice(-last).flatMap((week) => this.report(week, names)));
+        return none(weeks.slice(-last).flatMap((week) => this.report(week, names, everOwned(weeks, view.inventory))));
       }
     }
   }
 
-  private report(happened: { changes: Parameters<typeof describeChange>[0][]; messages: Parameters<typeof describeMessage>[0][] }, names: Naming): string[] {
+  private report(happened: { changes: Parameters<typeof describeChange>[0][]; messages: Parameters<typeof describeMessage>[0][] }, names: Naming, owned: View["inventory"]): string[] {
+    const changes = happened.changes.filter((c) => c.visible);
     return [
       ...happened.messages.filter((m) => m.visible).map((m) => describeMessage(m, names, happened.changes)),
-      ...happened.changes.filter((c) => c.visible).flatMap((change) => {
-        const line = describeChange(change, names);
-        return line ? [`${line.what} ${line.amount} (${line.why})`] : [];
-      }),
+      ...reportRows({ changes }, names, owned).map(({ what, amount, why }) => `${what} ${amount} (${why})`),
     ];
   }
 
@@ -239,11 +293,13 @@ export class TextGame {
   }
 
   private async submit(actionId: string, params?: ActionParams): Promise<{ ok: boolean; text: string }> {
+    // What was owned before the week ran, to name what it used up.
+    const owned = (await this.read()).view.inventory;
     const result = await this.games.submit(actionId, params);
     const { view, names } = await this.read();
     if (!result.ok) return { ok: false, text: this.refusal(result.errors, names) };
     const said = actionId === "end_week"
-      ? [...this.report(result, names), "", await this.status(false)]
+      ? [...this.report(result, names, owned), "", await this.status(false)]
       : [cashWarning(view.planning), lastWarning(view.planning), this.waiting(view, names)];
     return { ok: true, text: said.filter((line, i) => line || actionId === "end_week" && i > 0).join("\n") || t("text.done") };
   }

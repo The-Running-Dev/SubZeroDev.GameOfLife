@@ -33,6 +33,13 @@ export function naming(content: GameContent["content"], strings: StringTable) {
   const text = (key: string | undefined, fallback: string): string => (key && strings[key]) || humanize(fallback);
   return {
     text,
+    /** The line this job warns with for a reason: the engine's dismissal limits carry only the dismissal's. */
+    warningKey: (jobId: string, code: string): string => {
+      const job = byId.get(jobId) as { terminationRules?: { code: string; warningMessageKey?: string }[] } | undefined;
+      const rule = job?.terminationRules?.find((r) => r.code === code);
+      // The engine's own two lines, for a rule that names none and for work that is not good enough (10 §7.21).
+      return rule?.warningMessageKey ?? (code === "performance_too_low" ? "simulation.reason.performance_warning" : "simulation.reason.termination_warning");
+    },
     name: (id: string): string => {
       const entry = byId.get(id);
       return text(entry?.titleKey ?? entry?.nameKey ?? entry?.labelKey, id);
@@ -109,7 +116,8 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
   if (path === "player.career.currentEmployment.warnings" && Number(value) < Number(previous)) {
     return { ...line(t("change.work", { what: humanize(last).toLowerCase() }), signed(String(value))), why: t("change.warningCleared") };
   }
-  if (/^player\.career\.currentEmployment\.(performance|attendanceRatio|warnings)$/.test(path)) return line(t("change.work", { what: humanize(last).toLowerCase() }), signed(String(value)));
+  if (path === "player.career.currentEmployment.attendanceRatio") return line(t("change.attendance"), signed(String(value)));
+  if (/^player\.career\.currentEmployment\.(performance|warnings)$/.test(path)) return line(t("change.work", { what: humanize(last).toLowerCase() }), signed(String(value)));
   if (path === "player.career.highestTierAchieved") return line(t("change.tier"), term("tier", String(value)));
   if ((m = path.match(/^player\.career\.history\.(.+)$/))) return line(t("change.leftJob"), names.name(m[1]!));
   if (/^player\.career\.pendingApplications\..+\.resolvesWeek$/.test(path)) return line(t("change.applied", { job: names.name(id) }), t("change.answer", { week: Number(value) }));
@@ -125,7 +133,10 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
     return line(t(change.reason === "opportunity_expired" ? "change.gone" : "change.opportunity"), names.name(String(value)));
   }
   if ((m = path.match(/^achieved\.(.+)$/))) return line(t("change.achievement"), names.name(m[1]!));
-  if ((m = path.match(/^checks\.([^.]+)/))) return line(t("change.chance", { name: names.name(m[1]!) }), humanize(String(value)));
+  if ((m = path.match(/^checks\.([^.]+)/))) {
+    const passed = change.reason === "check_succeeded";
+    return { what: t("change.chance", { name: names.name(m[1]!) }), amount: t(passed ? "change.rollPassed" : "change.rollFailed"), why: t("change.rollWhy") };
+  }
   if (path === "calendar.committedTimeUnits") return line(t("change.committed"), String(value));
   return undefined;
 }
