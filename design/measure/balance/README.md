@@ -16,5 +16,5 @@ strategies are named in `tools/balance/cell.balance.ts`. A warning spell runs fr
 warning until the warnings are gone (`cleared`), the job is left, the player is dismissed, or the
 game ends with them standing (`open`).
 
-`results/` was played on engine ddb6204 (see `BUILD.txt`). The four sensible 1,000-game runs of
-`current` were repeated on 2c9dc12, which changes rivals only, and were identical.
+`results/` was played on engine d5f1cf3, the pinned engine (see `BUILD.txt`). Every figure that was
+also measured on engine ddb6204 came out the same.
