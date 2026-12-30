@@ -3,7 +3,7 @@ import { currencySymbol } from "./money.js";
 import { cashWarning, performanceCard, raiseCard } from "./work.js";
 import {
   alreadyTaken, AMOUNT_ACTIONS, answerOption, choiceName, cost, courseLines, endWeekLines, entryWords, everOwned, forecastNotes, forecastRows, goalText,
-  jobAsks, optionLabel, optionWords, reasons, reportRows, requirement, takenBy, thereWhy, type Condition,
+  jobAsks, optionLabel, optionWords, reasons, reportRows, requirement, keptStanding, takenBy, thereWhy, type Condition,
 } from "./words.js";
 import type { PlanningOption as PlanOption, SimulationView } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
@@ -127,7 +127,7 @@ function options(model: Model): string {
 function jobs({ view, names }: Model): string {
   const rows = view.planning.jobs.map((job) => {
     const asks = jobAsks(job, names).map(({ met, text }) => `<li class="${met ? "good" : ""}">${met ? "✓" : "○"} ${esc(text)}</li>`).join("");
-    return `<h3>${esc(names.name(job.jobId))} <small>${esc(takenBy("job", job.jobId, { view, names }) || t(job.open ? "jobs.open" : "jobs.closed"))}</small></h3><p>${esc(t("jobs.pay", { pay: money(job.weeklyPayCents), hours: job.weeklyTimeUnits }))}</p>${asks ? `<ul class="checks">${asks}</ul>` : `<p>${t("jobs.none")}</p>`}`;
+    return `<h3>${esc(names.name(job.jobId))} <small>${esc(takenBy("job", job.jobId, { view, names }) || t(job.open ? "jobs.open" : "jobs.closed"))}</small></h3><p>${esc(t("jobs.pay", { pay: money(job.weeklyPayCents), hours: job.weeklyTimeUnits }))}</p>${keptStanding(job.jobId, { view, names }).map((line) => `<p class="bad">${esc(line)}</p>`).join("")}${asks ? `<ul class="checks">${asks}</ul>` : `<p>${t("jobs.none")}</p>`}`;
   });
   return `<section class="card" aria-label="${t("jobs.label")}"><details data-key="jobs"><summary>${t("jobs.title")}</summary>${rows.join("")}</details></section>`;
 }

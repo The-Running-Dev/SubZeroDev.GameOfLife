@@ -12,7 +12,7 @@ import { describeChange, describeMessage, holding, humanize, naming, toCents, ty
 import { cashWarning, lastWarning, limitLines, performanceLines, raiseRows } from "../ui/work.js";
 import {
   alreadyTaken, answerOption, choiceName, courseLines, endWeekLines, entryWords, everOwned, forecastNotes, forecastRows, goalText, jobAsks,
-  opportunityName, optionWords, reasons, reportRows, requirement, takenBy, thereWhy, type Condition, type View, type Words,
+  opportunityName, optionWords, reasons, reportRows, requirement, keptStanding, takenBy, thereWhy, type Condition, type View, type Words,
 } from "../ui/words.js";
 
 /** Named saves, as the host provides them: a folder of files here, a map in tests. */
@@ -238,6 +238,7 @@ export class TextGame {
         return none(planning.jobs.flatMap((j) => [
           `${j.jobId}  ${names.name(j.jobId)}  ${takenBy("job", j.jobId, { view, names }) || t(j.open ? "jobs.open" : "jobs.closed")}`,
           `    ${t("jobs.pay", { pay: money(j.weeklyPayCents), hours: j.weeklyTimeUnits })}`,
+          ...keptStanding(j.jobId, { view, names }).map((line) => `    ${line}`),
           ...(j.requirements.length ? jobAsks(j, names).map(({ met, text }) => `    ${met ? "✓" : "○"} ${text}`) : [`    ${t("jobs.none")}`]),
         ]));
       case "courses":

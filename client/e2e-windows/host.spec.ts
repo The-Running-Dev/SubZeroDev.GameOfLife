@@ -716,3 +716,44 @@ test("size limit in the application: a step that would not fit is refused and th
   const reopened = await restart(data);
   await expect(planned(reopened)).toHaveCount(taken);
 });
+
+for (const [game, setting, rival] of [
+  ["a Classic race", { label: "Game", option: "Classic: race a rival" }, "Gordon Pell, Who Has a Plan"],
+  ["the Sofia game", { label: "Setting", option: "Sofia, Bulgaria" }, undefined],
+] as const) {
+  test(`${game} survives being killed mid-game and plays on`, async () => {
+    const data = await scratch();
+    let page = await launch(data);
+    await page.getByLabel(setting.label, { exact: true }).selectOption(setting.option);
+    if (rival) await page.getByLabel("Rival", { exact: true }).selectOption(rival);
+    await page.getByRole("button", { name: "New game" }).click();
+
+    const where = () => page.getByRole("region", { name: "Where to go" });
+    const week = () => page.getByRole("region", { name: "This week" });
+    const endWeek = async (next: number) => {
+      await week().getByRole("button", { name: "End week" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+      await page.getByRole("button", { name: "Carry on" }).click();
+      await expect(page.getByRole("heading", { name: new RegExp(`^Week ${next} of`) })).toBeVisible();
+    };
+    // Sofia's market has a longer name than the one in the default setting.
+    await where().getByRole("button", { name: /Market/ }).first().click();
+    await endWeek(2);
+    await where().getByRole("button", { name: /^Home/ }).click();
+    await expect(week()).toContainText("Travel to Home");
+
+    const shown = () => page.getByRole("region", { name: rival ? "Rival" : "Your life" }).innerText();
+    const before = await shown();
+    const [saved] = await slots(data);
+    await kill();
+
+    page = await launch(data);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(week()).toContainText("Travel to Home");
+    expect(await shown()).toBe(before);
+    if (rival) await expect(page.getByRole("region", { name: "Rival" }).getByRole("heading", { name: rival })).toBeVisible();
+    else await expect(page.locator("body")).not.toContainText("$");
+    expect((await slots(data))[0]).toEqual(saved);
+    await endWeek(3);
+  });
+}

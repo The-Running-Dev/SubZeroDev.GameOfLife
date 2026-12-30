@@ -252,6 +252,19 @@ export function entryWords(index: number, model: Words) {
   return { label: entryLabel(index, model), fee: preview ? price(preview) : "", odds, note, results };
 }
 
+/** What being hired back into a job would bring with it, where that is worse than starting it new. */
+export function keptStanding(jobId: string | undefined, { view, names }: Pick<Words, "view" | "names">): string[] {
+  const kept = view.career.formerStandings?.find((s) => s.jobId === jobId);
+  if (!kept) return [];
+  const { performance, warnings = 0, attendanceRatio = 100, warningCauses = [] } = kept;
+  if (!warnings && performance >= 50 && attendanceRatio >= 100) return [];
+  const causes = warningCauses.map((code) => names.text(names.warningKey(kept.jobId, code), code)).join(" ");
+  return [
+    t("kept.standing", { score: performance, attendance: attendanceRatio }),
+    ...(warnings ? [t("kept.warnings", { count: warnings, causes }).trim()] : []),
+  ];
+}
+
 /** What a choice is, what it costs, its odds, what it brings and why it cannot be taken. */
 export function optionWords(option: PlanOption, model: Words, label = optionLabel(option, model)) {
   const kind = TAKES[option.actionType];
@@ -263,7 +276,8 @@ export function optionWords(option: PlanOption, model: Words, label = optionLabe
     : option.successChance === undefined || holder ? price(option) : `${price(option)} · ${odds(option, option.successChance)}`;
   // The most a loan accepts, as the engine has it.
   const most = option.actionType === "borrow_money" ? model.view.planning.borrowing?.availableCents : undefined;
-  return { label, fee, results: option.answer ? answerLines(option.answer) : [], why, most };
+  const results = option.answer ? answerLines(option.answer) : option.actionType === "apply_for_job" ? keptStanding(option.targetId, model) : [];
+  return { label, fee, results, why, most };
 }
 
 /** What has already gone when an event asks: said once, and no choice's price. */

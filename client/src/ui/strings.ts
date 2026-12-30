@@ -165,6 +165,8 @@ export const EN = {
   "where.noWay": "There is no way there.",
   "where.at": "Offered at: {places}.",
   "where.atNowhere": "Nowhere you can reach offers this.",
+  "kept.standing": "Hired back, you take up where you left off: score {score}, attendance {attendance}%.",
+  "kept.warnings": "Warnings already against you: {count}. {causes}",
   "jobs.title": "Jobs and what they ask",
   "jobs.label": "Jobs",
   "jobs.open": "hiring now",
