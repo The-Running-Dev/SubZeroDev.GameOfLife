@@ -25,11 +25,12 @@ type Variant = ReturnType<typeof campaign>;
 const PERSONALITIES = ["steady", "climber"] as const;
 
 /** Competent players: either career; taking the course on a thin fund or a full one, or on a
- *  full one and then moving to the decent apartment once the goal's money is in hand. */
+ *  full one while wanting the decent apartment, in either of the two ways of weighing its price. */
 const STRATEGIES = [FOOD_SERVICE, CLERICAL].flatMap((path) => [
-  { path, studyFundCents: 70_000, moveUp: false },
-  { path, studyFundCents: 130_000, moveUp: false },
-  { path, studyFundCents: 130_000, moveUp: true },
+  { path, studyFundCents: 70_000, wish: undefined },
+  { path, studyFundCents: 130_000, wish: undefined },
+  { path, studyFundCents: 130_000, wish: "comfort" as const },
+  { path, studyFundCents: 130_000, wish: "prudent" as const },
 ]);
 /** Two seed sets with nothing in common. */
 const SEED_SETS = ["rival-a", "rival-b"];
@@ -53,7 +54,7 @@ const actionsTaken = (player: Player): number => Object.entries(rivalOf(player).
   .filter(([name]) => name.startsWith("action_"))
   .reduce((sum, [, count]) => sum + count, 0);
 
-function game(seed: string, variant: Variant, { path, studyFundCents, moveUp }: (typeof STRATEGIES)[number], study = true): Game {
+function game(seed: string, variant: Variant, { path, studyFundCents, wish }: (typeof STRATEGIES)[number], study = true): Game {
   const player = new Player(seed, variant);
   let idle = 0;
   let longestIdle = 0;
@@ -62,7 +63,7 @@ function game(seed: string, variant: Variant, { path, studyFundCents, moveUp }: 
   while (!player.over) {
     const playing = rivalOf(player).life!.resolution === null;
     const before = actionsTaken(player);
-    playWeek(player, path, { studyFundCents, study, moveUp });
+    playWeek(player, path, { studyFundCents, study, wish });
     playerHome ||= player.kind.player.housing.definitionId === PREMIUM_HOME;
     rivalHome ||= rivalOf(player).actor.housing.definitionId === PREMIUM_HOME;
     if (!playing) continue;
@@ -111,7 +112,7 @@ describe.each(PERSONALITIES)("S31 — racing the %s rival", (personality) => {
    *  against a player who only works and so cannot win. */
   it.each(["standard", "hard"] as const)("has it work, study and be promoted on %s, over 104 seeds", (difficulty) => {
     const races = Array.from({ length: 104 }, (_, index) => game(`rival-progress-${index}`, campaign(difficulty, personality),
-      { ...STRATEGIES[index % STRATEGIES.length]!, moveUp: false }, false));
+      { ...STRATEGIES[index % STRATEGIES.length]!, wish: undefined }, false));
     expect(count(races, (g) => g.worked)).toBeGreaterThanOrEqual(races.length * 0.95);
     expect(count(races, (g) => g.studied)).toBeGreaterThanOrEqual(races.length * 0.6);
     expect(count(races, (g) => g.tier !== "entry")).toBeGreaterThanOrEqual(races.length * 0.6);

@@ -1,5 +1,6 @@
 /** A scripted player that drives the published campaign through the engine's public calls. */
 
+import { stableLifeSource } from "./stable-life.js";
 import { expect } from "vitest";
 import {
   buildValidatedContentRegistry,
@@ -261,18 +262,30 @@ function exercise(player: Player): void {
   for (let n = 0; n < 2 && player.offer("exercise"); n++);
 }
 
-/** With the certificate and the goal's $2,000 in hand, the decent apartment, which lifts
- *  happiness each week. */
-function takeHome(player: Player, certified: boolean): void {
-  if (!certified || player.cash < 200_000 || player.kind.player.housing.definitionId === PREMIUM_HOME) return;
-  if (player.reach("home")) player.offer("move_housing", PREMIUM_HOME);
+/** How a player weighs the better home against its published price. */
+export type HomeWish = "comfort" | "prudent";
+
+/** Both want a wage that covers what the home charges each week. `comfort` then moves with two
+ *  weeks' charge in hand while happiness is short of full; `prudent` waits for the certificate
+ *  and six weeks' charge. */
+function takeHome(player: Player, certified: boolean, wish: HomeWish): void {
+  const { housing, needs, career } = player.kind.player;
+  if (housing.definitionId === PREMIUM_HOME) return;
+  const home = stableLifeSource.housing.find((h) => h.id === PREMIUM_HOME)!;
+  const charge = home.weeklyCostCents + (home.utilitiesCents ?? 0) + (home.transportCents ?? 0);
+  const upfront = home.upfrontCostCents + (home.depositCents ?? 0);
+  const wage = career.currentEmployment?.weeklyPayCents ?? 0;
+  const wanted = wage >= charge && (wish === "comfort"
+    ? needs.happiness < 85 && player.cash >= upfront + 2 * charge
+    : certified && player.cash >= upfront + 6 * charge);
+  if (wanted && player.reach("home")) player.offer("move_housing", PREMIUM_HOME);
 }
 
 /** One week of the route: climb to skilled, take the short certificate, then save. */
 export function playWeek(
   player: Player,
   path: CareerPath,
-  { study = true, studyFundCents = STUDY_FUND_CENTS, moveUp = false } = {},
+  { study = true, studyFundCents = STUDY_FUND_CENTS, wish = undefined as HomeWish | undefined } = {},
 ): void {
   player.answer();
   const { overdueRentCents } = player.kind.player.housing;
@@ -286,10 +299,10 @@ export function playWeek(
   const goStudy = study && skilled && !certified && (studying || player.cash >= studyFundCents);
   // With the money made, the hours are better spent getting well.
   // A player after the better home keeps the full-time wage, which its rent needs.
-  const recover = !moveUp && certified && player.cash >= 205_000;
+  const recover = wish === undefined && certified && player.cash >= 205_000;
   const wanted = goStudy || recover ? path.partTimeJob : path.entryJob;
   // Signed at home, before the week's travel.
-  if (moveUp) takeHome(player, certified);
+  if (wish) takeHome(player, certified, wish);
   const holdsFullTime = player.job !== undefined && player.job !== path.partTimeJob;
 
   const partTime = goStudy || recover;
