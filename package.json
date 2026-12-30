@@ -11,6 +11,7 @@
     "export:content": "tsx scripts/export-content.ts",
     "check:clean": "node scripts/check-clean.mjs",
     "release:check": "tsx scripts/check-release.ts",
+    "balance": "node scripts/balance/run.mjs",
     "check": "npm run typecheck && npm run test && npm run export:content && npm run check:clean"
   },
   "engines": {
