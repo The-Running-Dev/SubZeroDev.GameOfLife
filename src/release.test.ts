@@ -1,6 +1,7 @@
 /** The release rule and its kept evidence (`design/42` cases S5 and S7). */
 
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -128,6 +129,44 @@ describe("releases", () => {
       writeFileSync(path.join(folder, "extra.json"), "{}");
       expect(() => currentBuild(folder)).toThrow("exported campaign files");
     });
+  });
+
+  it("as a command, refuses a bad release and passes a complete one", { timeout: 60_000 }, async () => {
+    const scratch = mkdtempSync(path.join(tmpdir(), "release-check-"));
+    const script = fileURLToPath(new URL("../scripts/check-release.ts", import.meta.url));
+    const run = (content: string) =>
+      spawnSync(process.execPath, ["--import", "tsx", script, scratch, content], {
+        cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8",
+      });
+    try {
+      await exportContent(entries, path.join(scratch, "content"));
+      const build = currentBuild(path.join(scratch, "content"));
+      const folder = path.join(scratch, build.version);
+
+      const unrecorded = run(path.join(scratch, "content"));
+      expect(unrecorded.status).toBe(1);
+      expect(unrecorded.stderr).toContain(`release refused: ${build.version} has no release.json`);
+
+      const { layer, save, endWeek } = host();
+      const exported = path.join(scratch, "content", "stable-life.json");
+      const { sessionId } = await layer.createSession({ campaignId: JSON.parse(readFileSync(exported, "utf8")).campaign.id, seed: "release" });
+      await endWeek(sessionId);
+      mkdirSync(folder);
+      writeFileSync(path.join(folder, "release.json"), JSON.stringify(build));
+      cpSync(exported, path.join(folder, "campaign.json"));
+      writeFileSync(path.join(folder, "save.json"), await save(sessionId));
+      const complete = run(path.join(scratch, "content"));
+      expect(complete.stderr).toBe("");
+      expect(complete.status).toBe(0);
+      expect(complete.stdout).toContain(`${build.version} matches its release record`);
+
+      writeFileSync(path.join(folder, "release.json"), JSON.stringify({ ...build, engineCommit: "0".repeat(40) }));
+      const moved = run(path.join(scratch, "content"));
+      expect(moved.status).toBe(1);
+      expect(moved.stderr).toContain("release refused: the engine commit differs from the published one");
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
   });
 
   it("runs the whole check before the release check in the publishing workflow", () => {

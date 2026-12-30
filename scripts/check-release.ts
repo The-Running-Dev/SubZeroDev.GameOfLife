@@ -6,6 +6,9 @@
  *
  * A publish step runs `npm run check` and then `npm run release:check` first. It fails closed: a
  * version with no complete record does not publish. Development versions have no record and are not given one.
+ *
+ * Takes a releases directory and a content directory when the checkout's own are not the ones to
+ * check, which is how `src/release.test.ts` runs it in ordinary CI.
  */
 
 import { execFileSync } from "node:child_process";
@@ -122,8 +125,9 @@ export async function refusals(build: Release, releases = path.join(root, "relea
 }
 
 if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const build = currentBuild();
-  const reasons = await refusals(build);
+  const [releases, contentDir] = process.argv.slice(2);
+  const build = currentBuild(contentDir);
+  const reasons = await refusals(build, releases);
   for (const reason of reasons) console.error(`release refused: ${reason}`);
   if (reasons.length === 0) console.log(`${build.version} matches its release record`);
   process.exit(reasons.length === 0 ? 0 : 1);
