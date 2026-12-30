@@ -1,8 +1,7 @@
 /**
  * Windows acceptance (design/40-initial-release.md §7), against the built application on real
  * Windows. Set FASTLANE_EXE to a host built with `-p:TestBuild=true`.
- * Not covered here, and left to a person: the native export and import dialogs, and a machine
- * with its network adapter off.
+ * Not covered here, and left to a person: a machine with its network adapter off.
  */
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
@@ -166,6 +165,63 @@ test("CL4: matches the web client and loads its save, both ways", async () => {
   await (await chooser).setFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(windows!.current) });
   await expect(target.getByRole("region", { name: "This week" })).toContainText("Travel to Home");
   await web.close();
+});
+
+/** Answers the native file dialog the application is showing: a path typed and accepted, or cancelled. */
+function fileDialog(answer: "Accept" | "Cancel", file?: string, screenshot?: string): Promise<void> {
+  const script = fileURLToPath(new URL("./file-dialog.ps1", import.meta.url));
+  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-ProcessId", String(app!.pid), "-Answer", answer,
+    ...(file ? ["-Path", file] : []), ...(screenshot ? ["-Screenshot", path.resolve(screenshot)] : [])];
+  return promisify(execFile)("powershell", args).then(() => undefined, (error: Error & { stdout?: string }) => {
+    throw new Error(`${answer} in the file dialog: ${error.stdout || error.message}`);
+  });
+}
+
+test("exports through the native save dialog, and cancelling writes nothing", async () => {
+  test.setTimeout(150_000);
+  const data = await scratch();
+  const page = await launch(data);
+  await play(page);
+  const folder = await scratch();
+  const file = path.join(folder, "exported.json");
+
+  await page.getByRole("button", { name: "Export" }).click();
+  await fileDialog("Cancel");
+  expect(await readdir(folder)).toEqual([]);
+
+  await mkdir("test-results", { recursive: true });
+  await page.getByRole("button", { name: "Export" }).click();
+  await fileDialog("Accept", file, "test-results/windows-save-dialog.png");
+  const [slot] = await slots(data);
+  await expect.poll(() => readFile(file, "utf8").then(comparable, () => "")).toBe(comparable(slot!.current));
+});
+
+test("imports through the native open dialog a file the web client exported, and cancelling changes nothing", async () => {
+  test.setTimeout(150_000);
+  const web = await chromium.launch();
+  const webPage = await web.newPage();
+  await webPage.goto("http://localhost:4173");
+  await play(webPage);
+  const download = webPage.waitForEvent("download");
+  await webPage.getByRole("button", { name: "Export" }).click();
+  const file = path.join(await scratch(), "from-web.json");
+  await (await download).saveAs(file);
+  await web.close();
+
+  const data = await scratch();
+  const page = await launch(data);
+  const title = page.getByRole("button", { name: "Import a save" });
+  await title.click();
+  await fileDialog("Cancel");
+  await expect(title).toBeVisible();
+  expect(await readdir(path.join(data, "saves")).catch(() => [])).toEqual([]);
+
+  await mkdir("test-results", { recursive: true });
+  await title.click();
+  await fileDialog("Accept", file, "test-results/windows-open-dialog.png");
+  await expect(page.getByRole("region", { name: "This week" })).toContainText("Travel to Home");
+  const [slot] = await slots(data);
+  expect(comparable(slot!.current)).toBe(comparable(await readFile(file, "utf8")));
 });
 
 test("reports a damaged save and recovers from the backup file", async () => {
