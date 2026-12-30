@@ -203,16 +203,30 @@ it("measures", () => {
   const tiers: Record<string, number> = {};
   const spells: Record<string, number> = {};
   const dismissals: Record<string, number> = {};
-  const games = { warned: 0, dismissed: 0, certified: 0, stress80: 0 };
+  const games = {
+    warned: 0, dismissed: 0, certified: 0, stress80: 0,
+    /** Games with an eviction, a granted raise, money put by, money borrowed. */
+    evicted: 0, raised: 0, saved: 0, borrowed: 0,
+    /** Games in which an event waited for an answer, and in which the last week had an event. */
+    mustAnswer: 0, lastWeekEvent: 0,
+  };
   const won: number[] = [];
   for (let n = 0; n < Number(GAMES); n++) {
     const player = new Measured(`${PREFIX}-${n}`, changed);
     let warned = false, dismissed = false, peak = 0;
+    let evicted = false, raised = false, saved = false, borrowed = false, mustAnswer = false;
     let open: string | undefined;
     for (let week = 0; week < 60 && !player.over; week++) {
+      const before = player.kind.player.career.currentEmployment;
       playWeek(player, path, style, STUDY_FUND);
       const after = player.kind.player.career.currentEmployment;
       peak = Math.max(peak, player.kind.player.needs.stress);
+      const { housing, finances: money } = player.kind.player;
+      evicted ||= housing.evictionStage === "evicted";
+      raised ||= after !== undefined && before?.jobId === after.jobId && after.weeklyPayCents > before.weeklyPayCents;
+      saved ||= ((money as { savingsCents?: number }).savingsCents ?? 0) > 0;
+      borrowed ||= money.debtCents > 0;
+      mustAnswer ||= player.kind.pendingEventResponses.length > 0;
       // What the week's end said, from the journal of the last action.
       const said = player.lastWeek.map((m) => m.key);
       const cause = said.some((k) => k.endsWith("performance_too_low")) ? "performance"
@@ -233,6 +247,12 @@ it("measures", () => {
     if (dismissed) games.dismissed++;
     if (certified) games.certified++;
     if (peak >= 80) games.stress80++;
+    if (evicted) games.evicted++;
+    if (raised) games.raised++;
+    if (saved) games.saved++;
+    if (borrowed) games.borrowed++;
+    if (mustAnswer) games.mustAnswer++;
+    if (player.lastWeek.some((m) => m.key.includes(".event."))) games.lastWeekEvent++;
     if (player.kind.resolution?.resolution === "goals_met") { won.push(player.kind.resolution.resolvedAtWeek); continue; }
     const total = player.cash + ((finances as { savingsCents?: number }).savingsCents ?? 0);
     if (total < (WHICH === "sofia" ? 150_000 : 200_000)) bump(unmet, "money");

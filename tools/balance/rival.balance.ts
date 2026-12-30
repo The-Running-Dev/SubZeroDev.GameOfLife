@@ -14,6 +14,13 @@
  * weighed two ways; and one that also saves, asks for raises and borrows. They rest on energy
  * or stress and plan a study week's shift, class and rest together.
  *
+ * Every count is in games. `p` is the player and `r` the rival: `Took` a better home, `Evicted`,
+ * `Warned`, `Lost` a job, `Cleared` a warning in the same job, `PostTaken` (an application or
+ * promotion went to the other side), `Above` (reached a professional or senior post). The scripted
+ * player aims no higher than skilled work, so it does not contest those posts. `pMustAnswer` had
+ * an event waiting for the player's answer; all were answered. `lastWeekEvent` had an event in the
+ * game's last week. `food…` and `clerical…` split the wins by career.
+ *
  * `blocked` counts games in which, at some week's end, the player held a better home while the
  * rival met the conditions of 20-contract §7.18 for moving to it. It is computed here from the
  * state, so change `MOVE` with the planner.
@@ -207,8 +214,27 @@ function playWeek(player: Player, path: CareerPath, style: Style, studyFundCents
   return refused;
 }
 
-const EVENTS = ["pTook", "rTook", "pEvicted", "rEvicted", "pWarned", "rWarned", "pLost", "rLost", "refused", "blocked"] as const;
+const EVENTS = ["pTook", "rTook", "pEvicted", "rEvicted", "pWarned", "rWarned", "pLost", "rLost", "refused", "blocked",
+  // A warning cleared in the same job; an application or promotion that went to the other side;
+  // a professional or senior post reached; an event that waited for the player's answer; an event
+  // in the game's last week.
+  "pCleared", "rCleared", "pPostTaken", "rPostTaken", "pAbove", "rAbove", "pMustAnswer", "lastWeekEvent"] as const;
 type Event = (typeof EVENTS)[number];
+
+const postTaken = (career: object): boolean => {
+  const { pendingApplications, promotion } = career as Record<string, Record<string, { outcome?: string }> | undefined>;
+  return [pendingApplications, promotion].some((all) => Object.values(all ?? {}).some((one) => one.outcome === "position_filled"));
+};
+const above = (tier: string | undefined): boolean => tier === "professional" || tier === "senior";
+
+class Heard extends Player {
+  lastWeek: { key: string }[] = [];
+  override tryEndWeek() {
+    const result = super.tryEndWeek();
+    this.lastWeek = result.ok ? result.messages : [];
+    return result;
+  }
+}
 
 function measure(which: number, set: string, seeds: number): Record<string, number> {
   const variant = CLASSIC_VARIANTS[which]!;
@@ -218,7 +244,7 @@ function measure(which: number, set: string, seeds: number): Record<string, numb
   for (const event of EVENTS) total[event] = 0;
   for (const { path, fund, style } of STRATEGIES) {
     for (let n = 0; n < seeds; n++) {
-      const player = new Player(`${set}-${n}`, campaign);
+      const player = new Heard(`${set}-${n}`, campaign);
       const rival = () => player.kind.world.agents.find((a) => a.id === RIVAL_ID)!.actor;
       const seen = new Set<Event>();
       const note = (event: Event, is: boolean): void => {
@@ -239,6 +265,14 @@ function measure(which: number, set: string, seeds: number): Record<string, numb
         note("pLost", employed[0] !== undefined && mine.career.currentEmployment === undefined);
         note("rLost", employed[1] !== undefined && job === undefined);
         const cash = its.finances.cashCents;
+        note("pCleared", employed[0]?.jobId === mine.career.currentEmployment?.jobId && (employed[0]?.warnings ?? 0) > 0
+          && mine.career.currentEmployment?.warnings === 0);
+        note("rCleared", employed[1]?.jobId === job?.jobId && (employed[1]?.warnings ?? 0) > 0 && job?.warnings === 0);
+        note("pPostTaken", postTaken(mine.career));
+        note("rPostTaken", postTaken(its.career));
+        note("pAbove", above(mine.career.highestTierAchieved));
+        note("rAbove", above(its.career.highestTierAchieved));
+        note("pMustAnswer", player.kind.pendingEventResponses.length > 0);
         note("blocked", BETTER_HOMES.includes(mine.housing.definitionId)
           && !BETTER_HOMES.includes(its.housing.definitionId)
           && job !== undefined
@@ -252,6 +286,11 @@ function measure(which: number, set: string, seeds: number): Record<string, numb
       }
       total["games"]!++;
       const resolution = player.kind.resolution?.resolution;
+      note("lastWeekEvent", player.lastWeek.some((m) => m.key.includes(".event.")));
+      const career = path === FOOD_SERVICE ? "food" : "clerical";
+      total[`${career}Games`] = (total[`${career}Games`] ?? 0) + 1;
+      if (resolution === "rival_won") total[`${career}RivalWon`] = (total[`${career}RivalWon`] ?? 0) + 1;
+      if (resolution === "goals_met") total[`${career}PlayerWon`] = (total[`${career}PlayerWon`] ?? 0) + 1;
       if (resolution === "rival_won") total["rivalWon"]!++;
       if (resolution === "goals_met") total["playerWon"]!++;
       for (const event of seen) total[event]!++;

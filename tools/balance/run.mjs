@@ -30,6 +30,7 @@ for (const career of CAREERS) {
   for (const setting of ["current", "original-groceries"]) {
     for (const [style, games] of MONEY) add("sofia", career, style, setting, games);
   }
+  for (const [style, games] of MONEY.slice(1)) add("stable-life", career, style, "current", games);
 }
 
 if (!process.argv.includes("--table")) {
@@ -49,12 +50,14 @@ if (!process.argv.includes("--table")) {
 }
 
 const read = (cell) => JSON.parse(readFileSync(new URL(`${cell.replaceAll(":", "_")}.json`, results), "utf8"));
-const percent = (n, of) => `${Math.round((1000 * (n ?? 0)) / of) / 10}`;
-console.log("| Cell (campaign, career, strategy, setting) | Games | Wins % | Fails % | Warned % | Dismissed % | Certificate % | Stress 80+ % | Warning spells: cleared / left / dismissed / open |");
-console.log("|---|---|---|---|---|---|---|---|---|");
+const share = (n, of) => `${n ?? 0} (${Math.round((1000 * (n ?? 0)) / of) / 10}%)`;
+console.log(readFileSync(new URL("BUILD.txt", results), "utf8"));
+const COLUMNS = ["wins", "fails", "warned", "dismissed", "certified", "stress80", "evicted", "raised", "saved", "borrowed", "mustAnswer", "lastWeekEvent"];
+console.log(`| Cell (campaign, career, strategy, setting) | Games | ${COLUMNS.join(" | ")} | Warning spells: cleared / left / dismissed / open |`);
+console.log(`|---|---|${COLUMNS.map(() => "---|").join("")}---|`);
 for (const cell of [...cells].sort()) {
   const r = read(cell);
-  const share = (n) => percent(n, r.games);
+  const count = { ...r, wins: r.ends.goals_met, fails: r.ends.failed };
   const s = r.spells;
-  console.log(`| ${cell.split(":").slice(0, 4).join(", ")} | ${r.games} | ${share(r.ends.goals_met)} | ${share(r.ends.failed)} | ${share(r.warned)} | ${share(r.dismissed)} | ${share(r.certified)} | ${share(r.stress80)} | ${s.cleared ?? 0} / ${s.left ?? 0} / ${s.dismissed ?? 0} / ${s["open-at-end"] ?? 0} |`);
+  console.log(`| ${cell.split(":").slice(0, 4).join(", ")} | ${r.games} | ${COLUMNS.map((c) => share(count[c], r.games)).join(" | ")} | ${s.cleared ?? 0} / ${s.left ?? 0} / ${s.dismissed ?? 0} / ${s["open-at-end"] ?? 0} |`);
 }
