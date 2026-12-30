@@ -255,7 +255,9 @@ export function entryWords(index: number, model: Words) {
 /** What being hired back into a job would bring with it, where that is worse than starting it new. */
 export function keptStanding(jobId: string | undefined, { view, names }: Pick<Words, "view" | "names">): string[] {
   const kept = view.career.formerStandings?.find((s) => s.jobId === jobId);
-  if (!kept) return [];
+  // Being hired back leaves the old record on file, and it says nothing about the job now held.
+  const held = view.career.currentEmployment as { jobId?: string } | undefined;
+  if (!kept || held?.jobId === jobId) return [];
   const { performance, warnings = 0, attendanceRatio = 100, warningCauses = [] } = kept;
   if (!warnings && performance >= 50 && attendanceRatio >= 100) return [];
   const causes = warningCauses.map((code) => names.text(names.warningKey(kept.jobId, code), code)).join(" ");
@@ -263,6 +265,14 @@ export function keptStanding(jobId: string | undefined, { view, names }: Pick<Wo
     t("kept.standing", { score: performance, attendance: attendanceRatio }),
     ...(warnings ? [t("kept.warnings", { count: warnings, causes }).trim()] : []),
   ];
+}
+
+/** The job a choice would put the player in: the one applied for, or the one an offer is of. */
+export function hiringJob(option: Pick<PlanOption, "actionType" | "targetId">, { view }: Pick<Words, "view">): string | undefined {
+  if (option.actionType === "apply_for_job") return option.targetId;
+  if (option.actionType !== "accept_opportunity") return undefined;
+  const offer = view.activeOpportunities.find((o) => o.id === option.targetId);
+  return offer?.kind === "job_offer" || offer?.kind === "promotion" ? offer.targetId : undefined;
 }
 
 /** What a choice is, what it costs, its odds, what it brings and why it cannot be taken. */
@@ -276,7 +286,7 @@ export function optionWords(option: PlanOption, model: Words, label = optionLabe
     : option.successChance === undefined || holder ? price(option) : `${price(option)} · ${odds(option, option.successChance)}`;
   // The most a loan accepts, as the engine has it.
   const most = option.actionType === "borrow_money" ? model.view.planning.borrowing?.availableCents : undefined;
-  const results = option.answer ? answerLines(option.answer) : option.actionType === "apply_for_job" ? keptStanding(option.targetId, model) : [];
+  const results = option.answer ? answerLines(option.answer) : keptStanding(hiringJob(option, model), model);
   return { label, fee, results, why, most };
 }
 

@@ -161,3 +161,14 @@ test("a job left with a warning says so before the player applies to it again", 
   await expect(page.getByRole("region", { name: "Jobs" })).toContainText(said);
   await sound(page);
 });
+
+test("an offer of a job left in a poor state says so before it is accepted", async ({ page }) => {
+  const asked = JSON.parse(readFileSync(new URL("../test-data/asked.json", import.meta.url), "utf8")) as { envelope: string; offer: string; said: string };
+  await page.goto("/");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import a save" }).click();
+  await (await chooser).setFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(asked.envelope) });
+  const option = page.getByRole("listitem").filter({ has: page.locator(`button[data-type="accept_opportunity"][data-target="${asked.offer}"]`) });
+  await expect(option).toContainText(asked.said);
+  await sound(page);
+});

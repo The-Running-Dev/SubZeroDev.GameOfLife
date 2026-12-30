@@ -12,7 +12,7 @@ import { describeChange, describeMessage, holding, humanize, naming, toCents, ty
 import { cashWarning, lastWarning, limitLines, performanceLines, raiseRows } from "../ui/work.js";
 import {
   alreadyTaken, answerOption, choiceName, courseLines, endWeekLines, entryWords, everOwned, forecastNotes, forecastRows, goalText, jobAsks,
-  opportunityName, optionWords, reasons, reportRows, requirement, keptStanding, takenBy, thereWhy, type Condition, type View, type Words,
+  opportunityName, optionWords, reasons, reportRows, requirement, hiringJob, keptStanding, takenBy, thereWhy, type Condition, type View, type Words,
 } from "../ui/words.js";
 
 /** Named saves, as the host provides them: a folder of files here, a map in tests. */
@@ -199,7 +199,10 @@ export class TextGame {
           ].filter((line) => line.trim());
         }));
       case "offers":
-        return none(view.activeOpportunities.map((o) => `${o.id}  ${opportunityName(o.id, this.words(view, names))}  ${t("text.until", { week: o.expiresAtWeek })}`));
+        return none(view.activeOpportunities.flatMap((o) => [
+          `${o.id}  ${opportunityName(o.id, this.words(view, names))}  ${t("text.until", { week: o.expiresAtWeek })}`,
+          ...keptStanding(hiringJob({ actionType: "accept_opportunity", targetId: o.id }, { view }), { view, names }).map((line) => `    ${line}`),
+        ]));
       case "map":
         return none(planning.destinations.flatMap((d) => {
           const why = d.available ? "" : d.shortfallTimeUnits ? t("where.short", { count: d.shortfallTimeUnits }) : d.route.length === 0 ? t("where.noWay") : reasons(d, this.words(view, names));
