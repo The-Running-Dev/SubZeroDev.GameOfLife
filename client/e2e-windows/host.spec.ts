@@ -3,7 +3,7 @@
  * Windows. Set FASTLANE_EXE to a host built with `-p:TestBuild=true`.
  * Not covered here, and left to a person: a machine with its network adapter off.
  */
-import { chromium, expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -726,35 +726,24 @@ for (const [game, setting, rival] of [
     let page = await launch(data);
     await page.getByLabel(setting.label, { exact: true }).selectOption(setting.option);
     if (rival) await page.getByLabel("Rival", { exact: true }).selectOption(rival);
+    // A random seed sometimes ends week 1 on an event that has to be answered before anything else.
+    await page.locator("details").evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+    await page.locator("#seed").fill("reopen-2");
     await page.getByRole("button", { name: "New game" }).click();
 
     const where = () => page.getByRole("region", { name: "Where to go" });
     const week = () => page.getByRole("region", { name: "This week" });
-    // A click made while a save is being written is ignored, so each one is repeated until it shows.
-    const press = (button: () => Locator, shows: () => Locator) =>
-      expect(async () => {
-        if (!(await shows().isVisible())) await button().click({ timeout: 1_000 });
-        await expect(shows()).toBeVisible({ timeout: 2_000 });
-      }).toPass({ timeout: 30_000 });
     const endWeek = async (next: number) => {
-      await press(
-        () => week().getByRole("button", { name: "End week" }),
-        () => page.getByRole("dialog").getByRole("button", { name: "End week" }),
-      );
+      await week().getByRole("button", { name: "End week" }).click();
       await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
       await page.getByRole("button", { name: "Carry on" }).click();
       await expect(page.getByRole("heading", { name: new RegExp(`^Week ${next} of`) })).toBeVisible();
     };
     // Sofia's market has a longer name than the one in the default setting.
-    await press(
-      () => where().getByRole("button", { name: /Market/ }).first(),
-      () => week().getByText(/Travel to .*Market/).first(),
-    );
+    await where().getByRole("button", { name: /Market/ }).first().click();
     await endWeek(2);
-    await press(
-      () => where().getByRole("button", { name: /^Home/ }),
-      () => week().getByText("Travel to Home").first(),
-    );
+    await where().getByRole("button", { name: /^Home/ }).click();
+    await expect(week()).toContainText("Travel to Home");
 
     const shown = () => page.getByRole("region", { name: rival ? "Rival" : "Your life" }).innerText();
     const before = await shown();
