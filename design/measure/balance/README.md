@@ -12,6 +12,6 @@ A full run takes over an hour on four cores. `--quick` plays a fifth of the game
 | `original-groceries` | Sofia's groceries are €45 and €28 |
 
 The player is a script, not a person. It plans each week's shift, class and rest together. The
-strategies are named in `scripts/balance/cell.balance.ts`. A warning spell runs from a job's first
+strategies are named in `tools/balance/cell.balance.ts`. A warning spell runs from a job's first
 warning until the warnings are gone (`cleared`), the job is left, the player is dismissed, or the
 game ends with them standing (`open`).

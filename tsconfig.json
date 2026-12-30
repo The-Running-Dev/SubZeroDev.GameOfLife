@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "scripts", "vitest.config.ts", "vitest.balance.config.ts"]
+  "include": ["src", "scripts", "tools/balance", "vitest.config.ts", "vitest.balance.config.ts"]
 }
