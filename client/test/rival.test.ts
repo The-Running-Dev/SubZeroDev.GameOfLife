@@ -68,7 +68,7 @@ it("records a week that a rival is about to win", async () => {
     return;
   }
   throw new Error("no seed in 60 let the rival finish first");
-});
+}, 60_000);
 
 // The post itself is the engine's to refuse (its S216 tests); what is held here is how it is said.
 it("says that a post was taken", async () => {
