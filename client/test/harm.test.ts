@@ -11,7 +11,13 @@ import { loadGameContent } from "../src/content.js";
 import { MemorySaveStorage } from "../src/platform/memory.js";
 import { GameSessions } from "../src/platform/session.js";
 
-const content = loadGameContent(JSON.parse(readFileSync(new URL("../../content/stable-life.json", import.meta.url), "utf8")) as PortableCampaign);
+const published = () => JSON.parse(readFileSync(new URL("../../content/stable-life.json", import.meta.url), "utf8")) as PortableCampaign;
+const content = loadGameContent(published());
+// Stress has since come to fall by 2 a week, not 5. Playing on is compared under the old fall, so
+// that what differs is only when harm arrives.
+const oldFall = published();
+(oldFall.campaign.content as unknown as { needDriftPerWeek: { stress: number } }).needDriftPerWeek.stress = -5;
+const asThen = loadGameContent(oldFall);
 
 interface Outcome {
   status: string;
@@ -34,8 +40,8 @@ const OWED: Record<string, Record<string, number>> = {
 type Saved = { status: string; kindState: { pendingEventResponses: { eventId: string }[]; player: { needs: Record<string, number>; finances: { cashCents: number }; relationships: unknown } } };
 const state = (envelope: string) => (JSON.parse(envelope) as { state: Saved }).state;
 
-async function open(envelope: string) {
-  const game = new GameSessions({ engine: content.engine, registry: content.registry, storage: new MemorySaveStorage(), campaignId: content.campaignId });
+async function open(envelope: string, loaded = content) {
+  const game = new GameSessions({ engine: loaded.engine, registry: loaded.registry, storage: new MemorySaveStorage(), campaignId: loaded.campaignId });
   await game.importEnvelope(envelope);
   const view = async () => (await game.snapshot()).scene.view.kindView as SimulationView;
   return { game, view };
@@ -63,7 +69,7 @@ describe.each(Object.entries(recorded))("a save with %s waiting", (eventId, { en
   });
 
   it.each(Object.keys(after))("plays on with %s to what that build reached", async (choiceId) => {
-    const { game } = await open(envelope);
+    const { game } = await open(envelope, asThen);
     expect((await game.submit("plan.add", { actionType: "respond_to_event", targetId: responseId, choiceId })).ok).toBe(true);
     expect((await game.submit("end_week")).ok).toBe(true);
     const now = state(game.exportEnvelope());

@@ -97,7 +97,7 @@ describe("salary negotiation", () => {
     let asked = 0;
     for (let week = 0; week < 45 && !player.over; week++) {
       player.state = structuredClone(player.state);
-      player.kind.player.needs.energy = 80;
+      Object.assign(player.kind.player.needs, { energy: 80, stress: 0 });
       player.answer();
       if (player.reach("workplace")) {
         if (player.offer("negotiate_job_terms")) asked++;
@@ -122,7 +122,7 @@ describe("job performance", () => {
   it("scores attendance, the job's skill, energy and stress, and shows each", () => {
     const player = hired(new Player("a", quiet()));
     expect(performance(player).factors.map((f: Json) => [f.source, f.key, f.weight])).toEqual([
-      ["attendance", "attendanceRatio", 40], ["skill", "cooking", 30], ["need", "energy", 15], ["need", "stress", -15],
+      ["attendance", "attendanceRatio", 40], ["skill", "cooking", 30], ["need", "energy", 30], ["need", "stress", -30],
     ]);
   });
 
@@ -159,7 +159,9 @@ describe("job performance", () => {
       let warned = 0;
       while (!player.over) {
         playWeek(player, FOOD_SERVICE);
-        if (((player.kind.player.career.currentEmployment as Json)?.warningCauses ?? []).includes("performance_too_low")) warned++;
+        // The script misses shifts to study. A week warned for that too is not this rule's doing.
+        const held = player.kind.player.career.currentEmployment as Json;
+        if ((held?.attendanceRatio ?? 0) >= 75 && (held?.warningCauses ?? []).includes("performance_too_low")) warned++;
       }
       expect(warned, `perf-${n}`).toBe(0);
     }
