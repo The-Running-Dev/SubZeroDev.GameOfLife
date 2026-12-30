@@ -44,16 +44,16 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 45,
+            "minimumAcceptable": 55,
             "warningsBeforeTermination": 2
           },
           "promotionPaths": [
@@ -125,16 +125,16 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 50,
+            "minimumAcceptable": 55,
             "warningsBeforeTermination": 2
           },
           "promotionPaths": [
@@ -221,12 +221,12 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
@@ -287,16 +287,16 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 45,
+            "minimumAcceptable": 55,
             "warningsBeforeTermination": 2
           },
           "promotionPaths": [
@@ -399,16 +399,16 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 50,
+            "minimumAcceptable": 55,
             "warningsBeforeTermination": 2
           },
           "promotionPaths": [
@@ -525,12 +525,12 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
@@ -652,12 +652,12 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
@@ -718,16 +718,16 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 45,
+            "minimumAcceptable": 55,
             "warningsBeforeTermination": 2
           },
           "promotionPaths": [],
@@ -780,16 +780,16 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 45,
+            "minimumAcceptable": 55,
             "warningsBeforeTermination": 2
           },
           "promotionPaths": [],
@@ -842,16 +842,16 @@
               {
                 "source": "need",
                 "key": "energy",
-                "weight": 15
+                "weight": 30
               },
               {
                 "source": "need",
                 "key": "stress",
-                "weight": -15
+                "weight": -30
               }
             ],
             "weeklyDriftToward": 50,
-            "minimumAcceptable": 45,
+            "minimumAcceptable": 55,
             "warningsBeforeTermination": 2
           },
           "promotionPaths": [],
@@ -4542,7 +4542,7 @@
         "energy": -10,
         "happiness": -2,
         "satiety": -25,
-        "stress": -5
+        "stress": -2
       },
       "actionTimeCosts": {
         "rest": 1,

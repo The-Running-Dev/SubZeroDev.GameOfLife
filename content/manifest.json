@@ -5,38 +5,38 @@
       "file": "stable-life.json",
       "id": "life-in-the-fast-lane-stable-life",
       "version": "0.2.0",
-      "digest": "sha-256:726bf420da2331393e4df4e5428483e17e65f9820ecb2bf5ef9e35f03bd6c737"
+      "digest": "sha-256:1d6cf27a77726971f62729b4d0daa2b217ad5b7823aed6f13f7fc49ee76c146c"
     },
     {
       "file": "classic-standard-steady.json",
       "id": "life-in-the-fast-lane-classic-standard-steady",
       "version": "0.2.0",
-      "digest": "sha-256:8c80ff08fe3193ea918c1e5ffc81eef9e3caff8a04cbee8f9a6113d4cd878c55"
+      "digest": "sha-256:b459c05a5c0dee3fdd5e8b0215590fb7d5b00fc1e7aa8dc7057fb860715ccbeb"
     },
     {
       "file": "classic-standard-climber.json",
       "id": "life-in-the-fast-lane-classic-standard-climber",
       "version": "0.2.0",
-      "digest": "sha-256:fdb805451aef53c1b786b9ec2309b03dd2b96f199f2037e5dd2181e9e56c5f9c"
+      "digest": "sha-256:595a0920d5a3fc14067bcce4a3d6c9a2ce240a1a6fc930a281037207ba264111"
     },
     {
       "file": "classic-hard-steady.json",
       "id": "life-in-the-fast-lane-classic-hard-steady",
       "version": "0.2.0",
-      "digest": "sha-256:c4e0394ce837582a6847872bbf2950fd706cbba2093d1707095d0eda41be007d"
+      "digest": "sha-256:9d967b6fedf608ac61f041f722cebafc92edd0ed05ee5fc1d822c342a036c313"
     },
     {
       "file": "classic-hard-climber.json",
       "id": "life-in-the-fast-lane-classic-hard-climber",
       "version": "0.2.0",
-      "digest": "sha-256:5dddb5ca4f7c300a2c0433830ee9590ae3e5f1bbf52b3c1af24415355567cb8f"
+      "digest": "sha-256:c503056d118218c49035fd4eb36bdd1126850dc47ce12183a41d7f8bffc201b1"
     },
     {
       "file": "bulgaria.json",
       "id": "life-in-the-fast-lane-bulgaria",
       "version": "0.2.0",
-      "digest": "sha-256:c3fd212f26047f8b60f955dd613f11d6d18e43a0fceb611fd42c0ecc1e1d3615"
+      "digest": "sha-256:16fb953c62d7855926787a7c86e01177a060b3ac353cff12ff194d3eac6a0f07"
     }
   ],
-  "resolution": "sha-256:a1b0bbe69bad79360f922d8e15e0ba1fbcb1fa91d144047e10fbc5857e4785f8"
+  "resolution": "sha-256:89838923916fb4ce2bd278e0547b2ae25c8caa231200f8012ffd6587b16fa648"
 }

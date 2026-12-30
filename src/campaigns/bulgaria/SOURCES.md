@@ -13,7 +13,7 @@ game figure informed by them rather than a measured value.
 | Studio €110, one-bedroom €170 | Studio €420 to €550, central one-bedroom €600 to €875 a month ([innovires](https://innovires.com/tax-residency/blog/cost-of-living-sofia-expats.html)) |
 | Utilities €10 to €45 | €77 to €112 a month for a flat (same source) |
 | Transport €6 | Monthly pass about €25.50 (same source) |
-| Groceries €45, bargain €28 | €220 to €320 a month ([innovires](https://innovires.com/tax-residency/blog/cost-of-living-sofia-expats.html), [livingcost](https://livingcost.org/cost/bulgaria/sofia)) |
+| Groceries €55 (about €240 a month), bargain €35 | €220 to €320 a month ([innovires](https://innovires.com/tax-residency/blog/cost-of-living-sofia-expats.html), [livingcost](https://livingcost.org/cost/bulgaria/sofia)) |
 | Dentist €70 | Fillings listed from €15 to €300 ([WhatClinic](https://www.whatclinic.com/dentists/bulgaria/sofia/restorative-dentists)) |
 
 ## Estimates with no source

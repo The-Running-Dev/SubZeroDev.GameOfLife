@@ -31,8 +31,8 @@ const HOMES: Record<string, [number, number, number, number]> = {
 
 /** Price, then what it sells for second-hand. */
 const ITEMS: Record<string, [number, number]> = {
-  "groceries-basic": [45, 0],
-  "groceries-poor": [28, 0],
+  "groceries-basic": [55, 0],
+  "groceries-poor": [35, 0],
   "work-uniform": [35, 6],
   "secondhand-coat": [20, 4],
   "secondhand-mattress": [60, 10],
