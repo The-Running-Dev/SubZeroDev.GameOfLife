@@ -11,25 +11,25 @@
       "file": "classic-standard-steady.json",
       "id": "life-in-the-fast-lane-classic-standard-steady",
       "version": "0.2.0",
-      "digest": "sha-256:b459c05a5c0dee3fdd5e8b0215590fb7d5b00fc1e7aa8dc7057fb860715ccbeb"
+      "digest": "sha-256:ba1b8a9a65ea61fc312395fd1764f68f8fb05dfa579fb90994e64f0575fb4298"
     },
     {
       "file": "classic-standard-climber.json",
       "id": "life-in-the-fast-lane-classic-standard-climber",
       "version": "0.2.0",
-      "digest": "sha-256:595a0920d5a3fc14067bcce4a3d6c9a2ce240a1a6fc930a281037207ba264111"
+      "digest": "sha-256:7f408ff2ffd78a0f2529db4e6fb863226b7a27ec954a6fd6a771323d4f0e3900"
     },
     {
       "file": "classic-hard-steady.json",
       "id": "life-in-the-fast-lane-classic-hard-steady",
       "version": "0.2.0",
-      "digest": "sha-256:9d967b6fedf608ac61f041f722cebafc92edd0ed05ee5fc1d822c342a036c313"
+      "digest": "sha-256:285f5071f4f2d55b67e52fb9558dacde562f40495ca98b2a227103c28c9c8509"
     },
     {
       "file": "classic-hard-climber.json",
       "id": "life-in-the-fast-lane-classic-hard-climber",
       "version": "0.2.0",
-      "digest": "sha-256:c503056d118218c49035fd4eb36bdd1126850dc47ce12183a41d7f8bffc201b1"
+      "digest": "sha-256:b707936605e7e9ce0e685d759af9ddad9d531db1d75b3477f40cd6f1ee1ce022"
     },
     {
       "file": "bulgaria.json",
@@ -38,5 +38,5 @@
       "digest": "sha-256:16fb953c62d7855926787a7c86e01177a060b3ac353cff12ff194d3eac6a0f07"
     }
   ],
-  "resolution": "sha-256:89838923916fb4ce2bd278e0547b2ae25c8caa231200f8012ffd6587b16fa648"
+  "resolution": "sha-256:485160d848dbd87dc1a0b69504a286949387ee054ef60f81ab3feb4ffa103eb7"
 }

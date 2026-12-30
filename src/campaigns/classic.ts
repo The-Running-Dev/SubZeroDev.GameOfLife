@@ -39,6 +39,16 @@ const DIFFICULTIES: Record<ClassicDifficulty, { id: string; name: string }> = {
 /** The home worth fighting over. A rented room and a studio stay open to both. */
 const PREMIUM_HOUSING = ["housing-decent-apartment", "housing-house"];
 
+/** Classic asks less for the apartment than Stable Life does alone ($219 a week, not $260), so
+ *  that the race for it is one on Standard too. */
+const APARTMENT_RENT_CENTS = 21_900;
+
+export const CLASSIC_HOUSING: SimulationCampaignSource["housing"] = stableLifeSource.housing.map((home) => ({
+  ...home,
+  ...(home.id === "housing-decent-apartment" ? { weeklyCostCents: APARTMENT_RENT_CENTS } : {}),
+  ...(PREMIUM_HOUSING.includes(home.id) ? { unitsAvailable: 1 } : {}),
+}));
+
 const RIVALS: Record<ClassicPersonality, { key: string; text: string }> = {
   steady: { key: "stable-life.rival.steady.name", text: "Gordon Pell, Who Has a Plan" },
   climber: { key: "stable-life.rival.climber.name", text: "Vivian Stahl, Already Early" },
@@ -73,8 +83,7 @@ function sourceFor({ difficulty, personality }: ClassicVariant): SimulationCampa
     // and every course are as open as they are alone.
     jobs: stableLifeSource.jobs.map((job) =>
       job.tier === "professional" || job.tier === "senior" ? { ...job, contested: true, positionsAvailable: 1 } : job),
-    housing: stableLifeSource.housing.map((home) =>
-      PREMIUM_HOUSING.includes(home.id) ? { ...home, unitsAvailable: 1 } : home),
+    housing: CLASSIC_HOUSING,
     scenarios: stableLifeSource.scenarios.map((scenario) => ({
       ...scenario,
       // Only a classic scenario can be ended by a rival.

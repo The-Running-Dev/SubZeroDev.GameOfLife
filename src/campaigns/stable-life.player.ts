@@ -75,6 +75,8 @@ export class Player {
   readonly engine: ReturnType<typeof newEngine>;
   state: GameState;
   private plannedLocation: string;
+  /** What this campaign asks for the better home, which Classic prices apart from Stable Life. */
+  readonly premiumHome: (typeof stableLifeSource.housing)[number];
 
   /** `setup` cuts the published campaign down, or names another campaign to play. */
   constructor(seed = "playthrough", setup?: ((portable: Published) => void) | { id: string; build: typeof buildStableLifeCampaign }) {
@@ -84,6 +86,8 @@ export class Player {
     if (!created.ok || !created.value) throw new Error(JSON.stringify(created.errors));
     this.state = created.value;
     this.plannedLocation = this.kind.player.currentLocationId;
+    const content = campaign.build().value!.campaign.content as unknown as { housing: typeof stableLifeSource.housing };
+    this.premiumHome = content.housing.find((h) => h.id === PREMIUM_HOME)!;
   }
 
   /** Takes up a saved game, from the state inside its envelope. */
@@ -271,7 +275,7 @@ export type HomeWish = "comfort" | "prudent";
 function takeHome(player: Player, certified: boolean, wish: HomeWish): void {
   const { housing, needs, career } = player.kind.player;
   if (housing.definitionId === PREMIUM_HOME) return;
-  const home = stableLifeSource.housing.find((h) => h.id === PREMIUM_HOME)!;
+  const home = player.premiumHome;
   const charge = home.weeklyCostCents + (home.utilitiesCents ?? 0) + (home.transportCents ?? 0);
   const upfront = home.upfrontCostCents + (home.depositCents ?? 0);
   const wage = career.currentEmployment?.weeklyPayCents ?? 0;

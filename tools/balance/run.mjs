@@ -36,7 +36,7 @@ if (!process.argv.includes("--table")) {
   const queue = [...cells];
   const worker = async () => {
     for (let cell = queue.shift(); cell; cell = queue.shift()) {
-      await run("npx", ["vitest", "run", "--config", "vitest.balance.config.ts"], {
+      await run("npx", ["vitest", "run", "--config", "vitest.balance.config.ts", "cell"], {
         cwd: root, env: { ...process.env, CELL: cell, RESULTS: folder }, shell: process.platform === "win32", maxBuffer: 1 << 26,
       });
       console.log(`done ${cell}`);
