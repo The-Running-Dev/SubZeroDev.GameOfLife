@@ -150,10 +150,10 @@ describe("S31 — a player who does nothing", () => {
 });
 
 /** The rival moves up by itself, with the same action and the same refusals as the player. On
- *  this seed it takes the decent apartment in week 44 when nobody else has. */
+ *  this seed it takes the decent apartment in week 48 when nobody else has. */
 describe("S31 — the two compete for a premium home", () => {
   const HOME = "housing-decent-apartment";
-  const race = () => new Player("home-6", campaign("hard", "climber"));
+  const race = () => new Player("home-3", campaign("hard", "climber"));
   const rivalHome = (player: Player) => rivalOf(player).actor.housing.definitionId;
   const week = (player: Player) => playWeek(player, CLERICAL, { study: false });
   const offered = (player: Player) => {
