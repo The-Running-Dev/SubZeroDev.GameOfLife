@@ -13,7 +13,7 @@ const config: Config = {
   title: 'Goose in the Bus Lane',
   tagline: 'A deterministic narrative game platform and its flagship life-sim',
   // The docs workflow sets these from the repository's Pages settings when it deploys.
-  url: process.env.DOCS_URL || 'https://game-of-life.subzerodev.com',
+  url: process.env.DOCS_URL || 'https://goose-in-the-bus-lane.subzerodev.com',
   baseUrl: process.env.DOCS_BASE_URL || '/',
 
   onBrokenLinks: 'warn',

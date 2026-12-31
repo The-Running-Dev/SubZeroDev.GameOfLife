@@ -6,7 +6,7 @@ title: How to play
 
 # How to play Goose in the Bus Lane
 
-You have $350, a rented room and 52 weeks. [Play it in your browser](https://game-of-life.subzerodev.com/play/).
+You have $350, a rented room and 52 weeks. [Play it in your browser](https://goose-in-the-bus-lane.subzerodev.com/play/).
 
 ## Starting a game
 
