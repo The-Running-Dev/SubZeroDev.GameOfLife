@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using FastLane.Host.Core;
@@ -63,11 +64,11 @@ public partial class MainWindow : Window, IFileDialogs
         // A test build pointed at a scratch folder has nothing of a player's to bring.
         if (data != LocalFolder("GooseInTheBusLane")) return;
         var former = LocalFolder("LifeInTheFastLane");
-        try { DataFolder.CopyFromFormerName(former, data); }
+        try { DataFolder.CopyFromFormerName(former, data, () => Process.GetProcessesByName("LifeInTheFastLane").Length > 0); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new IOException($"Your saved games could not be copied from\n{former}\nClose any other copy of the game, "
-                + $"then start it again. Nothing there was changed.\n\n{e.Message}", e);
+            throw new IOException($"Your saved games could not be copied from\n{former}\nClose every copy of the game, under either "
+                + $"name, then start it again. Nothing there was changed.\n\n{e.Message}", e);
         }
     }
 
