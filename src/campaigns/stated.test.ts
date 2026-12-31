@@ -18,7 +18,9 @@ const shown = (target: string) => target.startsWith("player.needs.") || target =
 const unseen = (outcome: Json): { target: string; value: number }[] => [
   ...(outcome.effects ?? []).filter((e: Json) => !shown(e.target))
     .map((e: Json) => ({ target: e.target, value: e.operation === "subtract" ? -e.value : e.value })),
-  ...(outcome.rewards ?? []).filter((r: Json) => r.type !== "money").map((r: Json) => ({ target: r.target, value: r.value })),
+  // Reputation is left out: no client shows it and no rule reads it, so words that named it would
+  // promise what the player never sees (consequences.test.ts holds the words to that).
+  ...(outcome.rewards ?? []).filter((r: Json) => r.type !== "money" && r.type !== "reputation").map((r: Json) => ({ target: r.target, value: r.value })),
 ];
 
 describe.each(entries.map((entry) => [entry.file, entry] as const))("%s", (_file, entry) => {
@@ -60,7 +62,7 @@ describe.each(entries.map((entry) => [entry.file, entry] as const))("%s", (_file
     }
     expect(hidden).toEqual([]);
     // The test found the effects it is there for.
-    expect(stated).toBeGreaterThanOrEqual(7);
+    expect(stated).toBeGreaterThanOrEqual(6);
   });
 
   it("states in each opportunity what accepting it does beyond money", () => {
