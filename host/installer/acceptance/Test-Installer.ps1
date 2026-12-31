@@ -171,13 +171,14 @@ function Stop-Game {
     $script:window = $null
 }
 # A click made while the last change is still being written is ignored, so press until it lands.
-function Press-Until([string]$Name, [scriptblock]$Condition) {
+function Press-Until([string]$Name, [scriptblock]$Done) {
+    # Not $Condition: Wait-Until has a parameter of that name, which would hide this one inside the block.
     Wait-Until "'$Name' to take effect" {
-        if (& $Condition) { return $true }
+        if (& $Done) { return $true }
         $button = Find $Name ([Windows.Automation.ControlType]::Button)
         if ($button) { try { Press $button } catch { Write-Verbose "$_" } }
         Start-Sleep -Seconds 2
-        & $Condition
+        & $Done
     } | Out-Null
 }
 function Start-NewGame {
