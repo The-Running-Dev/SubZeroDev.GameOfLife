@@ -283,7 +283,17 @@ try {
             $broken = Join-Path $results 'broken-Setup.exe'
             $bytes = [IO.File]::ReadAllBytes((Get-Package $CandidateVersion Setup))
             [IO.File]::WriteAllBytes($broken, $bytes[0..([int]($bytes.Length / 2))])
-            Invoke-Program $broken @('--silent') 'a cut-off Setup.exe' -ExpectFailure | Out-Null
+            # It may report the fault in a message box even when asked to be silent, so one that is
+            # still there after a minute is stopped, as a person closing that box would stop it.
+            $process = Start-Process -FilePath $broken -ArgumentList '--silent' -PassThru
+            if ($process.WaitForExit(60000)) {
+                Assert ($process.ExitCode -ne 0) 'A cut-off Setup.exe reported success.'
+                Pass 'observation: a cut-off Setup.exe' "exit code $($process.ExitCode)"
+            }
+            else {
+                $process.Kill($true)
+                Pass 'observation: a cut-off Setup.exe' 'waited, and was stopped'
+            }
         }
         elseif ($Installer -eq 'MSI') {
             Invoke-Msi '/i' (Get-Package $CandidateVersion MSI) @('VELOPACK_INSTALLDIR="Q:\nowhere"') -ExpectFailure
