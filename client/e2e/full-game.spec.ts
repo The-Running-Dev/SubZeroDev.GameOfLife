@@ -8,9 +8,9 @@ import { keyboard, replay, type Recorded } from "./replay.js";
 const games = JSON.parse(readFileSync(new URL("../test-data/games.json", import.meta.url), "utf8")) as Recorded[];
 
 const HEADINGS: Record<string, string> = {
-  goals_met: "You made it.",
-  week_limit_reached: "The year did not go to plan.",
-  failed: "The year did not go to plan.",
+  goals_met: "You made it. A goose looks over your papers, finds nothing wrong, and is visibly annoyed.",
+  week_limit_reached: "The year did not go to plan. The plan has moved in with a goose.",
+  failed: "The year did not go to plan. The plan has moved in with a goose.",
 };
 
 for (const game of games) {
@@ -67,5 +67,5 @@ test("plays a won year by keyboard alone", async ({ page }, info) => {
   await input.type(page.getByRole("textbox"), game.seed);
   await input.press(page.getByRole("button", { name: "New game" }));
   await replay(page, game, input);
-  await expect(page.getByRole("heading", { name: "You made it." })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "You made it. A goose looks over your papers, finds nothing wrong, and is visibly annoyed." })).toBeFocused();
 });

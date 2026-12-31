@@ -292,7 +292,7 @@ test("Classic in the application: the advantages before the start, then the riva
   await page.getByLabel("Rival", { exact: true }).selectOption("Vivian Stahl, Already Early");
   await expect(page.getByText("The rival starts with: Cooking +30, Programming +30, Discipline +30.")).toBeVisible();
   await page.getByRole("button", { name: "New game" }).click();
-  await expect(page.getByRole("region", { name: "Rival" })).toContainText("Still in the race.");
+  await expect(page.getByRole("region", { name: "Rival" })).toContainText("Still in the race, and looking pleased about it.");
 });
 
 test("the Bulgaria pack in the application reads in euros", async () => {
@@ -314,7 +314,7 @@ test("plays a whole won year in the application", async () => {
 
   const worst = await replay(page, game);
 
-  await expect(page.getByRole("heading", { name: "You made it." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You made it. A goose looks over your papers, finds nothing wrong, and is visibly annoyed." })).toBeVisible();
   const [saved] = await slots(data);
   expect({ ...(JSON.parse(saved!.current) as { state: object }).state, gameId: "x" }).toEqual(JSON.parse(game.state));
   console.log(`windows write: ${JSON.stringify(await page.evaluate(await suiteScript(`suite.timeWrites(new suite.Bridge(suite.windowsTransport()), ${JSON.stringify(saved!.current)})`)))}`);
@@ -559,7 +559,7 @@ test("harm in the application: an older save names what it owes and what arrives
   const { page } = await resume(saves["event-appliance-breaks"]!.envelope);
   const choice = page.getByRole("region", { name: "Event" }).getByRole("listitem").filter({ hasText: "Replace it" });
   await choice.getByRole("button").click();
-  await expect(page.getByRole("dialog")).toContainText("The Fridge Dies: losing it costs you 3 happiness.");
+  await expect(page.getByRole("dialog")).toContainText("The Fridge Passes On: losing it costs you 3 happiness.");
   await page.getByRole("button", { name: "Carry on" }).click();
   await page.getByRole("button", { name: "End week" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();

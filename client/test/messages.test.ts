@@ -35,7 +35,7 @@ it("says the last week's messages when a finished game is opened again in the te
   await text.run(`new ${content.campaignId} messages`);
   // Nothing is done, so the year ends in defeat within a few months.
   let ending = "";
-  for (let week = 0; week < 52 && !ending.includes("The year did not go to plan."); week++) {
+  for (let week = 0; week < 52 && !ending.includes("The year did not go to plan. The plan has moved in with a goose."); week++) {
     for (let answered = 0; answered < 10; answered++) {
       // The last choice offered is one that costs nothing.
       const choice = [...(await text.run("respond")).split("\n\n")[0]!.matchAll(/^ {2}(\S+) {2}/gm)].at(-1)?.[1];
@@ -44,7 +44,7 @@ it("says the last week's messages when a finished game is opened again in the te
     }
     ending = await text.run("end week");
   }
-  expect(ending).toContain("The year did not go to plan.");
+  expect(ending).toContain("The year did not go to plan. The plan has moved in with a goose.");
   const lines = ending.split("\n\n")[0]!.split("\n").filter(Boolean);
   await text.run("save over");
   const reopened = await text.run("load over");
