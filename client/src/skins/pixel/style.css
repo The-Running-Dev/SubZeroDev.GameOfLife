@@ -59,3 +59,5 @@ body:has([data-skin]) dialog { background: #192847; border: 3px solid #0b1121; b
   [data-skin="classic-vga"] .mr-art { aspect-ratio: 8 / 5; }
   [data-skin="classic-vga"] .mr-board button.leave, [data-skin="classic-vga"] .mr-board button.here { grid-column: span 3; }
 }
+/* Opened to go somewhere, the places come first. */
+#panel[data-panel="locations"] .where .go { order: 0; }

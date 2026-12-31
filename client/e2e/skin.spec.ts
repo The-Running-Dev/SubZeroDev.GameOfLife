@@ -89,3 +89,19 @@ test("a new player sees Classic VGA, on the map, and Sofia's names over the pain
   await page.screenshot({ path: info.outputPath("sofia.png") });
   await sound(page);
 });
+
+test("on a phone the actions come before the ways elsewhere, in every look", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone");
+  const top = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y;
+  const actionsFirst = async (root: string) => expect(await top(`${root} .where .do button`)).toBeLessThan(await top(`${root} .where .go button`));
+  await newGame(page);
+  await page.getByRole("button", { name: "All actions here" }).click();
+  await actionsFirst("#panel");
+  await panel(page).getByRole("button", { name: "Close" }).click();
+  await look(page, "Modern Retro");
+  await page.getByRole("button", { name: "Locations" }).click();
+  expect(await top("#panel .where .go button")).toBeLessThan(await top("#panel .where .do button"));
+  await panel(page).getByRole("button", { name: "Close" }).click();
+  await look(page, "Text only");
+  await actionsFirst("#app");
+});

@@ -118,12 +118,12 @@ function options(model: Model): string {
   const here = rest.filter((o) => !elsewhere.includes(o));
   const fold = (key: string, title: string, items: PlanOption[]) =>
     items.length ? `<details data-key="${key}"><summary>${title} (${items.length})</summary>${list(items, "")}</details>` : "";
-  return `<section class="card" aria-label="${t("where.label")}">
+  return `<section class="card where" aria-label="${t("where.label")}">
       <h2>${esc(model.names.name(planning.locationId))}</h2>${described(planning.locationId, model.names)}
-      <h3>${t("where.go")}</h3><ul class="options">${planning.destinations.map((d) => destination(d, model)).join("") || `<li>${t("where.nowhere")}</li>`}</ul>
-      <h3>${t("where.here")}</h3>${list(here.filter((o) => o.available), t("where.nothing"))}
+      <div class="go"><h3>${t("where.go")}</h3><ul class="options">${planning.destinations.map((d) => destination(d, model)).join("") || `<li>${t("where.nowhere")}</li>`}</ul></div>
+      <div class="do"><h3>${t("where.here")}</h3>${list(here.filter((o) => o.available), t("where.nothing"))}
       ${fold("blocked", t("where.blocked"), here.filter((o) => !o.available))}
-      ${fold("elsewhere", t("where.elsewhere"), elsewhere)}
+      ${fold("elsewhere", t("where.elsewhere"), elsewhere)}</div>
     </section>`;
 }
 

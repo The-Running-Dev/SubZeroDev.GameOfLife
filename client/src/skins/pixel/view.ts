@@ -186,7 +186,7 @@ export function pixelView(given: Model, state: Shown): string {
 
   const shown = open ? panel(model, open) : undefined;
   const sheet = shown
-    ? `<dialog id="panel" aria-labelledby="panel-title"><div class="cap"><h2 id="panel-title">${esc(shown.title)}</h2><button type="button" data-do="panel-close" data-key="panel-close">${t("retro.close")}</button></div><div class="body">${shown.body}</div></dialog>`
+    ? `<dialog id="panel" data-panel="${open!.id}" aria-labelledby="panel-title"><div class="cap"><h2 id="panel-title">${esc(shown.title)}</h2><button type="button" data-do="panel-close" data-key="panel-close">${t("retro.close")}</button></div><div class="body">${shown.body}</div></dialog>`
     : "";
 
   return `<div class="mr" data-skin="${state.skin}">
