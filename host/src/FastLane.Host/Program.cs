@@ -11,7 +11,6 @@ public static class Program
         // before any window, browser profile or save folder exists. The game never looks for updates.
         VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
         var app = new App();
-        app.InitializeComponent();
         app.Run(new MainWindow());
     }
 }
