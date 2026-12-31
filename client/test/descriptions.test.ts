@@ -116,3 +116,27 @@ it("says Sofia's own descriptions on screen and in text", async () => {
     expect(map).toContain(said);
   }
 });
+
+it.each(["stable-life.json", "classic-standard-steady.json", "bulgaria.json"])("says nothing untrue of home after a move in %s, on screen and in text", async (file) => {
+  const pack = load(file);
+  const { games, about, draw, text, now } = await start(pack);
+  expect((await games.submit("plan.add", { actionType: "move_housing", targetId: "housing-cheap-studio" })).ok).toBe(true);
+  expect((await games.submit("end_week")).ok).toBe(true);
+  const moved = await now();
+  expect(moved.housing.definitionId).toBe("housing-cheap-studio");
+  expect(moved.planning.locationId).toBe("home");
+  const said = about(pack.content.locations, "home");
+  expect(said).toContain("Wherever you currently sleep.");
+  expect(said).not.toMatch(/rented room/i);
+  expect(draw(moved)).toContain(esc(said));
+  expect(await text.run("look")).toContain(said);
+});
+
+it("says what bargain groceries cost in health before they are bought, on screen and in text", async () => {
+  const { draw, text, now, toShop, about } = await start();
+  await toShop();
+  const said = about(content.content.items, "item-groceries-poor");
+  expect(said).toMatch(/Health −3/);
+  expect(draw(await now())).toContain(esc(said));
+  expect(await text.run("look")).toContain(said);
+});

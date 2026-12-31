@@ -89,7 +89,7 @@ for (const { file, id } of read("manifest.json").campaigns as { file: string; id
       const home = content.locations.find((l: Any) => l.id === "home");
       expect(text(home.descriptionKey)).not.toMatch(/rented|cheap|panel block|a room/i);
     });
-  
+
     it("claims no hiring result for an interview, which is decided apart from it", () => {
       const event = content.events.find((e: Any) => e.id === "event-job-interview-invitation");
       for (const choice of event.choices) {
