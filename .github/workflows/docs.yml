@@ -17,3 +17,9 @@ jobs:
     uses: The-Running-Dev/GitHub-ActionTemplates/.github/workflows/docs.yml@v2
     with:
       pre-build: ./build/Test-Documentation.ps1
+      # The web client runs the engine in the page, so it needs the pinned submodule. It is served
+      # at /play/ beside the documentation.
+      submodules: recursive
+      node-project: client
+      node-dependencies: engine/src/engine
+      post-build: ./build/Add-WebClient.ps1

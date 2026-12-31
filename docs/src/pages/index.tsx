@@ -1,8 +1,9 @@
 import React, {useState, type ReactNode} from 'react';
 import Link from '@docusaurus/Link';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import Layout from '@theme/Layout';
 
-import {GoosePanel, PlaceIcon, RaceScene, TownScene, type GooseStage, type PlaceId} from './_art';
+import {PlaceIcon, RaceScene, TownScene, type PlaceId} from './_art';
 import styles from './index.module.css';
 
 const ENGINE_URL = 'https://github.com/The-Running-Dev/SubZeroDev.GameEngine';
@@ -17,16 +18,50 @@ function Hero(): ReactNode {
           dollars, a cheap rented room and fifty-two weeks to become a stable adult.
         </p>
         <p className={styles.lineage}>
-          A modern descendant of <cite>Jones in the Fast Lane</cite> (1990). In development; there is
-          nothing to play yet.
+          A modern descendant of <cite>Jones in the Fast Lane</cite> (1990). Play it in your browser. It is
+          still in development.
         </p>
         <div className={styles.actions}>
-          <Link className={styles.primary} to="/docs/games/vision">Read the vision</Link>
-          <a className={styles.secondary} href="#week">See how a week works</a>
+          <Link className={styles.primary} to="pathname:///play/" target="_self">Play now</Link>
+          <Link className={styles.secondary} to="/docs/">How to play</Link>
         </div>
       </div>
       <TownScene className={styles.town} />
     </header>
+  );
+}
+
+const SHOTS = [
+  ['week', 'Week 25. A class to attend, an event to answer, and the plan for the week.'],
+  ['new-game', 'Play alone, or race a rival. Original setting or Sofia.'],
+  ['won', 'A winning year. Every change in the report says why it happened.'],
+];
+
+function Shot({name, caption}: {name: string; caption: string}): ReactNode {
+  const src = useBaseUrl(`/screenshots/${name}.png`);
+  return (
+    <figure className={styles.shot}>
+      <a href={src}>
+        <img src={src} alt={caption} loading="lazy" />
+      </a>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  );
+}
+
+function Screens(): ReactNode {
+  return (
+    <section className={styles.paper}>
+      <div className={styles.wrap}>
+        <div className={styles.intro}>
+          <h2>What playing it looks like</h2>
+          <p>Plan the week, check the forecast, end it and read what happened.</p>
+        </div>
+        <div className={styles.shots}>
+          {SHOTS.map(([name, caption]) => <Shot key={name} name={name} caption={caption} />)}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -70,7 +105,7 @@ function Week(): ReactNode {
     <section className={styles.paper} id="week">
       <div className={styles.wrap}>
         <div className={styles.intro}>
-          <h2>Every week is fourteen half&#8209;days, and you will run out</h2>
+          <h2>Every week is fourteen units of time, and you will run out</h2>
           <p>
             Plan the week, end it, and find out what happened. Work, study, shopping, rest and simply
             crossing town all draw on the same fourteen units of time.
@@ -252,74 +287,35 @@ function Narrator(): ReactNode {
         <div className={styles.papers}>
           <article className={styles.news}>
             <h3>This week&rsquo;s news</h3>
-            <p className={styles.headline}>Local man promoted after accidentally attending management meeting</p>
+            <p className={styles.headline}>Department of Forms opens queue for queue applications</p>
             <ul>
-              <li>Scientists discover coffee may contain traces of coffee</li>
-              <li>City council replaces roundabouts with &ldquo;more confident intersections&rdquo;</li>
-              <li>Pigeon elected Employee of the Month</li>
+              <li>Bank introduces fee for noticing fees</li>
+              <li>Pigeon files for planning permission, gets it</li>
+              <li>Goose declines to comment, again</li>
             </ul>
           </article>
           <article className={styles.letter}>
-            <h3>From your employer</h3>
-            <p>Congratulations.</p>
-            <p>Due to your consistent ability to survive meetings that should have been emails, you have been promoted to:</p>
-            <p className={styles.jobTitle}>Senior Associate Regional Assistant Coordination Specialist II</p>
-            <p>+$8 per week.</p>
+            <h3>The boiler gives up</h3>
+            <p>It had been making the noise for weeks. The noise has stopped, which is worse.</p>
           </article>
           <article className={styles.notice}>
-            <h3>From your landlord</h3>
-            <p>The mold is now considered a structural feature.</p>
-            <p>Therefore, it is your responsibility.</p>
+            <h3>An extra session</h3>
+            <p>Mr. Alavi has a free hour and a strong opinion about how you should spend it.</p>
           </article>
           <article className={styles.form}>
-            <h3>Department of Forms</h3>
-            <p>You require Form B-17. Unfortunately, Form B-17 may only be requested using Form B-17 Request Authorization.</p>
-            <ul>
-              <li>Ask politely</li>
-              <li>Complete Form A-93</li>
-              <li>Return home and question your existence</li>
-            </ul>
+            <h3>Late tax filing notice</h3>
+            <p>A form due last season is due again, this time with a tone.</p>
           </article>
         </div>
-      </div>
-    </section>
-  );
-}
-
-const GOOSE: {week: number; text: string; stage: GooseStage}[] = [
-  {week: 8, text: 'A goose watches you.', stage: 'watching'},
-  {week: 17, text: 'It is the same goose.', stage: 'watching'},
-  {week: 52, text: 'The goose appears financially comfortable.', stage: 'comfortable'},
-  {week: 109, text: 'The goose owns rental property.', stage: 'landlord'},
-  {week: 183, text: 'You now work for the goose.', stage: 'employer'},
-];
-
-function Goose(): ReactNode {
-  return (
-    <section className={styles.yellow}>
-      <div className={styles.wrap}>
-        <div className={styles.intro}>
-          <h2>There is a goose</h2>
-          <p>It carries over from one life to the next. It will not be explained.</p>
-        </div>
-        <ol className={styles.goose}>
-          {GOOSE.map((entry) => (
-            <li key={entry.week}>
-              <GoosePanel stage={entry.stage} />
-              <h3>Week {entry.week}</h3>
-              <p>{entry.text}</p>
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
   );
 }
 
 const LADDERS = [
-  ['Dishwasher', 'Line Cook', 'Shift Supervisor', 'Restaurant Manager', 'Regional Director of Preventable Disasters'],
-  ['Data Entry Clerk', 'Junior Administrator', 'Systems Administrator', 'Infrastructure Engineer', 'Person Blamed When Wi-Fi Stops'],
-  ['Friend\'s sofa', 'Shared room', 'Cheap studio', 'Decent apartment', 'Suspiciously empty penthouse'],
+  ['Dishwasher', 'Line Cook', 'Shift Supervisor'],
+  ['Data Entry Clerk', 'Systems Administrator', 'Infrastructure Engineer', 'Person Blamed When Wi-Fi Stops'],
+  ['Rented Room', 'Cheap Studio', 'Decent Apartment', 'House'],
 ];
 
 function Ladders(): ReactNode {
@@ -350,19 +346,17 @@ function Modes(): ReactNode {
     <section className={styles.sky}>
       <div className={`${styles.wrap} ${styles.split}`}>
         <div>
-          <h2>Three ways to live</h2>
+          <h2>Two ways to live</h2>
           <dl className={styles.modes}>
-            <dt>Classic</dt>
+            <dt>Solo challenge</dt>
+            <dd>Fifty-two weeks against the goals and nobody else.</dd>
+            <dt>Classic: race a rival</dt>
             <dd>
-              Reach your chosen goals before a computer-controlled rival does. The rival might be a
-              career obsessive, a social climber or a chaos goblin. It plays by the same rules as you,
-              with no invisible money.
+              Reach the goals before Gordon Pell or Vivian Stahl does, on Standard or Hard. Some jobs and
+              homes can only be held by one of you at a time.
             </dd>
-            <dt>Open Life</dt>
-            <dd>No rival and no end date. Long enough to meet the goose properly.</dd>
-            <dt>Challenge</dt>
-            <dd>One predefined predicament. For example: maintain happiness while working in enterprise IT.</dd>
           </dl>
+          <p>Both can be set in the original town, or in Sofia with prices in euros.</p>
         </div>
         <div className={styles.race}><RaceScene /></div>
       </div>
@@ -371,6 +365,7 @@ function Modes(): ReactNode {
 }
 
 const DOCS = [
+  ['/docs/', 'How to play', 'Your first weeks, the goals, saves and what ends a game.'],
   ['/docs/games/vision', 'Vision', 'Why the game exists, and what it refuses to be.'],
   ['/docs/games/narrative-voice', 'Narrative voice', 'How the narrator talks, and the long-running gags.'],
   ['/docs/games/game-design', 'Game design', 'The mechanics, the map and the first scenario.'],
@@ -385,18 +380,17 @@ function Progress(): ReactNode {
         <div>
           <h2>Where it stands</h2>
           <p>
-            The design is written down and the first scenario, Stable Life, exists as an early seed:
-            eight locations, eight jobs, six courses, thirty events and a cast of eight. Headlines,
-            achievements and businesses are still to be written, and the numbers are still moving.
+            The game plays from the first week to an ending. It has eight places, ten jobs, six courses,
+            four homes, thirty-one events and a cast of eight. Projects and businesses are not written yet,
+            and the numbers are still being tuned.
           </p>
           <p>
-            The rules come first. A separate <Link to={ENGINE_URL}>game engine</Link> owns every
-            outcome, and the same seed and the same choices always produce the same life. A plain text
-            version comes next. Pictures come after that.
+            A separate <Link to={ENGINE_URL}>game engine</Link> owns every outcome, and the same seed and
+            the same choices always produce the same life.
           </p>
           <p className={styles.motto}>The writing may be ridiculous. The rules may not be arbitrary.</p>
         </div>
-        <nav aria-label="Design documents">
+        <nav aria-label="Guide and design documents">
           <ul className={styles.docs}>
             {DOCS.map(([to, title, text]) => (
               <li key={to}>
@@ -418,13 +412,13 @@ export default function Home(): ReactNode {
     <Layout
       noFooter
       title="A satirical life simulator"
-      description="A satirical life simulator in the lineage of Jones in the Fast Lane: fourteen half-days a week, fifty-two weeks, and a goose.">
+      description="A satirical life simulator you can play in your browser: fifty-two weeks, a rented room, $350 and a goose.">
       <main className={styles.page}>
         <Hero />
+        <Screens />
         <Week />
         <Town />
         <Narrator />
-        <Goose />
         <Ladders />
         <Modes />
         <Progress />
