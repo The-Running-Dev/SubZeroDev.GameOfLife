@@ -33,37 +33,37 @@ const RECORDS: Build[] = [
     id: "life-in-the-fast-lane-stable-life",
     version: "0.2.0",
     engineCommit: ENGINE_0_2_0,
-    digest: "sha-256:2f27ec7f9aa295874b4f722ddfba92c14accb40b80979b7c0b989ed25a6cd216",
+    digest: "sha-256:3f84bb526314ec1a90d2debf849577f96fba4a1961926f65ff328af4ddf8cf46",
   },
   {
     id: "life-in-the-fast-lane-classic-standard-steady",
     version: "0.2.0",
     engineCommit: ENGINE_0_2_0,
-    digest: "sha-256:3ce72ba37abb20239acb1021064dcf65b674d431286611d5882c1289a52e38a0",
+    digest: "sha-256:b91c17fafb34f9a636877a04e7c3ffe6eb890ad66150fd2b4b49888ffad4d9ad",
   },
   {
     id: "life-in-the-fast-lane-classic-standard-climber",
     version: "0.2.0",
     engineCommit: ENGINE_0_2_0,
-    digest: "sha-256:48467c36bc1198ff086bbe257e3659abacdc696f2e61ad3637acb4c724c2dd9b",
+    digest: "sha-256:ad63b22e3771d0329111ec8f9e345bd412d2dd7082bc85b0ee380b533c56f91d",
   },
   {
     id: "life-in-the-fast-lane-classic-hard-steady",
     version: "0.2.0",
     engineCommit: ENGINE_0_2_0,
-    digest: "sha-256:76a713199884aa45f3f773a1686d0400d51229f610bab28ccc77199ac0d2c589",
+    digest: "sha-256:b87e3350df16f0eb77b462ebdfabc627551bd7eb308fc25edc223227ef9f2530",
   },
   {
     id: "life-in-the-fast-lane-classic-hard-climber",
     version: "0.2.0",
     engineCommit: ENGINE_0_2_0,
-    digest: "sha-256:200ac0ad7b2fc49a1f26535ee214b75c0ae6c46e8711b7e2b9247985aed960a4",
+    digest: "sha-256:54432297101d81d0bad8c70de394a54803d7d84d8fad6636f439e7f8db9ef869",
   },
   {
     id: "life-in-the-fast-lane-bulgaria",
     version: "0.2.0",
     engineCommit: ENGINE_0_2_0,
-    digest: "sha-256:cec96bb57e61084dd140eabdcb45d1c4d133624490b078adb01db6fb899ea195",
+    digest: "sha-256:e12041178262649989748bb33232abb4633991258f6bdb4d8ca560490598f2ae",
   },
 ];
 /** What `release.json` holds: the folder, not the file, names the campaign. */

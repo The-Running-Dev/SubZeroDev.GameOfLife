@@ -350,7 +350,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.groceries-basic.name", text: "Basic Groceries" },
     description: {
       key: "stable-life.item.groceries-basic.description",
-      text: "A week's worth of food, bought all at once so it is over with. One is used up at the end of each week: fills you up.",
+      text: "A week's worth of food, bought all at once so it is over with. One food is eaten at the end of each week, oldest first. This one fills you up before the week's hunger.",
     },
     category: "food",
     purchasePriceCents: DOLLARS(45),
@@ -366,7 +366,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.groceries-poor.name", text: "Bargain-Bin Groceries" },
     description: {
       key: "stable-life.item.groceries-poor.description",
-      text: "Cheaper, and it shows. Full all the same, eventually regretted. One tin has no label and will not say. One is used up at the end of each week: fills you up, Health −3.",
+      text: "Cheaper, and it shows. Full all the same, eventually regretted. One tin has no label and will not say. One food is eaten at the end of each week, oldest first. This one fills you up before the week's hunger, and costs Health −3.",
     },
     category: "food",
     purchasePriceCents: DOLLARS(25),
@@ -385,7 +385,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.work-uniform.name", text: "Work Uniform" },
     description: {
       key: "stable-life.item.work-uniform.description",
-      text: "Looks the part, and will do so with or without you in it. While you own it: Employability +5, Prestige +3. Some jobs require it.",
+      text: "Looks the part, and will do so with or without you in it. Some jobs require it. Changes no figure.",
     },
     category: "clothing",
     purchasePriceCents: DOLLARS(60),
@@ -403,7 +403,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.secondhand-coat.name", text: "Secondhand Coat" },
     description: {
       key: "stable-life.item.secondhand-coat.description",
-      text: "Someone else's winter, worn a second time. The pockets remember a bus ticket. While you own it: Employability +5, Prestige +3. It is not a work uniform.",
+      text: "Someone else's winter, worn a second time. The pockets remember a bus ticket. It is not a work uniform. Changes no figure.",
     },
     category: "clothing",
     purchasePriceCents: DOLLARS(22),
@@ -856,7 +856,7 @@ const courses: SimulationCampaignSource["courses"] = [
     id: "course-night-class-supervision",
     name: {
       key: "stable-life.course.night-class-supervision.name",
-      text: "Night Class: Basic Supervision (Management +10, certificate)",
+      text: "Night Class: Basic Supervision (Management to at least 10, certificate)",
     },
     description: {
       key: "stable-life.course.night-class-supervision.description",
@@ -883,7 +883,7 @@ const courses: SimulationCampaignSource["courses"] = [
     id: "course-vocational-certificate-culinary",
     name: {
       key: "stable-life.course.vocational-certificate-culinary.name",
-      text: "Vocational Certificate: Culinary Trade (Cooking +30, certificate)",
+      text: "Vocational Certificate: Culinary Trade (Cooking to at least 30, certificate)",
     },
     description: {
       key: "stable-life.course.vocational-certificate-culinary.description",
@@ -911,7 +911,7 @@ const courses: SimulationCampaignSource["courses"] = [
     id: "course-professional-certification-it",
     name: {
       key: "stable-life.course.professional-certification-it.name",
-      text: "Professional Certification: Entry IT (Programming +30, certificate)",
+      text: "Professional Certification: Entry IT (Programming to at least 30, certificate)",
     },
     description: {
       key: "stable-life.course.professional-certification-it.description",
@@ -939,7 +939,7 @@ const courses: SimulationCampaignSource["courses"] = [
     id: "course-university-degree-module-management",
     name: {
       key: "stable-life.course.university-degree-module-management.name",
-      text: "University Degree Module: Management (Management +45, degree)",
+      text: "University Degree Module: Management (Management to at least 45, degree)",
     },
     description: {
       key: "stable-life.course.university-degree-module-management.description",
