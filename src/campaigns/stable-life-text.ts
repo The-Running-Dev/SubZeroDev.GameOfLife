@@ -46,7 +46,7 @@ export const NESTED_TEXT: ReadonlyArray<{ key: string; text: string }> = Object.
   "stable-life.event.landlord-inspection.outcome.as-is": "Mrs. Okafor writes something down. She turns the page. She asks for more pages.",
   "stable-life.event.landlord-inspection.outcome.tidied": "Mrs. Okafor finds nothing, and seems to respect you for hiding it so well. Something in the wardrobe exhales.",
   "stable-life.event.late-tax-filing-notice.choice.file-now": "File it now",
-  "stable-life.event.late-tax-filing-notice.choice.put-it-in-a-drawer": "Put it in a drawer",
+  "stable-life.event.late-tax-filing-notice.choice.put-it-in-a-drawer": "Put it in a drawer (unlucky: a $45 penalty in 2 weeks)",
   "stable-life.event.late-tax-filing-notice.outcome.drawer": "The drawer accepts the form. The Department does not.",
   "stable-life.event.late-tax-filing-notice.outcome.filed": "The form is accepted. Staff gather to look at it.",
   "stable-life.event.limited-time-sale.choice.buy-now": "Buy now ($20)",

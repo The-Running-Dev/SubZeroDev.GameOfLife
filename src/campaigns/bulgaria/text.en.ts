@@ -4,9 +4,9 @@
  * and places are the culture; `prices.ts` owns every amount this text prints.
  */
 
-import { CHOICE_COSTS, CUSHION, GOAL_SAVINGS, STARTING_CASH } from "./prices.js";
+import { BULGARIA_PRICES, CHOICE_COSTS, CUSHION, GOAL_SAVINGS, STARTING_CASH } from "./prices.js";
 
-const euro = (cents: number): string => `€${(cents / 100).toLocaleString("en-US")}`;
+const euro = (cents: number): string => `€${cents % 100 ? (cents / 100).toFixed(2) : (cents / 100).toLocaleString("en-US")}`;
 
 export const BULGARIA_TEXT_EN: Readonly<Record<string, string>> = {
   "stable-life.campaign.title": "Goose in the Bus Lane — Sofia",
@@ -16,7 +16,7 @@ export const BULGARIA_TEXT_EN: Readonly<Record<string, string>> = {
   "stable-life.goal.stable-life.description": `${euro(GOAL_SAVINGS)}, a certificate, skilled work, sixty happiness, sixty health, and nothing overdue. Twelve months.`,
   "stable-life.achievement.financial-cushion.description": `Held ${euro(CUSHION)} at the end of a week. Nothing took it. Several things looked.`,
 
-  "stable-life.location.home.description": "A rented room in a panel block. The hub of the map, and the only place four other places are one hop away from.",
+  "stable-life.location.home.description": "Wherever you currently sleep. The hub of the map, and the only place four other places are one hop away from.",
   "stable-life.location.market.name": "Zhenski Market",
   "stable-life.location.recreation-area.name": "South Park",
   "stable-life.location.community-college.name": "Vocational Training Centre",
@@ -97,4 +97,6 @@ export const BULGARIA_TEXT_EN: Readonly<Record<string, string>> = {
   "stable-life.opportunity.neighbor-errand.name": "Bai Tosho Needs a Hand (Bai Tosho thinks more of you: +5)",
   "stable-life.event.boiler-gives-up.arrival": "The Hot Water Emigrates: the cold costs you 4 health.",
   "stable-life.event.boiler-gives-up.description": "The boiler has left for Germany to better itself. The cold is already in. Heat would chase some of it out.",
+  "stable-life.item.used-bicycle.description": `It has had other owners and speaks well of one. It still needs oiling. While it works there is no ${euro(BULGARIA_PRICES["housing.housing-rented-room.transportCents"]!)} fare each week. It costs ${euro(BULGARIA_PRICES["items.item-used-bicycle.weeklyCostCents"]!)} a week to run, and ${euro(BULGARIA_PRICES["items.item-used-bicycle.maintenanceRules.0.costCents"]!)} and 1 time every 4 weeks to maintain. Skipping that wears it out.`,
+  "stable-life.event.late-tax-filing-notice.choice.put-it-in-a-drawer": `Put it in a drawer (unlucky: a ${euro(-BULGARIA_PRICES["events.event-tax-penalty-assessment.automaticOutcome.rewards.0.value"]!)} penalty in 2 weeks)`,
 };
