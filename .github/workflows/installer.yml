@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: The-Running-Dev/SubZeroDev.Automation
-          ref: 15db8b072ab50c856b6e88cf3d2deac27d3f6a04
+          ref: ca88fc750b5f14d2ede81d894edf3bb9a9c6949e
           path: automation
           persist-credentials: false
       - uses: actions/setup-node@v5

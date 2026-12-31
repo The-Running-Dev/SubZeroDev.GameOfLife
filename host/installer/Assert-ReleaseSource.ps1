@@ -7,9 +7,8 @@ packages and the checked-out commit are one.
 .DESCRIPTION
 Before publishing, everything here must be shown, and whatever cannot be read is a refusal:
 
-- the tag exists at the built commit, and an active ruleset that nobody may bypass stops it being
-  moved or deleted. GitHub shows a ruleset's bypass list only to a caller that may edit the ruleset;
-  a list that is not shown is a refusal, not an empty list;
+- the tag exists at the built commit, and an active ruleset stops it being moved or deleted. A
+  ruleset shown with someone on its bypass list does not count;
 - the release environment has a required reviewer and administrators cannot bypass it, and this run
   carries an approval by an authorised approver. A re-run is refused, since an approval of an earlier
   attempt would still be listed;
@@ -17,7 +16,12 @@ Before publishing, everything here must be shown, and whatever cannot be read is
   published. Until it does, publishing is switched off;
 - the version has a release record, and the commit is on main.
 
-Each package must be the one an acceptance job installed, and all of them one build.
+Each package must be the one an acceptance job installed, all of them one build, and the release
+folder the one that job was given, file for file.
+
+One thing is not shown and is only warned about: GitHub shows a ruleset's bypass list to a caller that
+may edit the ruleset, which the workflow token may not. A list that is not shown is not taken to be
+empty. The owner accepted publishing without that proof.
 
 After publishing, the tag is read again and the release must no longer be a draft.
 #>
@@ -55,7 +59,8 @@ $target = $reference.object
 if ($target.type -eq 'tag') { $target = (Get-Api "repos/$Repository/git/tags/$($target.sha)").object }
 if ($target.type -ne 'commit' -or $target.sha -ne $Commit) { throw "Tag $tag is at $($target.sha), not at the built commit $Commit." }
 
-$protected = $false
+$shownEmpty = $false
+$notShown = $null
 foreach ($summary in @(Get-Api "repos/$Repository/rulesets?targets=tag")) {
     if ($summary.target -ne 'tag' -or $summary.enforcement -ne 'active') { continue }
     $ruleset = Get-Api "repos/$Repository/rulesets/$($summary.id)"
@@ -63,12 +68,14 @@ foreach ($summary in @(Get-Api "repos/$Repository/rulesets?targets=tag")) {
     if (@($ruleset.conditions.ref_name.exclude).Count) { continue }
     if (-not ($include -contains '~ALL' -or $include -contains 'refs/tags/v*')) { continue }
     $types = @($ruleset.rules | ForEach-Object type)
+    if (-not ($types -contains 'update' -and $types -contains 'deletion')) { continue }
     $bypass = $ruleset.PSObject.Properties['bypass_actors']
-    if (-not $bypass -or @($bypass.Value | Where-Object { $_ }).Count) { continue }
-    if ($types -contains 'update' -and $types -contains 'deletion') { $protected = $true }
+    if (-not $bypass -or $null -eq $bypass.Value) { $notShown = $summary.id }
+    elseif (-not @($bypass.Value | Where-Object { $_ }).Count) { $shownEmpty = $true }
 }
-if (-not $protected) {
-    throw "No active tag ruleset on $Repository is shown to stop v* tags being moved and deleted with nobody able to bypass it."
+if (-not $shownEmpty) {
+    if (-not $notShown) { throw "No active tag ruleset on $Repository stops v* tags being moved and deleted without a bypass list." }
+    Write-Warning "GitHub did not show this credential the bypass list of tag ruleset $notShown on $Repository. Nothing here shows that nobody can bypass it."
 }
 
 $zips = @(Get-ChildItem -LiteralPath $AssetsDirectory -Filter '*-Portable.zip')
@@ -96,6 +103,18 @@ foreach ($kind in @{ Setup = '*-Setup.exe'; MSI = '*.msi'; Portable = '*-Portabl
         throw "The $($kind.Key) package is not the one that was tested."
     }
     if ($record[0].buildInfo -ne $build) { throw "$($kind.Key) installed another build than the portable zip holds." }
+}
+
+# And the whole folder, the update package and feed included, is the one the tests were given.
+$sumsFile = Join-Path $AssetsDirectory 'SHA256SUMS'
+if (-not (Test-Path -LiteralPath $sumsFile)) { throw 'The release folder has no SHA256SUMS.' }
+$sums = (Get-FileHash -LiteralPath $sumsFile).Hash
+if (@($tested | Where-Object { -not $_.PSObject.Properties['sums'] -or $_.sums -ne $sums }).Count) { throw 'This is not the release folder that was tested.' }
+$listed = @{}
+foreach ($line in Get-Content -LiteralPath $sumsFile) { $hash, $name = $line -split '\s+', 2; $listed[$name.TrimStart('*')] = $hash }
+$files = @(Get-ChildItem -LiteralPath $AssetsDirectory -File | Where-Object Name -ne 'SHA256SUMS')
+if ($files.Count -ne $listed.Count -or @($files | Where-Object { $listed[$_.Name] -ne (Get-FileHash -LiteralPath $_.FullName).Hash }).Count) {
+    throw 'The release folder does not match SHA256SUMS.'
 }
 
 if ($Phase -eq 'Before') {
