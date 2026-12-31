@@ -52,7 +52,8 @@ downloads, and installs, plays, upgrades and uninstalls each one on a throwaway 
 Only with the owner's approval. It needs `releases/<version>/` records (`npm run release:check`), release
 notes in `docs/release-notes/`, an active tag ruleset that stops `v*` tags being moved or deleted, and the
 tag `v<version>` on a commit of `main`. Then run the *Release check* workflow on that tag with the version and
-`publish` ticked. Require a reviewer on the `release` environment to hold it for a second approval.
+`publish` ticked. The `release` environment must have a required reviewer, which holds the job until the
+owner approves it; the job refuses without one.
 
 ## Acceptance by hand
 

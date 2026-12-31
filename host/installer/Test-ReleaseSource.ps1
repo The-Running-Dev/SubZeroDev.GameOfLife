@@ -14,13 +14,14 @@ function gh {
         '*/git/tags/*' { @{ object = @{ type = 'commit'; sha = $global:releaseCase.Tag } } }
         '*/rulesets?targets=tag' { , @(@{ id = 1; target = 'tag'; enforcement = $global:releaseCase.Enforcement }) }
         '*/rulesets/1' { @{ conditions = @{ ref_name = @{ include = @('refs/tags/v*'); exclude = @() } }; rules = @($global:releaseCase.Rules | ForEach-Object { @{ type = $_ } }) } }
+        '*/environments/release' { @{ protection_rules = @($global:releaseCase.Reviewers | ForEach-Object { @{ type = $_ } }) } }
         '*/compare/*' { @{ status = $global:releaseCase.Status } }
         '*/releases/tags/*' { @{ draft = $global:releaseCase.Draft } }
     }
     ConvertTo-Json -InputObject $answer -Depth 6
 }
 
-$good = @{ Tag = $commit; Type = 'commit'; Enforcement = 'active'; Rules = @('update', 'deletion'); Status = 'behind'; Draft = $false; Built = $commit; Phase = 'Before' }
+$good = @{ Tag = $commit; Type = 'commit'; Enforcement = 'active'; Rules = @('update', 'deletion'); Status = 'behind'; Draft = $false; Built = $commit; Phase = 'Before'; Reviewers = @('required_reviewers') }
 $cases = @(
     @{ Name = 'a protected tag at the built commit passes'; Change = @{}; Refusal = $null }
     @{ Name = 'an annotated tag passes'; Change = @{ Type = 'tag' }; Refusal = $null }
@@ -30,6 +31,7 @@ $cases = @(
     @{ Name = 'ruleset not enforced'; Change = @{ Enforcement = 'evaluate' }; Refusal = 'No active tag ruleset' }
     @{ Name = 'tag can be moved'; Change = @{ Rules = @('deletion') }; Refusal = 'No active tag ruleset' }
     @{ Name = 'package from another commit'; Change = @{ Built = 'd' * 40 }; Refusal = 'The package is' }
+    @{ Name = 'no required reviewer'; Change = @{ Reviewers = @() }; Refusal = 'no required reviewer' }
     @{ Name = 'commit not on main'; Change = @{ Status = 'diverged' }; Refusal = 'is not on main' }
     @{ Name = 'release left a draft'; Change = @{ Phase = 'After'; Draft = $true }; Refusal = 'still a draft' }
 )

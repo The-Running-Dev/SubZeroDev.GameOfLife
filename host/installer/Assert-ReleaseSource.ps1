@@ -59,6 +59,11 @@ finally { $archive.Dispose() }
 if ($info.version -ne $Version -or $info.commit -ne $Commit) { throw "The package is $($info.version) at $($info.commit), not $Version at $Commit." }
 
 if ($Phase -eq 'Before') {
+    # The owner's approval of each publication: without a required reviewer the job would not wait for one.
+    $environment = Get-Api "repos/$Repository/environments/release"
+    if (-not (@($environment.protection_rules | ForEach-Object type) -contains 'required_reviewers')) {
+        throw "The release environment of $Repository has no required reviewer. Add one, then publish."
+    }
     $comparison = Get-Api "repos/$Repository/compare/main...$Commit"
     if ($comparison.status -notin 'identical', 'behind') { throw "$Commit is not on main." }
 }

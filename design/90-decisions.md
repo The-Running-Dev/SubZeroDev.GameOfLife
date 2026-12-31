@@ -1000,3 +1000,9 @@ Chosen: The owner approved Velopack as the packaging tool, with the shared SubZe
 Rejected: Inno Setup or a WiX MSI, which avoid Velopack but add a second packaging convention and scripts to maintain; the shared updater, which adds signing keys, a feed and network use to an offline game.
 Not settled: whether public releases are code-signed.
 Reversibility: expensive once players have installed it
+
+### 2026-12-31 — 0.2.0 has release records before it is published
+Context: The owner asked for the 0.2.0 records of all six campaigns as part of preparing the Windows installer. This replaces "0.2.0 has no record until it is published" in the entry of 2026-12-28 on `releases/`.
+Chosen: `releases/0.2.0/` holds Stable Life's record, with one folder for each other campaign, and `generate.mjs` there says how the saves were made. The records do not publish anything: publication still needs the owner's approval. Until 0.2.0 is published a change to a campaign or to the engine pin means making its records again; after that they are never regenerated.
+Rejected: a new version for each change before publication, which would number builds nobody received.
+Reversibility: cheap until published
