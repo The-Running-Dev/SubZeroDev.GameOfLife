@@ -236,7 +236,17 @@ try {
     Pass 'loads a save made before the installer' "week $historicalWeek"
     # Played on from there: the week has an event waiting, which is answered, and the week is ended.
     $next = $historicalWeek + 1
-    Press-Until 'Endure it*' { Find 'Remove*' ([Windows.Automation.ControlType]::Button) }
+    # Answering may bring up a report of what the event did, which covers the plan until it is closed.
+    Wait-Until 'the event to be answered' {
+        $button = Find 'Carry on' ([Windows.Automation.ControlType]::Button)
+        if (-not $button) {
+            if (Find 'Remove*' ([Windows.Automation.ControlType]::Button)) { return $true }
+            $button = Find 'Endure it*' ([Windows.Automation.ControlType]::Button)
+        }
+        if ($button) { try { Press $button } catch { Write-Verbose "$_" } }
+        Start-Sleep -Seconds 2
+        $false
+    } | Out-Null
     Press-Until 'End week' { Find 'Not yet' ([Windows.Automation.ControlType]::Button) }
     Press (Button 'End week')
     Press (Button 'Carry on')
