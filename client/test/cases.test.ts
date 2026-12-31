@@ -81,11 +81,11 @@ it("P7: shows a checked entry's chance in the plan and in the confirmation", asy
   const note = "40% chance, decided as the week ends.";
 
   expect(gameView({ snapshot, view, status: "saved", history: [], content: content.content, names })).toContain(note);
-  expect(endWeekLines(view, names).join("\n")).toContain(note);
+  expect(endWeekLines(view, names, content.content).join("\n")).toContain(note);
 
   view.planning.entries[0]!.successChance = 100;
-  expect(endWeekLines(view, names).join("\n")).toContain("Certain to succeed.");
-  expect(endWeekLines(view, names).join("\n")).not.toContain("decided as the week ends");
+  expect(endWeekLines(view, names, content.content).join("\n")).toContain("Certain to succeed.");
+  expect(endWeekLines(view, names, content.content).join("\n")).not.toContain("decided as the week ends");
 });
 
 it("shows the week without a forecast when the engine sends none", async () => {
@@ -97,7 +97,7 @@ it("shows the week without a forecast when the engine sends none", async () => {
   const names = naming(content.content, snapshot.strings);
 
   expect(gameView({ snapshot, view, status: "saved", history: [], content: content.content, names })).toContain("No forecast is available");
-  expect(() => endWeekLines(view, names)).not.toThrow();
+  expect(() => endWeekLines(view, names, content.content)).not.toThrow();
 });
 
 it("shows what wears out and what will not fit next week", async () => {

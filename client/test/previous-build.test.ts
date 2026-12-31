@@ -36,10 +36,15 @@ it("loads a previous build's save unchanged, and plays on to the state that buil
   expect(state(game.exportEnvelope())).toEqual(state(recorded.worked));
   expect((await view()).planning.borrowing).toMatchObject({ limitCents: 0, recentPayCents: [] });
   for (const step of recorded.rest) expect((await game.submit(step.actionId, step.params)).ok).toBe(true);
-  // One thing differs on purpose. The waiting toothache now does its harm before the week's actions, so
-  // exercise wins it back, where it used to be wasted at full health and the harm landed after. The
-  // counters count changes made, so they move with it.
-  const expected = comparable(state(recorded.later)) as { kindState: { player: { needs: { health: number }; counters: Record<string, number> } } };
+  // Two things differ on purpose. The waiting toothache now does its harm before the week's actions, so
+  // exercise wins it back, where it used to be wasted at full health and the harm landed after. And work
+  // is now scored on attendance, skill, energy and stress, so this dishwasher with little cooking stands
+  // at 61 where attendance alone had reached 90. The counters count changes made, so they move too.
+  const expected = comparable(state(recorded.later)) as {
+    kindState: { player: { needs: { health: number }; career: { currentEmployment: { performance: number } }; counters: Record<string, number> } };
+  };
+  expected.kindState.player.career.currentEmployment.performance = 61;
+  expected.kindState.player.counters["performance_changed"] = 5;
   expected.kindState.player.needs.health += 6;
   expected.kindState.player.counters["action_exercise"]! += 2;
   expected.kindState.player.counters["action_respond_to_event"]! += 2;

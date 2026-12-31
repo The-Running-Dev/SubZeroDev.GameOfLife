@@ -25,7 +25,8 @@ application on a GitHub Windows runner, driven over remote debugging. Nothing be
 | Keyboard only | Passed | a won year by Tab and Enter (`e2e/full-game.spec.ts`, desktop) |
 | Visible focus | Passed | `e2e/game.spec.ts` tabs through the title, the week with every section open and the end-week dialog, and requires an outline on each control (desktop). Other dialogs are not walked |
 | Named controls and accessibility scan | Passed | axe, no serious or critical finding, on the screens `e2e/game.spec.ts` scans |
-| Save exported here and loaded on Windows | Passed, without the file dialogs | CL4 |
+| Save exported here and loaded on Windows | Passed | CL4; `e2e-windows/host.spec.ts` imports a web export through the native open dialog |
+| Native export and import dialogs, saving and cancelling | Passed on the CI Windows runner, not on a physical PC | `e2e-windows/host.spec.ts` |
 | Conflict and damaged save | Passed | second tab, damaged record and backup cases in `e2e/game.spec.ts` |
 | A slot deleted and re-created, or spoiled, under an open game | Passed | the shared storage suite, `test/session.test.ts`, `e2e/game.spec.ts` |
 | A deletion confirmed after the save changed | Passed | `e2e/game.spec.ts`: nothing is removed and the list is redrawn |
@@ -122,9 +123,8 @@ the limit. Once at it, smaller plan changes may still fit and are saved; ending 
 Exact steps and the evidence to keep are in [`host/README.md`](../host/README.md#acceptance-by-hand).
 
 1. A complete game played by hand, with screenshots (§7 check 8).
-2. The native export and import dialogs.
-3. Playing with the network adapter off.
-4. Developer tools blocked in a release build (keys and right-click).
+2. Playing with the network adapter off.
+3. Developer tools blocked in a release build (keys and right-click).
 
 Windows acceptance is **not complete** until these are recorded.
 

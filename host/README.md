@@ -45,11 +45,12 @@ dotnet build host/src/FastLane.Host -c Release
 
 For the web client, in a second window: `npm --prefix client run preview`, then open <http://localhost:4173>.
 
+The native export and import dialogs are not on this list: `client/e2e-windows/host.spec.ts` drives both,
+saving and cancelling, on the CI Windows runner. That is not a check on a physical PC.
+
 | Check | Steps | Evidence to keep |
 |---|---|---|
 | A full game by hand | In the web client, press "New game" and play to the ending: each week plan actions, answer any event, press "End week". Note anything unclear or wrong. Do it with the keyboard only and at 390 px width too. Screenshot the first week, a mid-game week, an event and the ending | The screenshots, the seed if one was typed, and the exported save |
-| Export dialog | In the app press "Export", choose a folder and save. In the web client press "Import a save" and pick that file. Then repeat in the app and press Cancel | Screenshot of the dialog and of the same week in the web client |
-| Import dialog | In the web client press "Export". In the app go to the title screen, press "Import a save" and pick that file. Then repeat and press Cancel | Screenshot of the dialog and of the imported game |
 | Truly offline | Close the app. Turn the network adapter off (Settings, Network and internet). Launch, play a week, close, launch again, press "Continue" | Screenshot showing the adapter off and week 2 |
 | Developer tools | In the release build press F12 and Ctrl+Shift+I, and right-click the page | Screenshot showing nothing opened |
 

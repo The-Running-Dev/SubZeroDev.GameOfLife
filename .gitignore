@@ -28,3 +28,4 @@ Thumbs.db
 
 # Local session telemetry
 .claude/session-costs.tsv
+design/measure/balance/quick/

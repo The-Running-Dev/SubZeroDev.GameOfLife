@@ -834,6 +834,13 @@ Reversibility: cheap
 Context: week-end item costs took cash below zero under the arrears rule.
 Chosen: cash stops at 0 and the remainder is debt.
 Rejected: adding it to overdue rent, which would push eviction for a bicycle. Forgiving it, which makes owning things free for a player with no cash.
+
+
+### 2026-12-28 — Classic is two campaigns, each with one rival and one difficulty
+Context: design 40 §4 asks for at least two rival personalities and an explicit difficulty selection, and the engine takes both from the campaign.
+Chosen: `classic` (standard difficulty, the `steady` personality) and `classic-hard` (hard difficulty, the `climber` personality). Hard gives the rival higher starting skills and discipline and nothing else. `rivalRules` is set on these two only, so solo Stable Life behaves as it did. The engine pin moves to the S213 branch for the rival, on top of the week rules of PR 837.
+Measured, 100 fixed seeds against the scripted competent player, alternating career paths: the rival is beaten often on standard and seldom on hard. The exact counts are bounded in `src/campaigns/classic.playthrough.test.ts`. A scripted player is not a person, so these say the race can go either way and nothing about how hard it feels.
+Rejected: choosing personality and difficulty separately, which needs a campaign for every pair or a choice at game creation that the engine does not offer; a rival with extra money or time, which §4's fairness rule excludes.
 Reversibility: cheap
 
 ### 2026-12-28 — Engine fixes are opt-in so old logs still replay
@@ -948,6 +955,19 @@ Chosen: every storage refuses a save over the limit, and the session goes back t
 Rejected: playing on unsaved, which leaves progress that cannot be saved, exported into a loadable file or recovered; trimming the action log or the envelope, which breaks replay and the checksum; a higher limit, which only moves the point.
 Reversibility: cheap
 
+### 2026-12-29 — The Classic campaigns are built and tested but not exported
+Context: the release checks on `main` require the manifest to list exactly one campaign, and the rival is still provisional.
+Chosen: keep `classic` and `classic-hard` as sources with their tests, out of `content/`. A client cannot offer them until a release may carry them. This supersedes the export in the entry on Classic above.
+Rejected: widening the release check for unfinished campaigns, which changes what `main` accepts for release.
+Reversibility: cheap
+
+
+### 2026-12-29 — S31: Classic is four campaigns, and Hard is skills and discipline
+Context: The owner decided difficulty and rival personality are chosen separately, with a quarter and a half as provisional rival win rates, declared advantages only, and one place each for professional and senior posts and the premium homes.
+Chosen: One campaign per difficulty and personality, built from Stable Life. Hard gives the rival +30 cooking, +30 programming and +30 discipline. Rival progress is measured against a player who only works, over 104 seeds, because a player who wins early cuts the rival's year short.
+Rejected: **New-game options in the engine**, a contract change for the same choice. **Starting cash on Hard**, which the engine refuses and the owner did not want for a win rate. **Exact win rates as test thresholds**, which the owner ruled out; the tests hold that Standard is a contest and Hard is harder on each seed set. **A premium-home contest no rival takes part in**: `climber` now moves to a better home when the money is made and the happiness is not.
+Reversibility: cheap; balance is measured again after savings, raises and performance.
+
 ### 2026-12-29 — Harmful events act at once
 
 Context: an event that only offered choices did nothing until answered, so one firing in the last week was never applied: a player at health 62 met the flu and still won. The owner chose "harmful events act at once".
@@ -961,4 +981,14 @@ Reversibility: cheap
 Context: `release:check` ran only from the publishing workflow (a tag or a manual start), so CI had never run it and no test showed it refusing a release.
 Chosen: a test runs the check's command line as a child process, against the repository and against release records it writes to a temporary directory, so it runs wherever `npm test` does and publishes nothing. The script takes optional releases and content directories for that. `release.yml` is unchanged.
 Rejected: a `release:check` step in ordinary CI, which fails on every development version.
+Reversibility: cheap
+
+### 2026-12-29 — S32: savings, a limit on raises, scored work, and the Bulgaria pack
+
+Context: The owner decided: savings are safe from theft, pay nothing and count towards the $2,000 goal; a raise can be asked for once in eight weeks and never takes pay past 15% above the job's wage; work is judged on attendance, skill, energy and stress, with warnings and a way back; the Bulgaria pack is in English, in euros, with local prices.
+Chosen: Stable Life turns the engine's `deposit_savings`, `withdraw_savings`, `negotiate_job_terms`, `raises` and `performanceRules: "factors"` on, so Classic has them too. Every job dismisses below a performance of 55, after two warnings. Attendance weighs 40, the job's skill 30, energy 30 and stress 30 (counted against). Stress falls by 2 a week, not 5, so a player who never rests carries it into the score. The Bulgaria pack is content only: Stable Life with its amounts replaced and an English Sofia text table, with string keys of its own because a host loads every campaign into one table. Sources and the amounts that are estimates are in `src/campaigns/bulgaria/SOURCES.md`. This ends the entry that kept Classic out of `content/`: the export holds six campaigns, and the release check wants a record for each.
+Measured (seeds `rate-0` to `rate-999`, food service and clerical; a scripted player that plans shift, class and rest together): Stable Life 53.2% and 52.9% wins, against 53.5% and 54.0% on the game without this work (200 seeds each); Sofia 51.1% and 48.2%. That player is warned in 0.6% to 3.3% of games and dismissed in 0% to 2.4%. A player who never rests (200 seeds) is warned in 40% to 86% and dismissed in 20% to 61%.
+Rejected: removing the weekly fall of stress, which works and changes more of the game; new weights with the old fall, under which a player who never rests is almost never warned; stress added by low energy, which warned most players who do rest; a night class of 2 hours, because a player who plans the week fits the 3-hour class beside part-time work.
+Rejected: a second copy of the campaign for Sofia, which would drift from Stable Life; engine support for packs, which content alone does not need.
+Not settled: Sofia's prices are partly estimates. Three `campaign.*` strings would collide if a second pack used another currency. The scripted player is not a person.
 Reversibility: cheap

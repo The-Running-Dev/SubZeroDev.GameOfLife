@@ -60,6 +60,16 @@ function problemFor(code: string): LoadProblem {
   return "damaged";
 }
 
+/** The campaign a save says it is from; `loadGame` then decides whether that is true. */
+function campaignOf(envelope: string): string | undefined {
+  try {
+    const { campaignId } = JSON.parse(envelope) as { campaignId?: unknown };
+    return typeof campaignId === "string" ? campaignId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The parts of an envelope the client reads to name slots and notice a migration. */
 interface EnvelopeHeader {
   campaignId: string;
@@ -102,6 +112,8 @@ type Week = { changes: SessionActionResult["changes"]; messages: SessionActionRe
 
 /** The replay behind `history()`, kept so each repaint only replays what is new. */
 interface Replayed {
+  /** The campaign and the rules it was replayed under: two games can share a seed and a log. */
+  game: string;
   seed: string;
   log: string[];
   state: GameState;
@@ -197,6 +209,7 @@ export class GameSessions {
       this.guard(leave);
       if (this.open) await this.layer.deleteSession(this.open.sessionId);
       this.open = undefined;
+      this.replayed = undefined;
       this.report(false);
     });
   }
@@ -228,7 +241,7 @@ export class GameSessions {
     const saveId = "restore";
     this.saves.set(saveId, {
       saveId,
-      campaignId: this.options.campaignId,
+      campaignId: campaignOf(envelope) ?? this.options.campaignId,
       blob: envelope,
       savedAt: new Date().toISOString(),
       savedAtSeq: 0,
@@ -257,6 +270,7 @@ export class GameSessions {
   private async replaceOpen(open: Open): Promise<void> {
     if (this.open) await this.layer.deleteSession(this.open.sessionId);
     this.open = open;
+    this.replayed = undefined;
     this.report(open.status !== "saved");
   }
 
@@ -281,12 +295,17 @@ export class GameSessions {
     return slotId;
   }
 
-  newGame(seed?: string, leave: Leave = {}): Promise<void> {
+  /** The campaign of the open game. */
+  get campaignId(): string | undefined {
+    return this.open && header(this.open.envelope).campaignId;
+  }
+
+  newGame(seed?: string, leave: Leave = {}, campaignId = this.options.campaignId): Promise<void> {
     return this.exclusive(async () => {
       this.guard(leave);
       if (seed && seed.length > MAX_SEED_CHARS) throw new SeedTooLongError(seed.length);
       const { sessionId } = await this.layer.createSession({
-        campaignId: this.options.campaignId,
+        campaignId,
         ...(seed ? { seed } : {}),
       });
       await this.continueInNewSlot(sessionId, await this.envelopeOf(sessionId));
@@ -406,15 +425,16 @@ export class GameSessions {
    */
   history(): Week[] | undefined {
     const { envelope } = this.current();
-    const { state, replayCompatible, campaignId } = header(envelope);
+    const { state, replayCompatible, campaignId, campaignVersion, kindVersion } = header(envelope);
     if (!replayCompatible) return undefined;
     const { engine } = this.options;
     const log = state.actionLog.map((entry) => JSON.stringify(entry));
+    const game = JSON.stringify([campaignId, campaignVersion, kindVersion]);
     let cache = this.replayed;
-    if (!cache || cache.seed !== state.seed || cache.log.some((entry, i) => entry !== log[i])) {
+    if (!cache || cache.game !== game || cache.seed !== state.seed || cache.log.some((entry, i) => entry !== log[i])) {
       const start = engine.createGame({ campaignId, seed: state.seed }).value;
       if (!start) return undefined;
-      cache = { seed: state.seed, log: [], state: start, weeks: [] };
+      cache = { game, seed: state.seed, log: [], state: start, weeks: [] };
     }
     for (const [i, entry] of state.actionLog.entries()) {
       if (i < cache.log.length) continue;

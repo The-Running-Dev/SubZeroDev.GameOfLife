@@ -1,8 +1,7 @@
 /**
  * Windows acceptance (design/40-initial-release.md §7), against the built application on real
  * Windows. Set FASTLANE_EXE to a host built with `-p:TestBuild=true`.
- * Not covered here, and left to a person: the native export and import dialogs, and a machine
- * with its network adapter off.
+ * Not covered here, and left to a person: a machine with its network adapter off.
  */
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
@@ -16,6 +15,8 @@ import { suiteScript } from "../e2e/bundle.js";
 import { replay, type Recorded } from "../e2e/replay.js";
 import type { Borrowing } from "../e2e/borrowing.js";
 import { oddCents } from "../e2e/cents.js";
+import { playParity } from "../e2e/parity.js";
+import { comparable as savedBytes } from "../test/parity.js";
 import { fill, planned, type Limit } from "../e2e/limit.js";
 import { CASES, money, type Recorded as TheftCases, type Twins } from "../e2e/thefts.js";
 
@@ -166,6 +167,63 @@ test("CL4: matches the web client and loads its save, both ways", async () => {
   await web.close();
 });
 
+/** Answers the native file dialog the application is showing: a path typed and accepted, or cancelled. */
+function fileDialog(answer: "Accept" | "Cancel", file?: string, screenshot?: string): Promise<void> {
+  const script = fileURLToPath(new URL("./file-dialog.ps1", import.meta.url));
+  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-ProcessId", String(app!.pid), "-Answer", answer,
+    ...(file ? ["-Path", file] : []), ...(screenshot ? ["-Screenshot", path.resolve(screenshot)] : [])];
+  return promisify(execFile)("powershell", args).then(() => undefined, (error: Error & { stdout?: string }) => {
+    throw new Error(`${answer} in the file dialog: ${error.stdout || error.message}`);
+  });
+}
+
+test("exports through the native save dialog, and cancelling writes nothing", async () => {
+  test.setTimeout(150_000);
+  const data = await scratch();
+  const page = await launch(data);
+  await play(page);
+  const folder = await scratch();
+  const file = path.join(folder, "exported.json");
+
+  await page.getByRole("button", { name: "Export" }).click();
+  await fileDialog("Cancel");
+  expect(await readdir(folder)).toEqual([]);
+
+  await mkdir("test-results", { recursive: true });
+  await page.getByRole("button", { name: "Export" }).click();
+  await fileDialog("Accept", file, "test-results/windows-save-dialog.png");
+  const [slot] = await slots(data);
+  await expect.poll(() => readFile(file, "utf8").then(comparable, () => "")).toBe(comparable(slot!.current));
+});
+
+test("imports through the native open dialog a file the web client exported, and cancelling changes nothing", async () => {
+  test.setTimeout(150_000);
+  const web = await chromium.launch();
+  const webPage = await web.newPage();
+  await webPage.goto("http://localhost:4173");
+  await play(webPage);
+  const download = webPage.waitForEvent("download");
+  await webPage.getByRole("button", { name: "Export" }).click();
+  const file = path.join(await scratch(), "from-web.json");
+  await (await download).saveAs(file);
+  await web.close();
+
+  const data = await scratch();
+  const page = await launch(data);
+  const title = page.getByRole("button", { name: "Import a save" });
+  await title.click();
+  await fileDialog("Cancel");
+  await expect(title).toBeVisible();
+  expect(await readdir(path.join(data, "saves")).catch(() => [])).toEqual([]);
+
+  await mkdir("test-results", { recursive: true });
+  await title.click();
+  await fileDialog("Accept", file, "test-results/windows-open-dialog.png");
+  await expect(page.getByRole("region", { name: "This week" })).toContainText("Travel to Home");
+  const [slot] = await slots(data);
+  expect(comparable(slot!.current)).toBe(comparable(await readFile(file, "utf8")));
+});
+
 test("reports a damaged save and recovers from the backup file", async () => {
   const data = await scratch();
   let page = await launch(data);
@@ -216,6 +274,32 @@ test("CL11: blocks outside requests, navigation and windows, and refuses bad bri
     "bad_request",
     "unsupported_version",
   ]);
+});
+
+test("S32: the application reaches the save the engine, text client and MCP reach", async () => {
+  test.setTimeout(300_000);
+  const data = await scratch();
+  const page = await launch(data);
+  const expected = await playParity(page);
+  const [saved] = await slots(data);
+  expect(savedBytes(saved!.current)).toBe(expected);
+});
+
+test("Classic in the application: the advantages before the start, then the rival", async () => {
+  const page = await launch(await scratch());
+  await page.getByLabel("Game", { exact: true }).selectOption("Classic: race a rival");
+  await page.getByLabel("Difficulty").selectOption("Hard");
+  await page.getByLabel("Rival", { exact: true }).selectOption("Vivian Stahl, Already Early");
+  await expect(page.getByText("The rival starts with: Cooking +30, Programming +30, Discipline +30.")).toBeVisible();
+  await page.getByRole("button", { name: "New game" }).click();
+  await expect(page.getByRole("region", { name: "Rival" })).toContainText("Still in the race.");
+});
+
+test("the Bulgaria pack in the application reads in euros", async () => {
+  const page = await launch(await scratch());
+  await page.getByLabel("Setting").selectOption("Sofia, Bulgaria");
+  await page.getByRole("button", { name: "New game" }).click();
+  await expect(page.getByRole("region", { name: "This week" })).toContainText("€");
 });
 
 test("plays a whole won year in the application", async () => {
@@ -632,3 +716,47 @@ test("size limit in the application: a step that would not fit is refused and th
   const reopened = await restart(data);
   await expect(planned(reopened)).toHaveCount(taken);
 });
+
+for (const [game, setting, rival] of [
+  ["a Classic race", { label: "Game", option: "Classic: race a rival" }, "Gordon Pell, Who Has a Plan"],
+  ["the Sofia game", { label: "Setting", option: "Sofia, Bulgaria" }, undefined],
+] as const) {
+  test(`${game} survives being killed mid-game and plays on`, async () => {
+    const data = await scratch();
+    let page = await launch(data);
+    await page.getByLabel(setting.label, { exact: true }).selectOption(setting.option);
+    if (rival) await page.getByLabel("Rival", { exact: true }).selectOption(rival);
+    // A random seed sometimes ends week 1 on an event that has to be answered before anything else.
+    await page.locator("details").evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+    await page.locator("#seed").fill("reopen-2");
+    await page.getByRole("button", { name: "New game" }).click();
+
+    const where = () => page.getByRole("region", { name: "Where to go" });
+    const week = () => page.getByRole("region", { name: "This week" });
+    const endWeek = async (next: number) => {
+      await week().getByRole("button", { name: "End week" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+      await page.getByRole("button", { name: "Carry on" }).click();
+      await expect(page.getByRole("heading", { name: new RegExp(`^Week ${next} of`) })).toBeVisible();
+    };
+    // Sofia's market has a longer name than the one in the default setting.
+    await where().getByRole("button", { name: /Market/ }).first().click();
+    await endWeek(2);
+    await where().getByRole("button", { name: /^Home/ }).click();
+    await expect(week()).toContainText("Travel to Home");
+
+    const shown = () => page.getByRole("region", { name: rival ? "Rival" : "Your life" }).innerText();
+    const before = await shown();
+    const [saved] = await slots(data);
+    await kill();
+
+    page = await launch(data);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(week()).toContainText("Travel to Home");
+    expect(await shown()).toBe(before);
+    if (rival) await expect(page.getByRole("region", { name: "Rival" }).getByRole("heading", { name: rival })).toBeVisible();
+    else await expect(page.locator("body")).not.toContainText("$");
+    expect((await slots(data))[0]).toEqual(saved);
+    await endWeek(3);
+  });
+}

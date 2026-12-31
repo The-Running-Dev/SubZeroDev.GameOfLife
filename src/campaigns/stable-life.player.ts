@@ -1,5 +1,6 @@
 /** A scripted player that drives the published campaign through the engine's public calls. */
 
+import { stableLifeSource } from "./stable-life.js";
 import { expect } from "vitest";
 import {
   buildValidatedContentRegistry,
@@ -19,8 +20,8 @@ import { buildStableLifeCampaign, stableLifeCatalog, stableLifeMigration, STABLE
 export const kinds = { simulation: simulationKind } as unknown as KindRegistry;
 
 /** What `scripts/export-content.ts` writes, reloaded the way a host loads it. */
-export function published() {
-  const result = buildStableLifeCampaign();
+export function published(build = buildStableLifeCampaign) {
+  const result = build();
   if (!result.ok || !result.value) throw new Error(JSON.stringify(result.errors));
   return JSON.parse(JSON.stringify(toPortable(result.value, stableLifeCatalog, stableLifeMigration))) as ReturnType<typeof toPortable>;
 }
@@ -37,8 +38,8 @@ export function register(portable: Published) {
   return buildValidatedContentRegistry([fromPortable(portable).built], kinds);
 }
 
-export function newEngine(change?: (portable: Published) => void) {
-  const portable = published();
+export function newEngine(change?: (portable: Published) => void, build = buildStableLifeCampaign) {
+  const portable = published(build);
   change?.(portable);
   const registry = register(portable);
   if (!registry.ok || !registry.value) throw new Error(JSON.stringify(registry.errors));
@@ -74,13 +75,19 @@ export class Player {
   readonly engine: ReturnType<typeof newEngine>;
   state: GameState;
   private plannedLocation: string;
+  /** What this campaign asks for the better home, which Classic prices apart from Stable Life. */
+  readonly premiumHome: (typeof stableLifeSource.housing)[number];
 
-  constructor(seed = "playthrough", change?: (portable: Published) => void) {
-    this.engine = newEngine(change);
-    const created = this.engine.createGame({ campaignId: STABLE_LIFE_CAMPAIGN_ID, seed });
+  /** `setup` cuts the published campaign down, or names another campaign to play. */
+  constructor(seed = "playthrough", setup?: ((portable: Published) => void) | { id: string; build: typeof buildStableLifeCampaign }) {
+    const campaign = typeof setup === "object" ? setup : { id: STABLE_LIFE_CAMPAIGN_ID, build: buildStableLifeCampaign };
+    this.engine = newEngine(typeof setup === "function" ? setup : undefined, campaign.build);
+    const created = this.engine.createGame({ campaignId: campaign.id, seed });
     if (!created.ok || !created.value) throw new Error(JSON.stringify(created.errors));
     this.state = created.value;
     this.plannedLocation = this.kind.player.currentLocationId;
+    const content = campaign.build().value!.campaign.content as unknown as { housing: typeof stableLifeSource.housing };
+    this.premiumHome = content.housing.find((h) => h.id === PREMIUM_HOME)!;
   }
 
   /** Takes up a saved game, from the state inside its envelope. */
@@ -216,6 +223,7 @@ export const CLERICAL: CareerPath = {
 const NIGHT_CLASS = "course-night-class-supervision";
 /** Cash to hold before giving up full-time pay for the night class. */
 const STUDY_FUND_CENTS = 130_000;
+export const PREMIUM_HOME = "housing-decent-apartment";
 
 const owned = (player: Player, definitionId: string): number =>
   player.kind.player.inventory.filter((i) => i.definitionId === definitionId)
@@ -258,8 +266,31 @@ function exercise(player: Player): void {
   for (let n = 0; n < 2 && player.offer("exercise"); n++);
 }
 
+/** How a player weighs the better home against its published price. */
+export type HomeWish = "comfort" | "prudent";
+
+/** Both want a wage that covers what the home charges each week. `comfort` then moves with two
+ *  weeks' charge in hand while happiness is short of full; `prudent` waits for the certificate
+ *  and six weeks' charge. */
+function takeHome(player: Player, certified: boolean, wish: HomeWish): void {
+  const { housing, needs, career } = player.kind.player;
+  if (housing.definitionId === PREMIUM_HOME) return;
+  const home = player.premiumHome;
+  const charge = home.weeklyCostCents + (home.utilitiesCents ?? 0) + (home.transportCents ?? 0);
+  const upfront = home.upfrontCostCents + (home.depositCents ?? 0);
+  const wage = career.currentEmployment?.weeklyPayCents ?? 0;
+  const wanted = wage >= charge && (wish === "comfort"
+    ? needs.happiness < 85 && player.cash >= upfront + 2 * charge
+    : certified && player.cash >= upfront + 6 * charge);
+  if (wanted && player.reach("home")) player.offer("move_housing", PREMIUM_HOME);
+}
+
 /** One week of the route: climb to skilled, take the short certificate, then save. */
-export function playWeek(player: Player, path: CareerPath, { study = true } = {}): void {
+export function playWeek(
+  player: Player,
+  path: CareerPath,
+  { study = true, studyFundCents = STUDY_FUND_CENTS, wish = undefined as HomeWish | undefined } = {},
+): void {
   player.answer();
   const { overdueRentCents } = player.kind.player.housing;
   // Arrears are cleared at the bank before anything else: they are how a room is lost.
@@ -269,10 +300,13 @@ export function playWeek(player: Player, path: CareerPath, { study = true } = {}
   const certified = education.completedCourseIds.includes(NIGHT_CLASS);
   const studying = education.enrollments.some((e) => e.status === "active");
   const skilled = career.highestTierAchieved !== "entry" && career.highestTierAchieved !== undefined;
-  const goStudy = study && skilled && !certified && (studying || player.cash >= STUDY_FUND_CENTS);
+  const goStudy = study && skilled && !certified && (studying || player.cash >= studyFundCents);
   // With the money made, the hours are better spent getting well.
-  const recover = certified && player.cash >= 205_000;
+  // A player after the better home keeps the full-time wage, which its rent needs.
+  const recover = wish === undefined && certified && player.cash >= 205_000;
   const wanted = goStudy || recover ? path.partTimeJob : path.entryJob;
+  // Signed at home, before the week's travel.
+  if (wish) takeHome(player, certified, wish);
   const holdsFullTime = player.job !== undefined && player.job !== path.partTimeJob;
 
   const partTime = goStudy || recover;

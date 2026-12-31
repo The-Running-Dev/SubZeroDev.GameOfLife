@@ -319,7 +319,7 @@ the three dropped goals have to be removed or they stay active and the game cann
    `rentShortfall: "arrears"`, `corrections: "apply"`, `checks: "roll"`, `rewards: "all"`, `planValidation: "strict"`,
    `housingEffects: "weekly"`, `traitEffects: "apply"`, `locationGatedActions: ["eat", "rest"]`, debt interest, `emptyPlanPolicy: "permit"`.
 3. **Needs.** `needDriftPerWeek` starts from `03` §3.3 (health 0, energy −10, happiness −2, satiety −25,
-   stress −5). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week; stress 80 or more
+   stress −2). Thresholds: satiety 0 costs 8 health; energy 0 commits 7 units next week; stress 80 or more
    costs 4 health and 4 happiness; happiness 19 or less adds 5 stress.
    **Exhaustion has a cost and a way out:** `minimumFreeTimeUnits: 3`, enough to reach Home from anywhere on the
    map (at most 2) and rest (1). A full-time job does not fit beside the 7 units, so that week's work and wage
