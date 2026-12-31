@@ -9,7 +9,12 @@ import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
 import { esc, holding, money, naming, toCents, type Naming } from "./ui/text.js";
 import { choose, disclosure, onePlace, variantName, type Picked } from "./ui/choice.js";
 import { useCulture } from "./ui/money.js";
+import { chooseSkin, currentSkin } from "./skins/registry.js";
+import { click } from "./skins/pixel/sound.js";
+import { BOARDS, pixelView, type Panel } from "./skins/pixel/view.js";
+import { walk } from "./skins/pixel/walk.js";
 import "./styles.css";
+import "./skins/pixel/style.css";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const dialog = document.querySelector<HTMLDialogElement>("#dialog")!;
@@ -51,7 +56,30 @@ function paint(html: string): void {
     const details = app.querySelector<HTMLDetailsElement>(`details[data-key="${CSS.escape(name)}"]`);
     if (details) details.open = true;
   }
+  openPanel();
   if (key) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus();
+}
+
+/** The skin's open panel, kept across redraws; a message already up stays on top of it. */
+let panel: Panel | undefined;
+let sound = true;
+/** How many plan entries each step added, so that one undo takes back a whole route. */
+const steps: number[] = [];
+/** Where the walker was last drawn, so that it can be seen walking from there. */
+let stood: string | undefined;
+/** Classic only: gone into the place, rather than on the map. */
+let inside = false;
+/** Set by a shortcut to a place: the kind of action to open on arrival, "" for the place itself. */
+let arriving: string | undefined;
+
+function openPanel(): void {
+  const sheet = app.querySelector<HTMLDialogElement>("#panel");
+  if (!sheet) return;
+  const message = dialog.open;
+  if (message) dialog.close();
+  sheet.showModal();
+  sheet.addEventListener("cancel", () => (panel = undefined));
+  if (message) dialog.showModal();
 }
 
 /** What the title screen showed for each slot: a confirmation applies to that and nothing later. */
@@ -77,18 +105,43 @@ async function showGame(): Promise<void> {
   const campaign = campaignOf(games.campaignId);
   speak(campaign);
   names = naming(campaign.content, snapshot.strings);
-  paint(
-    gameView({
-      snapshot,
-      view: snapshot.scene.view.kindView as View,
-      status: games.status,
-      nearLimit: games.nearLimit,
-      history: games.history(),
-      content: campaign.content,
-      names,
-      started,
-    }),
-  );
+  const model = {
+    snapshot,
+    view: snapshot.scene.view.kindView as View,
+    status: games.status,
+    nearLimit: games.nearLimit,
+    history: games.history(),
+    content: campaign.content,
+    names,
+    started,
+  };
+  const skin = currentSkin();
+  const here = model.view.planning.locationId;
+  if (model.view.plan.actions.length === 0) steps.length = 0;
+  const from = stood;
+  const moved = from !== undefined && from !== here;
+  stood = here;
+  // A walk is watched on the map, and the place is gone into when it ends.
+  if (moved) inside = false;
+  const then = arriving;
+  arriving = undefined;
+  paint(skin === "standard" ? gameView(model) : pixelView(model, { skin, panel, sound, inside, canUndo: model.view.plan.actions.length > 0 }));
+  if (skin === "standard" || !moved) return;
+  walk(app, BOARDS[skin], from, here, () => {
+    if (stood !== here || then === undefined || busy) return;
+    inside = true;
+    if (then) panel = { id: "here", type: then };
+    void showGame();
+  });
+}
+
+/** Another game, or none: nothing about where the last one's screen was carries over. */
+function leave(): void {
+  panel = undefined;
+  stood = undefined;
+  inside = false;
+  arriving = undefined;
+  steps.length = 0;
 }
 
 /** The campaign on screen decides how money and its language read. */
@@ -100,6 +153,7 @@ function speak({ culture }: Campaign): void {
 const said = (error: unknown): string => (error instanceof LoadError ? t(`load.${error.problem}`) : (error as Error).message);
 
 async function showTitle(problem = ""): Promise<void> {
+  leave();
   let listed: readonly SlotSummary[] = [];
   try {
     listed = await platform.storage.list();
@@ -189,7 +243,29 @@ async function submit(actionId: string, params?: Record<string, string | number>
 
 async function handle(button: HTMLElement): Promise<void> {
   const data = button.dataset;
+  if (currentSkin() !== "standard" && sound) click(data["do"] === "plan" || data["do"] === "route");
   switch (data["do"]) {
+    case "panel":
+      panel = { id: data["panel"] as Panel["id"], ...(data["type"] ? { type: data["type"] } : {}) };
+      return showGame();
+    case "enter":
+      inside = true;
+      return showGame();
+    case "leave":
+      inside = false;
+      return showGame();
+    case "panel-close":
+      panel = undefined;
+      return showGame();
+    case "sound":
+      sound = !sound;
+      return showGame();
+    case "undo": {
+      const view = (await games.snapshot()).scene.view.kindView as View;
+      const count = Math.min(steps.pop() ?? 1, view.plan.actions.length);
+      for (let i = 1; i <= count; i++) if (!(await submit("plan.remove", { index: view.plan.actions.length - i }))) break;
+      return showGame();
+    }
     case "close":
       return dialog.close();
     case "discard":
@@ -203,11 +279,13 @@ async function handle(button: HTMLElement): Promise<void> {
       return showTitle();
     case "new": {
       const seed = app.querySelector<HTMLInputElement>("#seed")?.value.trim();
+      leave();
       await games.newGame(seed || undefined, {}, choose(content.campaigns, picked).campaign.id);
       started = true;
       return showGame();
     }
     case "load": {
+      leave();
       const { recovered } = await games.load(data["slot"]!);
       started = false;
       await showGame();
@@ -217,6 +295,7 @@ async function handle(button: HTMLElement): Promise<void> {
       return;
     }
     case "recover":
+      leave();
       await games.load(data["slot"]!, "previous");
       started = false;
       return showGame();
@@ -246,6 +325,7 @@ async function handle(button: HTMLElement): Promise<void> {
       const file = await platform.importFile();
       if (file === undefined) return;
       await games.importEnvelope(file);
+      leave();
       started = false;
       return showGame();
     }
@@ -283,21 +363,38 @@ async function handle(button: HTMLElement): Promise<void> {
         if (cents === undefined) return showDialog(t("dialog.refusedTitle"), `<p>${t("dialog.amount")}</p>`, closeButton());
         Object.assign(params, { amountCents: cents });
       }
-      if (await submit("plan.add", params)) announce(t("announce.added"));
+      if (await submit("plan.add", params)) {
+        steps.push(1);
+        announce(t("announce.added"));
+        // A walk is watched on the board, not behind the panel that started it.
+        if (data["type"] === "travel") {
+          panel = undefined;
+          arriving = data["open"] ?? "";
+        }
+      }
       return showGame();
     }
     case "route": {
       if (button.getAttribute("aria-disabled") === "true") return;
       const view = (await games.snapshot()).scene.view.kindView as View;
       const route = view.planning.destinations.find((d) => d.locationId === data["target"])?.route ?? [];
-      for (const targetId of route) if (!(await submit("plan.add", { actionType: "travel", targetId }))) break;
+      let added = 0;
+      for (const targetId of route) {
+        if (!(await submit("plan.add", { actionType: "travel", targetId }))) break;
+        added++;
+      }
+      if (added) steps.push(added);
+      panel = undefined;
+      if (added === route.length) arriving = data["open"] ?? "";
       announce(t("announce.added"));
       return showGame();
     }
     case "remove":
+      steps.length = 0;
       await submit("plan.remove", { index: Number(data["index"]) });
       return showGame();
     case "clear":
+      steps.length = 0;
       await submit("plan.clear");
       return showGame();
     case "end": {
@@ -309,6 +406,8 @@ async function handle(button: HTMLElement): Promise<void> {
         const waiting = unanswered === 1 ? t("dialog.answerOne") : t("dialog.answerMany", { count: unanswered });
         return showDialog(t("dialog.answerTitle"), `<p>${waiting}</p>`, closeButton());
       }
+      panel = undefined;
+      app.querySelector<HTMLDialogElement>("#panel")?.close();
       const lines = endWeekLines(view, names, campaignOf(games.campaignId).content);
       // The engine would refuse the week, so ending it is not offered while an entry is refused.
       const confirm = view.planning.entries.every((e) => e.ok) ? `<button type="button" class="primary" data-do="end-now">${t("plan.end")}</button>` : "";
@@ -336,6 +435,19 @@ async function handle(button: HTMLElement): Promise<void> {
 // The choice redraws the title screen, so that what it says is what "New game" will start.
 document.addEventListener("change", (event) => {
   const select = event.target as HTMLSelectElement;
+  if (select.dataset["skinChoice"] !== undefined && !busy) {
+    const kept = chooseSkin(select.value);
+    panel = undefined;
+    stood = undefined;
+    busy = true;
+    void showGame()
+      .then(() => {
+        app.querySelector<HTMLElement>('[data-key="skin"], [data-key="open-menu"]')?.focus();
+        if (!kept) announce(t("skin.notKept"));
+      })
+      .finally(() => (busy = false));
+    return;
+  }
   const name = select.dataset["choice"];
   if (!name || busy) return;
   picked[name] = select.value;
