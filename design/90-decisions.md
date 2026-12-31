@@ -992,3 +992,11 @@ Rejected: removing the weekly fall of stress, which works and changes more of th
 Rejected: a second copy of the campaign for Sofia, which would drift from Stable Life; engine support for packs, which content alone does not need.
 Not settled: Sofia's prices are partly estimates. Three `campaign.*` strings would collide if a second pack used another currency. The scripted player is not a person.
 Reversibility: cheap
+
+### 2026-12-31 — A Windows installer, packaged with Velopack and nothing else from it
+
+Context: The installer is required for the first release and was to follow the owner's other apps, which all package with Velopack; Velopack had been left out of scope for the client.
+Chosen: The owner approved Velopack as the packaging tool, with the shared SubZeroDev.Automation scripts at a pinned commit. Setup.exe, per-user MSI and portable zip, self-contained, app id `SubZeroDev.LifeInTheFastLane`, unsigned acceptance builds, releases in this repository. New dependencies: the `Velopack` package in the host and the `vpk` build tool, both 1.2.161. The approval does not extend to automatic updating.
+Rejected: Inno Setup or a WiX MSI, which avoid Velopack but add a second packaging convention and scripts to maintain; the shared updater, which adds signing keys, a feed and network use to an offline game.
+Not settled: whether public releases are code-signed.
+Reversibility: expensive once players have installed it

@@ -1,0 +1,117 @@
+name: Installer
+
+# Builds the Windows installers and tests them on a throwaway account. Publishes nothing and holds no
+# credentials; release.yml calls it and publishes what it built only when asked to.
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version with a matching docs/release-notes/vVERSION.md
+        type: string
+        default: "0.2.0"
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version || '0.2.0' }}
+  # Older than any release, only there to be upgraded from.
+  BASELINE_VERSION: "0.0.1"
+  # A pull request builds its own head, so that the packages name a commit that exists on the branch.
+  SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ env.SOURCE }}", submodules: recursive, persist-credentials: false }
+      - name: Check out the release scripts
+        uses: actions/checkout@v5
+        with:
+          repository: The-Running-Dev/SubZeroDev.Automation
+          ref: 15db8b072ab50c856b6e88cf3d2deac27d3f6a04
+          path: automation
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with: { node-version: "24" }
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: "10.0.x" }
+      - name: Check the publication guard refuses what it should
+        shell: pwsh
+        run: ./host/installer/Test-ReleaseSource.ps1
+      - name: Build the candidate and the version it upgrades from
+        shell: pwsh
+        run: |
+          $scripts = Join-Path $env:RUNNER_TEMP 'automation'
+          Move-Item automation $scripts
+          ./host/installer/Build-Installer.ps1 -Version $env:VERSION -OutputDirectory (Join-Path $env:RUNNER_TEMP 'candidate') -AutomationPath $scripts
+          ./host/installer/Build-Installer.ps1 -Version $env:BASELINE_VERSION -ReleaseNotes "docs/release-notes/v$env:VERSION.md" `
+            -OutputDirectory (Join-Path $env:RUNNER_TEMP 'baseline') -AutomationPath $scripts -SkipWebBuild
+          Get-Content (Join-Path $env:RUNNER_TEMP 'candidate/assets/SHA256SUMS')
+      - uses: actions/upload-artifact@v5
+        with:
+          name: installer-candidate
+          path: ${{ runner.temp }}/candidate/assets/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v5
+        with:
+          name: installer-baseline
+          path: ${{ runner.temp }}/baseline/assets/*
+          if-no-files-found: error
+          retention-days: 3
+
+  acceptance:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        installer: [Setup, MSI, Portable]
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ env.SOURCE }}", persist-credentials: false }
+      - uses: actions/download-artifact@v5
+        with: { name: installer-candidate, path: candidate }
+      - uses: actions/download-artifact@v5
+        with: { name: installer-baseline, path: baseline }
+      - name: Install, play, upgrade and uninstall as a standard user, offline
+        shell: pwsh
+        run: |
+          ./host/installer/acceptance/Invoke-Acceptance.ps1 -Installer ${{ matrix.installer }} -DisposableMachine `
+            -CandidateDirectory candidate -CandidateVersion $env:VERSION -BaselineDirectory baseline -BaselineVersion $env:BASELINE_VERSION `
+            -ResultsDirectory results
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: installer-acceptance-${{ matrix.installer }}
+          path: results
+          if-no-files-found: ignore
+
+  interchange:
+    needs: acceptance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ env.SOURCE }}", submodules: recursive, persist-credentials: false }
+      - uses: actions/setup-node@v5
+        with: { node-version: "24" }
+      - uses: actions/download-artifact@v5
+        with: { pattern: installer-acceptance-*, path: results }
+      - run: |
+          npm run setup
+          npm ci
+          npm ci --prefix client
+      - name: Load the saves the installed application wrote into the web client
+        working-directory: client
+        env:
+          FASTLANE_PACKAGED_SAVES: ${{ github.workspace }}/results
+        run: npx vitest run test/packaged-save.test.ts

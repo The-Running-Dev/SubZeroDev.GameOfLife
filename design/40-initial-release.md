@@ -504,7 +504,9 @@ Not stored in the first release: a `ProfileStore`, so achievements are not carri
 ### Windows host
 
 A trimmed WPF and WebView2 host (.NET 10) serving the same built web app offline, with no game logic. It
-follows the patterns Hollow Moon uses. Licensing, updater, installer framework and native panels are left out.
+follows the patterns Hollow Moon uses. Licensing, updater and native panels are left out. The installer is
+packaged with Velopack, which the owner approved on 2026-12-31 for packaging only (see *Installer* below);
+the app has no update check, download or `UpdateManager`.
 
 - The app loads only its bundled files, from a virtual host name. No development server.
 - Navigation and resource requests outside that origin, new windows, downloads and permission requests are
@@ -518,6 +520,16 @@ follows the patterns Hollow Moon uses. Licensing, updater, installer framework a
 
 Hollow Moon is private and this repository is public, so the host is **written for this game, not copied**.
 Copying its code would publish it, which only the owner can allow.
+
+### Installer
+
+`Setup.exe` (the primary one), a per-user MSI and a portable zip, self-contained for 64-bit Windows, built
+with the shared SubZeroDev.Automation release scripts from `.github/release.json`. The app id is
+`SubZeroDev.LifeInTheFastLane`. Its install folder is separate from the saves in
+`%LOCALAPPDATA%\LifeInTheFastLane`, which no install, upgrade or uninstall step may change. Neither the app id
+nor the display name may ever be `LifeInTheFastLane`: Velopack removes folders of those names. The WebView2
+Runtime is a prerequisite that setup adds when it can. Publication is a separate, manual step that needs the
+owner's approval and a release tag at the built commit.
 
 A save exported from one client loads in the other. Hollow Moon's host was read and not run.
 

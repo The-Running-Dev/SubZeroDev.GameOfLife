@@ -741,6 +741,8 @@ for (const [game, setting, rival] of [
     };
     // Sofia's market has a longer name than the one in the default setting.
     await where().getByRole("button", { name: /Market/ }).first().click();
+    // A click made while the step is still being saved is ignored; its Remove button says it has landed.
+    await expect(planned(page)).toHaveCount(1);
     await endWeek(2);
     await where().getByRole("button", { name: /^Home/ }).click();
     await expect(week()).toContainText("Travel to Home");

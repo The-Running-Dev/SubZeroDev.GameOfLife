@@ -1,11 +1,20 @@
 name: Release check
 
 # The gate every publish step runs behind: the whole check, then a failure unless the campaign
-# version has a complete record under releases/. Nothing is published yet; a publish job added here needs `check`.
+# version has a complete record under releases/. A tag only runs the check. Publishing is a manual
+# run on the tag with `publish` ticked, and it publishes the packages this run built and tested.
 # Plain steps, so it is not listed in gates.json: it refuses every development version, and so
 # must not be a gate that runs before a push.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Installer version to build. Leave empty to run only the check.
+        type: string
+      publish:
+        description: Publish to this repository's releases. Run it on the tag v<version>.
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
@@ -28,3 +37,43 @@ jobs:
           npm ci
           npm run check
           npm run release:check
+
+  installer:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/installer.yml
+    with:
+      version: ${{ inputs.version }}
+
+  publish:
+    needs: [check, installer]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == format('refs/tags/v{0}', inputs.version)
+    runs-on: windows-latest
+    environment: release
+    concurrency: { group: publish-release, cancel-in-progress: false }
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - name: Check out the release scripts
+        uses: actions/checkout@v5
+        with:
+          repository: The-Running-Dev/SubZeroDev.Automation
+          ref: 15db8b072ab50c856b6e88cf3d2deac27d3f6a04
+          path: automation
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with: { name: installer-candidate, path: assets }
+      - name: Publish what was built and tested, from the tag it was built at
+        shell: pwsh
+        run: |
+          $source = @{ Version = $env:VERSION; Commit = $env:GITHUB_SHA; Repository = $env:GITHUB_REPOSITORY; AssetsDirectory = 'assets' }
+          ./host/installer/Assert-ReleaseSource.ps1 @source -Phase Before
+          ./automation/Publish-Release.ps1 -Version $env:VERSION -AssetsDirectory assets -Repository $env:GITHUB_REPOSITORY
+          ./host/installer/Assert-ReleaseSource.ps1 @source -Phase After
