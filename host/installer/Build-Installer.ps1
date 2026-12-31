@@ -27,6 +27,7 @@ $AutomationPath = (Resolve-Path -LiteralPath $AutomationPath).Path
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory, $PWD.Path)
 if (-not $ReleaseNotes) { $ReleaseNotes = Join-Path $root "docs/release-notes/v$Version.md" }
 $ReleaseNotes = (Resolve-Path -LiteralPath $ReleaseNotes).Path
+. (Join-Path $PSScriptRoot 'Provenance.ps1')
 
 function Invoke-Checked([string]$Command, [string[]]$Arguments) {
     & $Command @Arguments
@@ -39,32 +40,30 @@ try {
     $engine = (git -C engine rev-parse HEAD).Trim()
     $pinned = (git rev-parse HEAD:engine).Trim()
     if ($engine -ne $pinned) { throw "engine/ is at $engine; this commit pins $pinned." }
-    # A package names one commit, so its sources must be that commit.
-    $changes = @(git status --porcelain --untracked-files=no)
-    if ($changes) { throw "Commit or remove these changes first:`n$($changes -join "`n")" }
+    # A package names one commit, so everything it is built from must be that commit and its pins.
+    Assert-CleanCheckout $root 'This checkout' $GeneratedInCheckout
+    Assert-CleanCheckout (Join-Path $root 'engine') 'engine/' $GeneratedInEngine
+    Assert-CleanCheckout $AutomationPath 'SubZeroDev.Automation'
+    $expected = Get-ExpectedBuildInfo $root
+    $automation = (git -C $AutomationPath rev-parse HEAD).Trim()
+    if ($automation -ne $expected.automationCommit) { throw "SubZeroDev.Automation is at $automation; the workflows pin $($expected.automationCommit)." }
 
-    if (-not $SkipWebBuild) {
+    $dist = Join-Path $root 'client/dist'
+    if ($SkipWebBuild) { Assert-WebStamp $dist $commit $engine }
+    else {
+        # Compiling does not remove what an earlier engine commit left in its output.
+        $compiled = Join-Path $root 'engine/src/engine/dist'
+        if (Test-Path -LiteralPath $compiled) { Remove-Item -LiteralPath $compiled -Recurse -Force }
         Invoke-Checked npm @('run', 'setup')
         Invoke-Checked npm @('--prefix', 'client', 'ci')
         Invoke-Checked npm @('--prefix', 'client', 'run', 'build')
+        Write-WebStamp $dist $commit $engine
     }
-    $contract = Get-Content 'engine/src/engine/schemas/content-contract/v2/campaign.pin.json' -Raw | ConvertFrom-Json
     $tools = Get-Content '.config/dotnet-tools.json' -Raw | ConvertFrom-Json
-    $project = [xml](Get-Content 'host/src/FastLane.Host/FastLane.Host.csproj' -Raw)
-    $packages = @{}
-    foreach ($reference in $project.SelectNodes('//PackageReference')) { $packages[$reference.Include] = $reference.Version }
-    if ($packages['Velopack'] -ne $tools.tools.vpk.version) { throw 'The Velopack package and vpk tool versions differ.' }
-    $info = [ordered]@{
-        version                = $Version
-        commit                 = $commit
-        engineCommit           = $engine
-        serviceContractCommit  = $contract.commit
-        contentContract        = $contract.versions.contentContract
-        automationCommit       = (git -C $AutomationPath rev-parse HEAD).Trim()
-        velopack               = $packages['Velopack']
-        webView2Sdk            = $packages['Microsoft.Web.WebView2']
-        dotnetSdk              = (dotnet --version).Trim()
-    }
+    if ($expected.velopack -ne $tools.tools.vpk.version) { throw 'The Velopack package and vpk tool versions differ.' }
+    $info = [ordered]@{ version = $Version }
+    foreach ($key in $expected.Keys) { $info[$key] = $expected[$key] }
+    $info.dotnetSdk = (dotnet --version).Trim()
     $infoFile = Join-Path $root 'host/build-info.json'
     $notes = Join-Path ([IO.Path]::GetTempPath()) "notes-$([Guid]::NewGuid().ToString('N')).md"
     try {

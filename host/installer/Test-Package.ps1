@@ -20,6 +20,7 @@ $release = Get-Content (Join-Path $root '.github/release.json') -Raw | ConvertFr
 foreach ($name in 'AppId', 'PackTitle') {
     if ($release.$name -in 'LifeInTheFastLane', 'GooseInTheBusLane') { throw "$name in .github/release.json could be the save folder's name. Uninstalling would delete the saves." }
 }
+. (Join-Path $PSScriptRoot 'Provenance.ps1')
 $work = Join-Path ([IO.Path]::GetTempPath()) "package-$([Guid]::NewGuid().ToString('N'))"
 function Get-Tree([string]$Folder) {
     Get-ChildItem -LiteralPath $Folder -Recurse -File | ForEach-Object {
@@ -46,9 +47,15 @@ try {
     }
     # The same check on a name that is in every build, so that a silent pass would show.
     if (-not $assembly.Contains('GooseInTheBusLane')) { throw 'The assembly string check does not work.' }
-    $info = Get-Content -LiteralPath (Join-Path $app 'build-info.json') -Raw | ConvertFrom-Json
-    $head = (git -C $root rev-parse HEAD).Trim()
-    if ($info.commit -ne $head -or $info.version -ne $Version) { throw "build-info names $($info.version) at $($info.commit), not $Version at $head." }
+    $text = Get-Content -LiteralPath (Join-Path $app 'build-info.json') -Raw
+    $expected = Get-ExpectedBuildInfo $root
+    Assert-BuildInfo $text $expected $Version 'The portable zip'
+    # The package the installers are made from must be the same build as the portable zip.
+    $nupkg = Join-Path (Split-Path $zip) "SubZeroDev.GooseInTheBusLane-$Version-$channel-full.nupkg"
+    if ((Get-ZipText $nupkg 'lib/app/build-info.json') -cne (Get-ZipText $zip 'current/build-info.json')) {
+        throw 'The package the installers carry and the portable zip record different builds.'
+    }
+    $head = $expected.commit
     $product = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $app 'GooseInTheBusLane.dll')).ProductVersion
     if ($product -and $product.Split('+')[0] -ne $Version) { throw "The assembly is version $product, not $Version." }
     Write-Output "Package contents verified: $Version at $head, $($campaigns.Count) campaigns."

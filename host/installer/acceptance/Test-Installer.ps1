@@ -22,6 +22,11 @@ Start-Transcript -Path (Join-Path $results 'log.txt') | Out-Null
 $checks = [ordered]@{}
 $window = $null
 
+. (Join-Path $Work 'Provenance.ps1')
+. (Join-Path $Work 'DevTools.ps1')
+$expected = Get-Content -LiteralPath (Join-Path $Work 'expected.json') -Raw | ConvertFrom-Json -AsHashtable
+$buildInfoHash = $null
+
 $id = 'SubZeroDev.GooseInTheBusLane'
 $title = 'Goose in the Bus Lane'
 $local = [Environment]::GetFolderPath('LocalApplicationData')
@@ -143,7 +148,13 @@ function Assert-Installed([string]$Version) {
         Assert ($entries[0].DisplayVersion -eq $Version) "Installed apps says $($entries[0].DisplayVersion), not $Version."
         Assert (@(Get-Shortcuts).Count -ge 1) 'There is no shortcut.'
     }
+    $text = Get-Content -LiteralPath (Join-Path $app 'build-info.json') -Raw -ErrorAction SilentlyContinue
+    Assert-BuildInfo $text $expected $Version "The installed $Installer package"
+    $portableZip = Get-Package $Version Portable
+    Assert ($text -ceq (Get-ZipText $portableZip 'current/build-info.json')) 'What was installed is not the build the portable zip holds.'
+    $script:buildInfoHash = Get-TextHash $text
     Pass "version $Version installed"
+    Pass "installed build $Version" "commit $($expected.commit), engine $($expected.engineCommit), Automation $($expected.automationCommit)"
 }
 
 # --- the running game ------------------------------------------------------------------------
@@ -289,17 +300,29 @@ try {
     Pass 'plays a week offline and saves it' "$($game.Name), generation $($game.Generation)"
 
     # Developer tools: the keys are sent and no tools window may appear. A person still checks this.
-    $sent = 'sent'
-    try {
+    $result = Test-DevToolsClosed -Reaches {
+        # Tab moves the focus only if the game is receiving keys.
         $script:window.SetFocus()
+        $before = $UIA::FocusedElement.GetRuntimeId() -join '.'
+        [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+        Start-Sleep -Seconds 1
+        $element = $UIA::FocusedElement
+        if (($element.GetRuntimeId() -join '.') -eq $before) { return $false }
+        $walker = [Windows.Automation.TreeWalker]::RawViewWalker
+        while ($element) {
+            if ($element.Current.NativeWindowHandle -eq $script:window.Current.NativeWindowHandle) { return $true }
+            $element = $walker.GetParent($element)
+        }
+        $false
+    } -Send {
         [System.Windows.Forms.SendKeys]::SendWait('{F12}')
         [System.Windows.Forms.SendKeys]::SendWait('^+i')
+        Start-Sleep -Seconds 3
+    } -Titles {
+        $UIA::RootElement.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }
     }
-    catch { $sent = "could not be sent: $($_.Exception.Message)" }
-    Start-Sleep -Seconds 3
-    $top = @($UIA::RootElement.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name })
-    Assert (-not ($top -like '*DevTools*')) 'A developer tools window opened.'
-    Pass 'no developer tools window' "F12 and Ctrl+Shift+I $sent"
+    if ($result.Passed) { Pass 'no developer tools window' $result.Detail }
+    else { $checks['developer tools'] = $result.Detail; Write-Output "CHECK developer tools : $($result.Detail)" }
     Stop-Game
 
     # Reload: a new process offers the same game, and playing on writes it.
@@ -379,6 +402,9 @@ try {
     }
     Assert-FormerUntouched 'during the run'
     Pass 'the former save folder is as it was' "$($seeded.Count) files"
+    # Which package this run installed, for the publish step to compare with what it is about to publish.
+    [ordered]@{ kind = $Installer; sha256 = (Get-FileHash -LiteralPath (Get-Package $CandidateVersion $Installer)).Hash; buildInfo = $buildInfoHash } |
+        ConvertTo-Json | Set-Content (Join-Path $results 'tested.json')
     Copy-Item -LiteralPath (Join-Path $saves "$($game.Name).json") -Destination (Join-Path $results 'windows-save.json')
     Set-Content (Join-Path $results 'done.txt') 'passed'
 }

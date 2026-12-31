@@ -52,11 +52,19 @@ downloads, and installs, plays, upgrades and uninstalls each one on a throwaway 
 
 ### Publishing
 
+**Publishing is switched off** until the shared `Publish-Release.ps1` takes `-ExpectedCommit`, so that it
+checks the release tag itself before it publishes its draft.
+
 Only with the owner's approval. It needs `releases/<version>/` records (`npm run release:check`), release
-notes in `docs/release-notes/`, an active tag ruleset that stops `v*` tags being moved or deleted, and the
-tag `v<version>` on a commit of `main`. Then run the *Release check* workflow on that tag with the version and
-`publish` ticked. The `release` environment must have a required reviewer, which holds the job until the
-owner approves it; the job refuses without one.
+notes in `docs/release-notes/`, and the tag `v<version>` on a commit of `main`. Then run the *Release check*
+workflow on that tag with the version and `publish` ticked. `Assert-ReleaseSource.ps1` refuses unless all of
+this can be shown:
+
+- an active ruleset stops `v*` tags being moved or deleted, and its bypass list is empty. GitHub shows that
+  list only to a caller that may edit the ruleset, so a credential that is not shown it is refused;
+- the `release` environment has a required reviewer, administrators cannot bypass it, and the run carries an
+  approval by `The-Running-Dev`. A re-run is refused; start a new run;
+- each package is the one an acceptance job installed, and all of them are one build of the tagged commit.
 
 ## Acceptance by hand
 
@@ -74,10 +82,10 @@ saving and cancelling, on the CI Windows runner. That is not a check on a physic
 | Check | Steps | Evidence to keep |
 |---|---|---|
 | A full game by hand | In the installed game or the web client, press "New game" and play to the ending: each week plan actions, answer any event, press "End week". Note anything unclear or wrong. Do it with the keyboard only and at 390 px width too. Screenshot the first week, a mid-game week, an event and the ending | The screenshots, the seed if one was typed, and the exported save |
-| Truly offline | Close the game. Turn the network adapter off (Settings, Network and internet). Launch, play a week, close, launch again, press "Continue" | Screenshot showing the adapter off and week 2 |
+| Truly offline | Close the game. Turn the network adapter off (Settings, Network and internet). Play a whole campaign to its ending with it off, closing and reopening the game on the way and pressing "Continue" | Screenshots showing the adapter off, a mid-game week and the ending |
 | Installer | Note the warnings while installing. Play, close, reopen and press "Continue". Run `Setup.exe` again over itself with a game in progress, then uninstall and look in `%LOCALAPPDATA%\GooseInTheBusLane` | Screenshots of the warnings, the installed version and the save folder after uninstalling |
 | WebView2 added by setup | On a Windows image that lacks the runtime, run `Setup.exe` with the network on | Screenshot of the prompt and of the game. **Unverified:** CI machines already have the runtime |
-| Developer tools | In the installed game press F12 and Ctrl+Shift+I, and right-click the page | Screenshot showing nothing opened |
+| Developer tools | On a desktop edition of Windows, in the installed game press F12 and Ctrl+Shift+I, and right-click the page | Screenshot showing nothing opened |
 
 Saves are in `%LOCALAPPDATA%\GooseInTheBusLane\saves`; rename that folder first to start clean without losing it.
 If a `LifeInTheFastLane` folder is there too, rename it as well, or the next start copies it again.

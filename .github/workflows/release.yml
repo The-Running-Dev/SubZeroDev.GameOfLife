@@ -71,10 +71,10 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v5
         with: { name: installer-candidate, path: assets }
+      - uses: actions/download-artifact@v5
+        with: { pattern: installer-acceptance-*, path: tested }
       - name: Publish what was built and tested, from the tag it was built at
         shell: pwsh
         run: |
-          $source = @{ Version = $env:VERSION; Commit = $env:GITHUB_SHA; Repository = $env:GITHUB_REPOSITORY; AssetsDirectory = 'assets' }
-          ./host/installer/Assert-ReleaseSource.ps1 @source -Phase Before
-          ./automation/Publish-Release.ps1 -Version $env:VERSION -AssetsDirectory assets -Repository $env:GITHUB_REPOSITORY
-          ./host/installer/Assert-ReleaseSource.ps1 @source -Phase After
+          ./host/installer/Publish-Installer.ps1 -Version $env:VERSION -Commit $env:GITHUB_SHA -Repository $env:GITHUB_REPOSITORY `
+            -AssetsDirectory assets -RunId $env:GITHUB_RUN_ID -RunAttempt $env:GITHUB_RUN_ATTEMPT -Publisher ./automation/Publish-Release.ps1 -TestedDirectory tested

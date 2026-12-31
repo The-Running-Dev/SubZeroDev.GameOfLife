@@ -29,6 +29,10 @@ Copy-Item "$CandidateDirectory/*" "$work/candidate"
 Copy-Item "$BaselineDirectory/*" "$work/baseline"
 Copy-Item (Join-Path $PSScriptRoot 'Test-Installer.ps1') $work
 Copy-Item (Join-Path $root 'client/test/fixtures/previous-build.json') $work
+Copy-Item (Join-Path $root 'host/installer/Provenance.ps1'), (Join-Path $PSScriptRoot 'DevTools.ps1') $work
+# What an installed build must say it was built from, taken from this checkout and not from a package.
+. (Join-Path $root 'host/installer/Provenance.ps1')
+Get-ExpectedBuildInfo $root | ConvertTo-Json | Set-Content "$work/expected.json"
 
 $user = 'fastlanetest'
 $password = "Aa1!$([Guid]::NewGuid().ToString('N'))"

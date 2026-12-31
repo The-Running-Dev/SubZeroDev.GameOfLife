@@ -1013,3 +1013,10 @@ Chosen: "Goose in the Bus Lane" wherever a player or reader sees the name: the w
 `%LOCALAPPDATA%\GooseInTheBusLane`: the first start copies the former folder and never changes it. Campaign ids, the browser database name, the `fastlane.local` origin and internal project names stay, because saves and history depend on them.
 Rejected: renaming those internal names too, which would strand existing saves or buy nothing a player sees.
 Reversibility: cheap until published, expensive after
+
+### 2026-12-31 — Publication stays off until the shared publisher can verify the release tag
+Context: The owner's review found that the release guard showed neither that the tag could not move nor that anyone had approved the run, and that the shared `Publish-Release.ps1` publishes its draft without checking the tag.
+Chosen: The guard refuses anything it cannot see: a ruleset bypass list that is absent or not empty, administrator bypass of the `release` environment, a run without an authorised approval, a package no acceptance job installed, and a publisher without `-ExpectedCommit`. The last keeps publication off until SubZeroDev.Automation changes, which needs the owner's approval.
+Rejected: wrapping `gh` to add the checks around the shared script, a second publication path to maintain; an administration credential in the publish job, far more access than publishing needs.
+Not settled: the workflow token is not shown bypass lists, so how the owner wants that evidenced is still to decide.
+Reversibility: cheap
