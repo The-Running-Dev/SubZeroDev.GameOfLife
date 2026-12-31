@@ -233,8 +233,12 @@ try {
     # First launch: the old save loads, then a new game is played for a week.
     $process = Start-Game
     Pass 'installed app launches offline'
-    $copied = @(Get-Inventory $data)
-    $missing = @($seeded | Where-Object { $_ -notin $copied })
+    # Only the copied files are read: the running browser holds some of its own open.
+    $missing = @($seeded | Where-Object {
+            $hash, $file = $_ -split '  ', 2
+            $path = Join-Path $data $file
+            -not (Test-Path -LiteralPath $path) -or (Get-FileHash -LiteralPath $path).Hash -ne $hash
+        })
     Assert (-not $missing) "The first start did not copy:`n$($missing -join "`n")"
     Assert-FormerUntouched 'after the first start'
     Pass 'first start copies the saves under the former name' "$($seeded.Count) files, identical SHA-256, former folder unchanged"
