@@ -33,6 +33,8 @@ const action = (name: string, data: Record<string, string>, label: string, extra
     .map(([k, v]) => `data-${k}="${esc(v)}"`)
     .join(" ")} ${extra}>${label}</button>`;
 
+const described = (id: string, names: Naming): string => (names.about(id) ? `<p class="about">${esc(names.about(id))}</p>` : "");
+
 /** Said before anything is planned for it, however far the player is from where it is offered. */
 function takenCard(model: Model): string {
   const taken = model.view.planning.taken;
@@ -55,7 +57,8 @@ function optionButton(option: PlanOption, model: Model, name?: string): string {
     AMOUNT_ACTIONS.has(option.actionType) && option.available
       ? `<label class="amount">${esc(t("option.amount", { currency: currencySymbol() }))} <input type="number" min="0.01" step="0.01" inputmode="decimal" data-amount="${esc(option.actionType)}" data-key="amount:${esc(option.actionType)}" value="${suggested}"${most === undefined ? "" : ` max="${(most / 100).toFixed(2)}"`} /></label>${most === undefined ? "" : `<p class="result">${esc(t("option.upTo", { amount: money(most) }))}</p>`}`
       : "";
-  const brings = results.map((line) => `<p class="result">${esc(line)}</p>`).join("");
+  const thing = option.actionType === "shop" && option.targetId ? described(option.targetId, model.names) : "";
+  const brings = thing + results.map((line) => `<p class="result">${esc(line)}</p>`).join("");
   return `<li class="option">${amount}${action("plan", { ...data, key }, `<span>${esc(label)}</span><small>${esc(fee)}</small>`, option.available ? "" : 'aria-disabled="true"')}${brings}${why ? `<p class="why">${esc(why)}</p>` : ""}</li>`;
 }
 
@@ -100,7 +103,7 @@ function destination(place: View["planning"]["destinations"][number], model: Mod
   const there = place.options
     .map((o) => `<li>${esc(optionLabel(o, model))} <small>${esc(cost(o.timeCost, o.moneyCostCents))}</small>${thereWhy(o, model) ? ` <span class="why">${esc(thereWhy(o, model))}</span>` : ""}</li>`)
     .join("");
-  return `<li class="option"><button type="button" ${attributes} ${place.available ? "" : 'aria-disabled="true"'}><span>${esc(name)}</span><small>${esc(place.timeCost === undefined ? "" : cost(place.timeCost, place.moneyCostCents))}</small></button>${why ? `<p class="why">${esc(why)}</p>` : ""}
+  return `<li class="option"><button type="button" ${attributes} ${place.available ? "" : 'aria-disabled="true"'}><span>${esc(name)}</span><small>${esc(place.timeCost === undefined ? "" : cost(place.timeCost, place.moneyCostCents))}</small></button>${why ? `<p class="why">${esc(why)}</p>` : ""}${described(place.locationId, model.names)}
     ${there ? `<details data-key="there:${esc(place.locationId)}"><summary>${t("where.there")}<span class="visually-hidden"> ${esc(name)}</span></summary><ul>${there}</ul></details>` : ""}</li>`;
 }
 
@@ -115,7 +118,7 @@ function options(model: Model): string {
   const fold = (key: string, title: string, items: PlanOption[]) =>
     items.length ? `<details data-key="${key}"><summary>${title} (${items.length})</summary>${list(items, "")}</details>` : "";
   return `<section class="card" aria-label="${t("where.label")}">
-      <h2>${esc(model.names.name(planning.locationId))}</h2>
+      <h2>${esc(model.names.name(planning.locationId))}</h2>${described(planning.locationId, model.names)}
       <h3>${t("where.go")}</h3><ul class="options">${planning.destinations.map((d) => destination(d, model)).join("") || `<li>${t("where.nowhere")}</li>`}</ul>
       <h3>${t("where.here")}</h3>${list(here.filter((o) => o.available), t("where.nothing"))}
       ${fold("blocked", t("where.blocked"), here.filter((o) => !o.available))}
@@ -127,7 +130,7 @@ function options(model: Model): string {
 function jobs({ view, names }: Model): string {
   const rows = view.planning.jobs.map((job) => {
     const asks = jobAsks(job, names).map(({ met, text }) => `<li class="${met ? "good" : ""}">${met ? "✓" : "○"} ${esc(text)}</li>`).join("");
-    return `<h3>${esc(names.name(job.jobId))} <small>${esc(takenBy("job", job.jobId, { view, names }) || t(job.open ? "jobs.open" : "jobs.closed"))}</small></h3><p>${esc(t("jobs.pay", { pay: money(job.weeklyPayCents), hours: job.weeklyTimeUnits }))}</p>${keptStanding(job.jobId, { view, names }).map((line) => `<p class="bad">${esc(line)}</p>`).join("")}${asks ? `<ul class="checks">${asks}</ul>` : `<p>${t("jobs.none")}</p>`}`;
+    return `<h3>${esc(names.name(job.jobId))} <small>${esc(takenBy("job", job.jobId, { view, names }) || t(job.open ? "jobs.open" : "jobs.closed"))}</small></h3>${described(job.jobId, names)}<p>${esc(t("jobs.pay", { pay: money(job.weeklyPayCents), hours: job.weeklyTimeUnits }))}</p>${keptStanding(job.jobId, { view, names }).map((line) => `<p class="bad">${esc(line)}</p>`).join("")}${asks ? `<ul class="checks">${asks}</ul>` : `<p>${t("jobs.none")}</p>`}`;
   });
   return `<section class="card" aria-label="${t("jobs.label")}"><details data-key="jobs"><summary>${t("jobs.title")}</summary>${rows.join("")}</details></section>`;
 }
@@ -236,7 +239,8 @@ function life(model: Model): string {
     : "";
   const belongings = view.inventory.map((i) => {
     const item = names.name(i.definitionId);
-    return i.condition === 0 ? t("life.unusable", { item }) : i.broken ? t("life.broken", { item }) : item;
+    const held = i.condition === 0 ? t("life.unusable", { item }) : i.broken ? t("life.broken", { item }) : item;
+    return `<li>${esc(held)}${described(i.definitionId, names)}</li>`;
   });
   return `<section class="card" aria-label="${t("life.title")}"><h2>${t("life.title")}</h2><dl>
     ${row("life.job", works)}
@@ -249,7 +253,7 @@ function life(model: Model): string {
     ${view.planning.savingsCents === undefined ? "" : row("life.savings", money(view.finances.savingsCents) + (view.planning.savingsCents === view.finances.savingsCents ? "" : ` ${esc(t("head.afterPlan", { cash: money(view.planning.savingsCents) }))}`))}
     ${row("life.debt", money(view.finances.debtCents))}
     ${borrowing ? row("life.limit", money(borrowing.limitCents)) + row("life.available", money(borrowing.availableCents)) + row("life.recentPay", list(borrowing.recentPayCents.map(money))) : ""}
-    ${row("life.belongings", list(belongings))}
+    ${row("life.belongings", belongings.length ? `<ul>${belongings.join("")}</ul>` : esc(t("life.none")))}
   </dl></section>`;
 }
 

@@ -173,6 +173,7 @@ export class TextGame {
       case "look":
         return [
           names.name(planning.locationId),
+          names.about(planning.locationId),
           // Answers are listed with their event, below.
           ...planning.options.flatMap((o) => {
             const verbFor = Object.keys(VERBS).find((v) => VERBS[v] === o.actionType);
@@ -180,7 +181,7 @@ export class TextGame {
             const { label, fee, results, why, most } = optionWords(o, this.words(view, names));
             return [
               `  ${verbFor}${o.targetId ? ` ${o.targetId}` : ""} — ${label} (${fee})`,
-              ...[...results, most === undefined ? "" : t("option.upTo", { amount: money(most) }), why].filter(Boolean).map((line) => `      ${line}`),
+              ...[o.actionType === "shop" && o.targetId ? names.about(o.targetId) : "", ...results, most === undefined ? "" : t("option.upTo", { amount: money(most) }), why].filter(Boolean).map((line) => `      ${line}`),
             ];
           }),
           this.waiting(view, names),
@@ -208,6 +209,7 @@ export class TextGame {
           const why = d.available ? "" : d.shortfallTimeUnits ? t("where.short", { count: d.shortfallTimeUnits }) : d.route.length === 0 ? t("where.noWay") : reasons(d, this.words(view, names));
           return [
             `${d.locationId}  ${names.name(d.locationId)}${d.timeCost === undefined ? "" : `  ${t("cost.time", { count: d.timeCost })}`}${d.moneyCostCents ? `  ${money(d.moneyCostCents)}` : ""}`,
+            ...(names.about(d.locationId) ? [`    ${names.about(d.locationId)}`] : []),
             ...(why ? [`    ${why}`] : []),
             ...d.options.map((o) => {
               const option = optionWords(o, this.words(view, names));
@@ -219,7 +221,8 @@ export class TextGame {
       case "inventory":
         return none(view.inventory.map((i) => {
           const item = names.name(i.definitionId);
-          return `${i.instanceId}  ${i.condition === 0 ? t("life.unusable", { item }) : i.broken ? t("life.broken", { item }) : item}`;
+          const line = `${i.instanceId}  ${i.condition === 0 ? t("life.unusable", { item }) : i.broken ? t("life.broken", { item }) : item}`;
+          return names.about(i.definitionId) ? `${line}\n    ${names.about(i.definitionId)}` : line;
         }));
       case "who":
         return none(view.relationships.map((r) => `${names.name(r.npcId)}  ${r.affinity}`));
@@ -240,6 +243,7 @@ export class TextGame {
       case "jobs":
         return none(planning.jobs.flatMap((j) => [
           `${j.jobId}  ${names.name(j.jobId)}  ${takenBy("job", j.jobId, { view, names }) || t(j.open ? "jobs.open" : "jobs.closed")}`,
+          ...(names.about(j.jobId) ? [`    ${names.about(j.jobId)}`] : []),
           `    ${t("jobs.pay", { pay: money(j.weeklyPayCents), hours: j.weeklyTimeUnits })}`,
           ...keptStanding(j.jobId, { view, names }).map((line) => `    ${line}`),
           ...(j.requirements.length ? jobAsks(j, names).map(({ met, text }) => `    ${met ? "✓" : "○"} ${text}`) : [`    ${t("jobs.none")}`]),
