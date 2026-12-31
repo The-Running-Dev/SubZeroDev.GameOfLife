@@ -108,7 +108,7 @@ function Install([string]$Version) {
 function Uninstall([string]$Version) {
     switch ($Installer) {
         Setup {
-            $command = (Get-Entries)[0].QuietUninstallString
+            $command = @(Get-Entries)[0].QuietUninstallString
             Invoke-Program cmd.exe @('/s', '/c', "`"$command`"") 'uninstall' | Out-Null
             Wait-Until 'the program to be removed' { -not (Test-Path -LiteralPath (Join-Path $installed 'current')) } | Out-Null
         }
@@ -124,7 +124,7 @@ function Assert-Installed([string]$Version) {
         $entries = @(Get-Entries)
         Assert ($entries.Count -eq 1) "Installed apps lists $($entries.Count) entries."
         Assert ($entries[0].DisplayVersion -eq $Version) "Installed apps says $($entries[0].DisplayVersion), not $Version."
-        Assert ((Get-Shortcuts).Count -ge 1) 'There is no shortcut.'
+        Assert (@(Get-Shortcuts).Count -ge 1) 'There is no shortcut.'
     }
     Pass "version $Version installed"
 }
@@ -153,8 +153,8 @@ function Get-Browsers {
     @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*LifeInTheFastLane*' })
 }
 function Start-Game {
-    Assert ((Get-Processes).Count -eq 0) 'The game is already running.'
-    $file = if ($Installer -eq 'Portable') { Join-Path $portable "$title.exe" } else { (Get-Shortcuts)[0].FullName }
+    Assert (@(Get-Processes).Count -eq 0) 'The game is already running.'
+    $file = if ($Installer -eq 'Portable') { Join-Path $portable "$title.exe" } else { @(Get-Shortcuts)[0].FullName }
     Start-Process -FilePath $file | Out-Null
     $process = Wait-Until 'the game window' { Get-Processes | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1 }
     Assert ($process.Path.StartsWith((Get-AppFolder), [StringComparison]::OrdinalIgnoreCase)) "The game started from $($process.Path)."
@@ -167,7 +167,7 @@ function Stop-Game {
     Assert ($null -ne $process) 'The game is not running.'
     Assert $process.CloseMainWindow() 'The window did not take a close request.'
     Assert $process.WaitForExit(30000) 'The game did not close.'
-    Wait-Until 'the browser processes to end' { (Get-Browsers).Count -eq 0 } | Out-Null
+    Wait-Until 'the browser processes to end' { @(Get-Browsers).Count -eq 0 } | Out-Null
     $script:window = $null
 }
 # A click made while the last change is still being written is ignored, so press until it lands.
@@ -214,10 +214,12 @@ try {
     # First launch: the old save loads, then a new game is played for a week.
     $process = Start-Game
     Pass 'installed app launches offline'
+    Assert (@(Get-Browsers).Count -gt 0) 'No browser process was found to inspect.'
     $runtime = $process.Modules | Where-Object ModuleName -eq 'coreclr.dll'
     Assert ($runtime.FileName.StartsWith((Get-AppFolder), [StringComparison]::OrdinalIgnoreCase)) "The .NET runtime came from $($runtime.FileName)."
     Pass 'uses its own .NET runtime' $runtime.FileName
-    $arguments = (Get-Browsers).CommandLine -join "`n"
+    $arguments = @(Get-Browsers | ForEach-Object CommandLine) -join "`n"
+    Assert ($arguments -like '*msedgewebview2*') 'No browser process could be inspected.'
     Assert ($arguments -notlike '*--remote-debugging*') 'Remote debugging is switched on.'
 
     # The historical save is loaded from the list and shows its own week.
@@ -298,8 +300,8 @@ try {
     if ($Installer -ne 'Portable') {
         Invoke-Preserving 'uninstall' { Uninstall $CandidateVersion }
         Assert (-not (Test-Path -LiteralPath (Join-Path $installed 'current/LifeInTheFastLane.exe'))) 'The program is still there.'
-        Assert ((Get-Entries).Count -eq 0) 'Installed apps still lists the game.'
-        Assert ((Get-Shortcuts).Count -eq 0) 'A shortcut is left behind.'
+        Assert (@(Get-Entries).Count -eq 0) 'Installed apps still lists the game.'
+        Assert (@(Get-Shortcuts).Count -eq 0) 'A shortcut is left behind.'
         Pass 'uninstall removes the program, its entry and shortcuts'
         Invoke-Preserving 'install after uninstall' { Install $CandidateVersion }
         Assert-Continues 'after installing again'
@@ -312,7 +314,7 @@ try {
             Install $BaselineVersion
             Invoke-Program (Get-Package $CandidateVersion Setup) @('--silent') 'Setup.exe over MSI' | Out-Null
         }
-        Pass 'observation: Setup over MSI' "Installed apps then lists $((Get-Entries).Count) entries"
+        Pass 'observation: Setup over MSI' "Installed apps then lists $(@(Get-Entries).Count) entries"
     }
     Copy-Item -LiteralPath (Join-Path $saves "$($game.Name).json") -Destination (Join-Path $results 'windows-save.json')
     Set-Content (Join-Path $results 'done.txt') 'passed'
