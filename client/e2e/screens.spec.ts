@@ -73,7 +73,7 @@ test("a dismissal is foretold, then said with its cause", async ({ page }) => {
   await open(page, "dismiss");
   await expect(page.getByRole("region", { name: "How work is going" })).toContainText("On this plan the week ends with you dismissed.");
   const report = await endWeek(page);
-  await expect(report).toContainText(/absent often enough|let go because your work wasn't good enough/);
+  await expect(report).toContainText(/absent so often|let go because your work wasn't good enough/);
   await expect(report).toContainText("You were let go.");
   await carryOn(page);
   await expect(page.getByRole("region", { name: "How work is going" })).toHaveCount(0);

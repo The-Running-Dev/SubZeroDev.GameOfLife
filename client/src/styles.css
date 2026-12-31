@@ -25,6 +25,7 @@ ul, ol { padding-left: 1.2rem; }
 .plan li { margin-bottom: 0.4rem; } .plan small { margin: 0 0.6rem; }
 small, .why { color: var(--muted); }
 .why { margin: 0.2rem 0 0; font-size: 0.9rem; }
+.about { margin: 0.2rem 0 0; font-size: 0.9rem; font-style: italic; }
 .good { color: var(--good); } .bad { color: var(--bad); }
 .banner { border: 2px solid var(--bad); border-radius: 8px; padding: 0.6rem 0.9rem; margin: 0 0 0.75rem; }
 .hint { border-color: var(--accent); }

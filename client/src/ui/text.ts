@@ -24,7 +24,7 @@ export const humanize = (id: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-type Named = { id: string; nameKey?: string; titleKey?: string; labelKey?: string };
+type Named = { id: string; nameKey?: string; titleKey?: string; labelKey?: string; descriptionKey?: string };
 
 export function naming(content: GameContent["content"], strings: StringTable) {
   const byId = new Map<string, Named>();
@@ -39,6 +39,11 @@ export function naming(content: GameContent["content"], strings: StringTable) {
       const rule = job?.terminationRules?.find((r) => r.code === code);
       // The engine's own two lines, for a rule that names none and for work that is not good enough (10 §7.21).
       return rule?.warningMessageKey ?? (code === "performance_too_low" ? "simulation.reason.performance_warning" : "simulation.reason.termination_warning");
+    },
+    /** The campaign's description of a definition, or nothing. */
+    about: (id: string): string => {
+      const key = byId.get(id)?.descriptionKey;
+      return (key && strings[key]) || "";
     },
     name: (id: string): string => {
       const entry = byId.get(id);

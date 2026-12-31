@@ -15,6 +15,7 @@ const names = {
   text: (key: string | undefined) => (key === "warns" ? "Your work was not good enough." : "You were let go."),
   name: (id: string) => id,
   warningKey: () => "warns",
+  about: () => "",
 };
 const view = (warningsLeft: number) => ({ planning: planning(warningsLeft), career: {} }) as SimulationView;
 
