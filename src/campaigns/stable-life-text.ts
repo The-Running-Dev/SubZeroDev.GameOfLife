@@ -100,9 +100,9 @@ export const NESTED_TEXT: ReadonlyArray<{ key: string; text: string }> = Object.
   "stable-life.job.requirement.uniform": "You need a work uniform.",
   "stable-life.job.shift-supervisor.requirement.management": "Supervising needs Management 40.",
   "stable-life.job.systems-administrator.requirement.programming": "Systems work needs Programming 25.",
-  "stable-life.job.termination.attendance": "You have been absent often enough that the absence has been made permanent. It starts Monday, at your desk.",
+  "stable-life.job.termination.attendance": "You have been let go. You were absent so often that the absence has been made permanent.",
   "stable-life.event.mugging-attempt.outcome.caught": "You do not run fast enough. This is noted by all parties, and one bystander with a clipboard.",
   "stable-life.event.late-tax-filing-notice.outcome.forgotten": "The Department loses its own copy. A memo about this is also missing.",
-  "stable-life.event.job-interview-invitation.outcome.stumbled": "You are asked where you see yourself in five years. You point at the car park.",
+  "stable-life.event.job-interview-invitation.outcome.stumbled": "You are asked where you see yourself in five years. You point at the car park. You do not get the job.",
   "stable-life.job.wifi-scapegoat.requirement.management": "Being blamed at this level needs Management 45.",
 }).map(([key, text]) => ({ key, text }));
