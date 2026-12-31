@@ -35,6 +35,7 @@ downloads, and installs, plays, upgrades and uninstalls each one on a throwaway 
 | `….msi` | The same, through Windows Installer. It adds WebView2 **only when run with its windows**; a silent `msiexec /qn` install does not |
 | `…-Portable.zip` | Unpack and run `Life in the Fast Lane.exe`. Nothing is installed, so WebView2 must already be there. Saves still go to `%LOCALAPPDATA%\LifeInTheFastLane`, not into the unpacked folder |
 
+- **Windows Server** refuses the MSI for a standard user by policy (error 1625). Use `Setup.exe` there.
 - **Unsigned.** Windows shows an unknown publisher warning; SmartScreen needs "More info", then "Run anyway".
   `SHA256SUMS` lists each file's hash.
 - **WebView2 and offline use.** The game plays offline. Installing offline works when WebView2 is already

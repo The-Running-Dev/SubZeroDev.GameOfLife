@@ -34,12 +34,21 @@ $user = 'fastlanetest'
 $password = "Aa1!$([Guid]::NewGuid().ToString('N'))"
 $rule = 'fastlane-acceptance-offline'
 $process = $null
+$installerPolicy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer'
+$previousPolicy = (Get-ItemProperty -LiteralPath $installerPolicy -ErrorAction SilentlyContinue)?.DisableMSI
 New-LocalUser -Name $user -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
 try {
     Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $user
     $sid = (Get-LocalUser $user).SID.Value
     icacls $work /grant "*${sid}:(OI)(CI)M" /Q | Out-Null
     if ($LASTEXITCODE) { throw 'Could not give the test account its folder.' }
+
+    # The CI image is Windows Server, whose policy refuses every Windows Installer package a standard user
+    # starts. Players run client Windows, where the default allows per-user packages, so use that default
+    # for this run and put the image's value back afterwards.
+    if (-not (Test-Path -LiteralPath $installerPolicy)) { New-Item -Path $installerPolicy -Force | Out-Null }
+    Set-ItemProperty -LiteralPath $installerPolicy -Name DisableMSI -Value 0 -Type DWord
+    Write-Output "Windows Installer policy DisableMSI was '$previousPolicy', set to 0 for this run."
 
     # Everything this account sends off the machine is dropped, for the installers and the game alike.
     Set-NetFirewallProfile -All -Enabled True
@@ -64,6 +73,8 @@ finally {
     $log = Join-Path $ResultsDirectory 'log.txt'
     if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
     if ($process -and -not $process.HasExited) { $process.Kill($true) }
+    if ($null -ne $previousPolicy) { Set-ItemProperty -LiteralPath $installerPolicy -Name DisableMSI -Value $previousPolicy -Type DWord }
+    else { Remove-ItemProperty -LiteralPath $installerPolicy -Name DisableMSI -ErrorAction SilentlyContinue }
     Remove-NetFirewallRule -Name $rule -ErrorAction SilentlyContinue
     Get-Process -IncludeUserName -ErrorAction SilentlyContinue | Where-Object UserName -like "*\$user" | Stop-Process -Force -ErrorAction SilentlyContinue
     Remove-LocalUser -Name $user
