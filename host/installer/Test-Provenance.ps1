@@ -33,6 +33,12 @@ try {
     New-Repository
     Put 'client/node_modules/a.js' 'a'; Put 'client/dist/index.html' 'a'; Put 'host/src/App/bin/a.dll' 'a'
     Case 'generated output is accepted' '' { Test-Clean }
+    # The candidate build leaves its web stamp behind, and the previous-version build follows it in the same checkout.
+    New-Repository
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../.gitignore') -Destination (Join-Path $work '.gitignore')
+    git -C $work add -A; git -C $work -c user.name=t -c user.email=t@t commit -qm two
+    Put 'client/dist/index.html' 'built'; Write-WebStamp (Join-Path $work 'client/dist') 'aaa' 'eee'
+    Case 'a second build in the same checkout, with the real ignore rules' '' { Test-Clean }
     New-Repository; Put 'host/src/App/Extra.cs' 'x'
     Case 'an untracked source file' 'not in its commit' { Test-Clean }
     New-Repository; Put 'client/.env.local' 'VITE_X=1'

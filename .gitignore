@@ -33,3 +33,4 @@ design/measure/balance/quick/
 # Written by host/installer/Build-Installer.ps1 for one build.
 host/build-info.json
 artifacts/
+client/dist.build.json
