@@ -115,7 +115,9 @@ function Uninstall([string]$Version) {
             $command = @(Get-Entries)[0].QuietUninstallString
             $log = Join-Path $results "uninstall-$([Guid]::NewGuid().ToString('N').Substring(0, 6)).log"
             Invoke-Program cmd.exe @('/s', '/c', "`"$command --log `"$log`"`"") 'uninstall' | Out-Null
-            Wait-Until 'the program to be removed' { -not (Test-Path -LiteralPath (Join-Path $installed 'current')) } | Out-Null
+            # Velopack removes the install folder from a delayed command, about three seconds after
+            # the uninstaller has exited. An install made before then is removed by it.
+            Wait-Until 'the install folder to be removed' { -not (Test-Path -LiteralPath $installed) } | Out-Null
         }
         MSI { Invoke-Msi '/x' (Get-Package $Version MSI) }
     }

@@ -44,7 +44,7 @@ downloads, and installs, plays, upgrades and uninstalls each one on a throwaway 
 - **Upgrade** with the same kind of installer you used before. Close the game first: setup stops a running
   copy, and a change that was not saved is lost. Going from MSI to Setup.exe or back is not supported;
   uninstall first.
-- **Uninstall** from Settings, Apps. Your saves stay.
+- **Uninstall** from Settings, Apps. Your saves stay. After a `Setup.exe` install, give it a few seconds before installing again, because it removes the program folder shortly after it closes.
 - **Never choose an install folder that is, or contains, `%LOCALAPPDATA%\LifeInTheFastLane`.** Installing and
   uninstalling replace or delete the whole install folder.
 
