@@ -105,3 +105,36 @@ test("on a phone the actions come before the ways elsewhere, in every look", asy
   await look(page, "Text only");
   await actionsFirst("#app");
 });
+
+test("what a trip costs is written on the building before it is tapped", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the buildings are not controls on a phone, where the list says it");
+  await newGame(page);
+  await expect(board(page).getByRole("button", { name: /^Market,/ }).locator(".fare")).toBeVisible();
+  await expect(board(page).getByRole("button", { name: /^Market,/ }).locator(".fare")).toHaveText(/\d+ time/);
+});
+
+for (const name of ["Classic VGA", "Modern Retro"]) {
+  test(`a course in trouble is said on the board and at the week's end in ${name}`, async ({ page }, info) => {
+    await newGame(page);
+    await look(page, name);
+    await page.getByRole("button", { name: "Locations" }).or(board(page).getByRole("button", { name: /^Community College,/ })).filter({ visible: true }).first().click();
+    if (info.project.name === "phone") await panel(page).getByRole("button", { name: /^Community College/ }).first().click();
+    await expect(board(page).getByRole("button", { name: /^Plan [1-9]/ })).toBeVisible();
+    const inside = board(page).locator('button[data-do="enter"].here');
+    if (await inside.count()) await inside.click();
+    await board(page).getByRole("button", { name: "Enrol", exact: true }).click();
+    await panel(page).locator('button[data-type="enroll_course"]:not([aria-disabled])').first().click();
+    await panel(page).getByRole("button", { name: "Close" }).click();
+    // Nothing is studied or attended, so the course goes wrong within a few weeks.
+    const warning = page.locator(".mr-alerts .banner", { hasText: /At risk of failing|Fails at the end of this week|Cannot be passed/ });
+    for (let week = 0; week < 3 && !(await warning.count()); week++) {
+      await board(page).getByRole("button", { name: "End week" }).click();
+      await page.locator("#dialog").getByRole("button", { name: "End week" }).click();
+      await page.getByRole("button", { name: "Carry on" }).click();
+    }
+    await expect(warning.first()).toBeVisible();
+    await page.screenshot({ path: info.outputPath("warning.png"), fullPage: true });
+    await board(page).getByRole("button", { name: "End week" }).click();
+    await expect(page.locator("#dialog")).toContainText(/At risk of failing|Fails at the end of this week|Cannot be passed/);
+  });
+}

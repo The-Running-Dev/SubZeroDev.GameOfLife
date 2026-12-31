@@ -271,7 +271,8 @@ try {
     Wait-Until 'the event to be answered' {
         $button = Find 'Carry on' ([Windows.Automation.ControlType]::Button)
         if (-not $button) {
-            if (Find 'Remove*' ([Windows.Automation.ControlType]::Button)) { return $true }
+            # The board counts what is planned on its Plan button.
+            if (Find 'Plan [1-9]*' ([Windows.Automation.ControlType]::Button)) { return $true }
             $button = Find 'Endure it*' ([Windows.Automation.ControlType]::Button)
         }
         if ($button) { try { Press $button } catch { Write-Verbose "$_" } }
@@ -292,7 +293,7 @@ try {
     $process = Start-Game
     Start-NewGame
     Press (Button 'Market*')
-    Wait-Until 'the planned step' { Find '*Travel to Market*' } | Out-Null
+    Wait-Until 'the planned step' { Find 'Plan 1' ([Windows.Automation.ControlType]::Button) } | Out-Null
     Press-Until 'End week' { Find 'Not yet' ([Windows.Automation.ControlType]::Button) }
     Press (Button 'End week')
     Press (Button 'Carry on')
@@ -332,12 +333,13 @@ try {
         Start-Game | Out-Null
         Press (Button 'Continue')
         Wait-Until 'week 2' { Find 'Week 2*' } | Out-Null
-        Press-Until 'Home*' { Find '*Travel to Home*' }
+        Press-Until 'Home*' { Find 'Plan 1' ([Windows.Automation.ControlType]::Button) }
         Wait-Until 'the autosave' { (Get-Slots | Where-Object Name -eq $game.Name).Generation -gt $current.Generation } | Out-Null
         Stop-Game
         # Takes the planned step out again, so that the next round starts the same way.
         Start-Game | Out-Null
         Press (Button 'Continue')
+        Press (Button 'Plan 1')
         Press (Wait-Until 'the planned step' { Find 'Remove*Travel to Home*' ([Windows.Automation.ControlType]::Button) })
         Wait-Until 'the step to go' { -not (Find 'Remove*Travel to Home*') } | Out-Null
         Stop-Game

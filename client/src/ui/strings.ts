@@ -133,6 +133,7 @@ export const EN = {
   "head.menu": "Menu",
   "skin.label": "Look",
   "skin.standard": "Text only",
+  "skin.broken": "This look could not be drawn, so the plain screen is shown.",
   "skin.classic-vga": "Classic VGA",
   "skin.modern-retro": "Modern Retro",
   "skin.notKept": "The look could not be remembered, so it lasts until the game is closed.",

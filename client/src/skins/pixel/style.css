@@ -22,6 +22,10 @@ body:has([data-skin]) dialog { background: #192847; border: 3px solid #0b1121; b
 .mr-art image { image-rendering: pixelated; }
 /* The buttons lie over the drawing, which carries their words for the eye. */
 [data-skin] .mr-board button { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); min-height: 0; padding: 0; background: transparent; box-shadow: none; color: transparent; font-size: 0; border-radius: 0; outline: 0; }
+/* What the trip costs, on the building: a tap plans it, and a hover tooltip is not there on touch. */
+[data-skin] .mr-board button .fare { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); white-space: nowrap; font-size: clamp(0.7rem, 1.1vw, 0.9rem); line-height: 1.3; padding: 0 0.3em; background: #0b1121; color: #fff8df; border-radius: 3px; pointer-events: none; }
+/* Modern Retro paints its names along the bottom, so the figure goes on the roof. */
+[data-skin="modern-retro"] .mr-board button .fare { bottom: auto; top: 2px; }
 [data-skin] .mr-board button.audio, [data-skin] .mr-board button.corner { z-index: 2; }
 [data-skin] .mr-board button:not(:disabled):hover { background: #fff2; }
 [data-skin] .mr-board button:focus-visible { outline: 3px solid #fff798; outline-offset: -3px; }

@@ -11,7 +11,7 @@ import { choose, disclosure, onePlace, variantName, type Picked } from "./ui/cho
 import { useCulture } from "./ui/money.js";
 import { chooseSkin, currentSkin } from "./skins/registry.js";
 import { click } from "./skins/pixel/sound.js";
-import { BOARDS, pixelView, type Panel } from "./skins/pixel/view.js";
+import { BOARDS, pixelView, weekWarnings, type Panel } from "./skins/pixel/view.js";
 import { walk } from "./skins/pixel/walk.js";
 import "./styles.css";
 import "./skins/pixel/style.css";
@@ -125,8 +125,18 @@ async function showGame(): Promise<void> {
   if (moved) inside = false;
   const then = arriving;
   arriving = undefined;
-  paint(skin === "standard" ? gameView(model) : pixelView(model, { skin, panel, sound, inside, canUndo: model.view.plan.actions.length > 0 }));
-  if (skin === "standard" || !moved) return;
+  let drawn = skin !== "standard";
+  try {
+    paint(skin === "standard" ? gameView(model) : pixelView(model, { skin, panel, sound, inside, canUndo: model.view.plan.actions.length > 0 }));
+  } catch (error) {
+    if (skin === "standard") throw error;
+    // A fault in a look's drawing must not keep a game, or a save, from opening.
+    console.error(error);
+    panel = undefined;
+    drawn = false;
+    paint(`<p class="banner" role="alert">${esc(t("skin.broken"))}</p>${gameView(model)}`);
+  }
+  if (skin === "standard" || !drawn || !moved) return;
   walk(app, BOARDS[skin], from, here, () => {
     if (stood !== here || then === undefined || busy) return;
     inside = true;
@@ -409,6 +419,8 @@ async function handle(button: HTMLElement): Promise<void> {
       panel = undefined;
       app.querySelector<HTMLDialogElement>("#panel")?.close();
       const lines = endWeekLines(view, names, campaignOf(games.campaignId).content);
+      // A board keeps these in a panel, so ending the week says them again.
+      if (currentSkin() !== "standard") lines.push(...weekWarnings({ view, names: holding(names, view) }));
       // The engine would refuse the week, so ending it is not offered while an entry is refused.
       const confirm = view.planning.entries.every((e) => e.ok) ? `<button type="button" class="primary" data-do="end-now">${t("plan.end")}</button>` : "";
       return showDialog(t("dialog.endTitle"), lines.map((l) => `<p>${esc(l)}</p>`).join("") || `<p>${t("end.plain")}</p>`,

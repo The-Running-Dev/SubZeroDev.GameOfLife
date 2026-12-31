@@ -7,7 +7,7 @@
 import type { PlanningOption } from "@the-running-dev/game-engine";
 import { cards, type Model } from "../../ui/game-view.js";
 import { money } from "../../ui/money.js";
-import { cost } from "../../ui/words.js";
+import { actionWord, cost, courseLines, entryWords, forecastNotes, forecastRows } from "../../ui/words.js";
 import { t, type Key } from "../../ui/strings.js";
 import { esc, holding } from "../../ui/text.js";
 import { cashWarning, performanceCard, performanceLines, raiseCard } from "../../ui/work.js";
@@ -42,8 +42,9 @@ const LAST = new Set(["move_housing", "accept_opportunity", "decline_opportunity
 
 const at = ([x, y, w, h]: Rect): string =>
   `style="--x:${x / 15.36}%;--y:${y / 10.24}%;--w:${w / 15.36}%;--h:${h / 10.24}%"`;
-const hit = (rect: Rect, attributes: string, label: string, extra = ""): string =>
-  `<button type="button" ${attributes} ${at(rect)} aria-label="${esc(label)}" title="${esc(label)}" ${extra}><span>${esc(label)}</span></button>`;
+/** `fare` is written on the control: what a tap there costs is read before it is tapped. */
+const hit = (rect: Rect, attributes: string, label: string, extra = "", fare = ""): string =>
+  `<button type="button" ${attributes} ${at(rect)} aria-label="${esc(label)}" title="${esc(label)}" ${extra}>${fare ? `<b class="fare">${esc(fare)}</b>` : `<span>${esc(label)}</span>`}</button>`;
 const opens = (panel: PanelId, key: string, type?: string): string =>
   `data-do="panel" data-panel="${panel}"${type ? ` data-type="${esc(type)}"` : ""} data-key="${key}"`;
 
@@ -52,13 +53,13 @@ function groups(options: readonly PlanningOption[]): { type: string; label: stri
   const types = [...new Set(options.filter((o) => o.available && o.actionType !== "travel" && o.actionType !== "respond_to_event").map((o) => o.actionType))]
     .sort((a, b) => Number(LAST.has(a)) - Number(LAST.has(b)));
   const shown = types.length > 3 ? types.slice(0, 2) : types;
-  const list: { type: string; label: string }[] = shown.map((type) => ({ type, label: t(`action.${type}` as Key) }));
+  const list: { type: string; label: string }[] = shown.map((type) => ({ type, label: actionWord(type) }));
   if (types.length > 3) list.push({ type: "", label: t("retro.more") });
   return list;
 }
 
 /** The way to a place; `type` asks for that kind of action to be opened once there. */
-function destinationAttributes(model: Model, id: string, type?: string, standing = false): { attributes: string; label: string; off: boolean } {
+function destinationAttributes(model: Model, id: string, type?: string, standing = false): { attributes: string; label: string; off: boolean; fare?: string } {
   const name = model.names.name(id);
   const planning = model.view.planning;
   const key = type ? `extra:${type}` : `place:${id}`;
@@ -73,7 +74,34 @@ function destinationAttributes(model: Model, id: string, type?: string, standing
   const data = place.route.length === 1
     ? `data-do="plan" data-type="travel" data-target="${esc(id)}"`
     : `data-do="route" data-target="${esc(id)}"`;
-  return { attributes: `${data} data-key="${esc(key)}"${type ? ` data-open="${esc(type)}"` : ""}`, label: `${name}, ${cost(place.timeCost ?? 0, place.moneyCostCents)}`, off: false };
+  return { attributes: `${data} data-key="${esc(key)}"${type ? ` data-open="${esc(type)}"` : ""}`, label: `${name}, ${cost(place.timeCost ?? 0, place.moneyCostCents)}`, off: false, fare: cost(place.timeCost ?? 0, place.moneyCostCents) };
+}
+
+/**
+ * What the plain screen marks as bad and a board keeps in a panel: a course in trouble, rent owed,
+ * and what the week's forecast flags. These are also said when the week is ended.
+ */
+export function weekWarnings(model: Pick<Model, "view" | "names">): string[] {
+  const { view, names } = model;
+  const courses = view.planning.courses.flatMap((c) => {
+    const state = courseLines(c).at(-1)!;
+    return state.bad ? [`${names.name(c.courseId)}: ${state.text}`] : [];
+  });
+  const rent = view.housing.overdueRentCents;
+  const owed = rent ? [`${names.name(view.housing.definitionId)}: ${t("life.overdue", { cash: money(rent) })}`] : [];
+  const flagged = forecastRows(model as Model).filter((row) => row.bad && row.label !== t("forecast.short")).map((row) => `${row.label}: ${row.value}`);
+  return [...courses, ...owed, ...flagged];
+}
+
+/** The rest of the plan's warnings, which ending the week already says in its own words. */
+function planWarnings(model: Model): string[] {
+  const short = forecastRows(model).filter((row) => row.bad && row.label === t("forecast.short")).map((row) => `${row.label}: ${row.value}`);
+  const dismissed = forecastNotes(model).filter((note) => note === t("forecast.dismissed"));
+  const refused = model.view.plan.actions.flatMap((_, index) => {
+    const { label, note } = entryWords(index, model);
+    return note ? [`${label}: ${note}`] : [];
+  });
+  return [...short, ...dismissed, ...refused];
 }
 
 function alerts(model: Model): string {
@@ -82,7 +110,8 @@ function alerts(model: Model): string {
   const short = planning.forecast?.cashWarning ? `<p class="banner" role="status">${esc(cashWarning(planning))}</p>` : "";
   const work = performanceLines(view, names).warnings.length ? performanceCard(view, names) : "";
   const after = planning.cashCents !== view.finances.cashCents ? `<p>${esc(t("head.afterPlan", { cash: money(planning.cashCents) }))}</p>` : "";
-  return `${short}${cards.notices(model)}${cards.events(model)}${work}${cards.takenCard(model)}${after}`;
+  const bad = [...weekWarnings(model), ...planWarnings(model)].map((line) => `<p class="banner" role="status">${esc(line)}</p>`).join("");
+  return `${short}${bad}${cards.notices(model)}${cards.events(model)}${work}${cards.takenCard(model)}${after}`;
 }
 
 function panel(model: Model, open: Panel): { title: string; body: string } {
@@ -173,12 +202,12 @@ export function pixelView(given: Model, state: Shown): string {
   const control = (name: Control, attributes: string, label: string, extra = ""): string =>
     at_[name] ? hit(at_[name], `class="${name}" ${attributes}`, label, extra) : "";
   const places = PLACES.map((id, i) => {
-    const { attributes, label, off } = destinationAttributes(model, id, undefined, !inside);
-    return hit(skin.buildings[i]!, `class="place" ${attributes}`, label, `${off ? 'aria-disabled="true"' : ""}${i === here ? ' aria-current="location"' : ""}`);
+    const { attributes, label, off, fare } = destinationAttributes(model, id, undefined, !inside);
+    return hit(skin.buildings[i]!, `class="place" ${attributes}`, label, `${off ? 'aria-disabled="true"' : ""}${i === here ? ' aria-current="location"' : ""}`, fare);
   }).join("");
   const extras = skin.extras.map(({ rect, place, type, label }) => {
     const way = destinationAttributes(model, PLACES[place]!, type);
-    return hit(rect, `class="place" ${way.attributes}`, `${label}: ${way.label}`, way.off ? 'aria-disabled="true"' : "");
+    return hit(rect, `class="place" ${way.attributes}`, `${label}: ${way.label}`, way.off ? 'aria-disabled="true"' : "", way.fare);
   }).join("");
   const boxes = skin.actionBoxes(actions.length);
   const acts = inside ? actions.map(({ type, label }, i) => hit(boxes[i]!, `class="act" ${opens("here", `act:${type}`, type || undefined)}`, label)).join("") : "";
