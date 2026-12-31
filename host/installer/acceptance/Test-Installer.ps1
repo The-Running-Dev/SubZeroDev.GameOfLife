@@ -403,7 +403,8 @@ try {
     Assert-FormerUntouched 'during the run'
     Pass 'the former save folder is as it was' "$($seeded.Count) files"
     # Which package this run installed, for the publish step to compare with what it is about to publish.
-    [ordered]@{ kind = $Installer; sha256 = (Get-FileHash -LiteralPath (Get-Package $CandidateVersion $Installer)).Hash; buildInfo = $buildInfoHash } |
+    [ordered]@{ kind = $Installer; sha256 = (Get-FileHash -LiteralPath (Get-Package $CandidateVersion $Installer)).Hash; buildInfo = $buildInfoHash
+        sums = (Get-FileHash -LiteralPath (Join-Path $Work 'candidate/SHA256SUMS')).Hash } |
         ConvertTo-Json | Set-Content (Join-Path $results 'tested.json')
     Copy-Item -LiteralPath (Join-Path $saves "$($game.Name).json") -Destination (Join-Path $results 'windows-save.json')
     Set-Content (Join-Path $results 'done.txt') 'passed'

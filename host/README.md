@@ -52,19 +52,22 @@ downloads, and installs, plays, upgrades and uninstalls each one on a throwaway 
 
 ### Publishing
 
-**Publishing is switched off** until the shared `Publish-Release.ps1` takes `-ExpectedCommit`, so that it
-checks the release tag itself before it publishes its draft.
+Only with the owner's approval. It needs `releases/<version>/` records (`npm run release:check`) and release
+notes in `docs/release-notes/`. Push the tag `v<version>` on a commit of `main`: the *Release check* workflow
+builds and tests that version, then waits for approval of the `release` environment and publishes it to this
+repository's releases. A re-run is refused and a `v*` tag cannot be moved or deleted, so if the run fails,
+start the workflow by hand on the same tag with the version and `publish` ticked. A failed publish can leave
+a draft release, which has to be looked at and deleted first.
 
-Only with the owner's approval. It needs `releases/<version>/` records (`npm run release:check`), release
-notes in `docs/release-notes/`, and the tag `v<version>` on a commit of `main`. Then run the *Release check*
-workflow on that tag with the version and `publish` ticked. `Assert-ReleaseSource.ps1` refuses unless all of
-this can be shown:
+`Assert-ReleaseSource.ps1` refuses unless all of this can be shown:
 
-- an active ruleset stops `v*` tags being moved or deleted, and its bypass list is empty. GitHub shows that
-  list only to a caller that may edit the ruleset, so a credential that is not shown it is refused;
+- an active ruleset stops `v*` tags being moved or deleted, with no one shown on its bypass list.
+  **The bypass list is not proven empty:** GitHub shows it only to a caller that may edit the ruleset, which
+  the workflow token may not. The run warns and carries on. Look at the list in the repository settings;
 - the `release` environment has a required reviewer, administrators cannot bypass it, and the run carries an
   approval by `The-Running-Dev`. A re-run is refused; start a new run;
-- each package is the one an acceptance job installed, and all of them are one build of the tagged commit.
+- each package is the one an acceptance job installed, all of them are one build of the tagged commit, and
+  the release folder is the one the tests were given, file for file.
 
 ## Acceptance by hand
 

@@ -1020,3 +1020,9 @@ Chosen: The guard refuses anything it cannot see: a ruleset bypass list that is 
 Rejected: wrapping `gh` to add the checks around the shared script, a second publication path to maintain; an administration credential in the publish job, far more access than publishing needs.
 Not settled: the workflow token is not shown bypass lists, so how the owner wants that evidenced is still to decide.
 Reversibility: cheap
+
+### 2026-12-31 — Publish from a pushed tag without proving the ruleset's bypass list is empty
+Context: Supersedes the same day's "Publication stays off". The shared publisher now takes `-ExpectedCommit`. The workflow token is not shown ruleset bypass lists, and the owner chose to publish the way HotCorners does.
+Chosen: Pushing `v<version>` builds, tests and publishes after approval of the `release` environment. A bypass list that is not shown is warned about, never reported as empty; one shown with actors still refuses. Publication stays in this repository until the owner decides otherwise.
+Rejected: a preflight on the owner's machine (a second step the owner did not want); an administration credential in CI (far more access than publishing needs); a separate releases repository (not decided, and `-ExpectedCommit` checks the tag where the release is made, which there holds no source commit).
+Reversibility: cheap
