@@ -4711,7 +4711,7 @@
     "bulgaria.event.inflation-adjustment.description": "Nothing on the shelf changed except the number under it. The beans stand taller, knowing what they are worth.",
     "bulgaria.event.inflation-adjustment.outcome.message": "Prices have been adjusted. Nobody was available to adjust them back.",
     "bulgaria.event.inflation-adjustment.title": "Prices Creep Up",
-    "bulgaria.event.job-interview-invitation.choice.attend-interview": "Attend the interview (employability +3 if it goes well)",
+    "bulgaria.event.job-interview-invitation.choice.attend-interview": "Attend the interview",
     "bulgaria.event.job-interview-invitation.choice.skip-interview": "Skip it",
     "bulgaria.event.job-interview-invitation.description": "Someone read your application to the end. They would like to see who did this.",
     "bulgaria.event.job-interview-invitation.outcome.attended": "The panel nods. One of them is a coat on a chair. The coat was impressed.",

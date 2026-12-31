@@ -4752,7 +4752,7 @@
     "stable-life.event.inflation-adjustment.description": "Nothing on the shelf changed except the number under it. The beans stand taller, knowing what they are worth.",
     "stable-life.event.inflation-adjustment.outcome.message": "Prices have been adjusted. Nobody was available to adjust them back.",
     "stable-life.event.inflation-adjustment.title": "Prices Creep Up",
-    "stable-life.event.job-interview-invitation.choice.attend-interview": "Attend the interview (employability +3 if it goes well)",
+    "stable-life.event.job-interview-invitation.choice.attend-interview": "Attend the interview",
     "stable-life.event.job-interview-invitation.choice.skip-interview": "Skip it",
     "stable-life.event.job-interview-invitation.description": "Someone read your application to the end. They would like to see who did this.",
     "stable-life.event.job-interview-invitation.outcome.attended": "The panel nods. One of them is a coat on a chair. The coat was impressed.",

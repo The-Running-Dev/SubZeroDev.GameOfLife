@@ -87,7 +87,7 @@ for (const { file, id } of read("manifest.json").campaigns as { file: string; id
               expect(text(choice.labelKey)).toContain(`${money(-bill)} penalty in ${later.inWeeks} weeks`);
             }
             for (const reward of outcome.rewards ?? []) {
-              if (reward.type === "relationship" || reward.type === "reputation") {
+              if (reward.type === "relationship") {
                 expect(text(choice.labelKey)).toContain(signed(reward.value));
               }
             }
@@ -266,5 +266,12 @@ describe("the words match what the engine does", () => {
     expect((await free(true, true)) - (await free(false, true))).toBe(1);
     // With neither a job nor a course there is nothing to shorten, which is why the words name them.
     expect((await free(true, false)) - (await free(false, false))).toBe(0);
+  });
+
+  it("promises no employability or prestige anywhere, since no client shows either and no rule reads them", () => {
+    const promised = read("manifest.json").campaigns.flatMap(({ file }: Any) =>
+      [...fromPortable(read(file)).built!.strings].filter(([, words]) => /employab|prestige/i.test(words)),
+    );
+    expect(promised).toEqual([]);
   });
 });

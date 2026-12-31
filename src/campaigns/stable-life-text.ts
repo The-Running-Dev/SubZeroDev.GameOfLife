@@ -37,7 +37,7 @@ export const NESTED_TEXT: ReadonlyArray<{ key: string; text: string }> = Object.
   "stable-life.event.hardship-relief-payment.outcome.message": "Relief arrives, months after the hardship it was meant for. It asks where the hardship is, and stays anyway.",
   "stable-life.event.heatwave.outcome.message": "It is hot. A statue has been seen moving into the shade.",
   "stable-life.event.inflation-adjustment.outcome.message": "Prices have been adjusted. Nobody was available to adjust them back.",
-  "stable-life.event.job-interview-invitation.choice.attend-interview": "Attend the interview (employability +3 if it goes well)",
+  "stable-life.event.job-interview-invitation.choice.attend-interview": "Attend the interview",
   "stable-life.event.job-interview-invitation.choice.skip-interview": "Skip it",
   "stable-life.event.job-interview-invitation.outcome.attended": "The panel nods. One of them is a coat on a chair. The coat was impressed.",
   "stable-life.event.job-interview-invitation.outcome.skipped": "The chair is interviewed instead and is very pleased with how it went.",
