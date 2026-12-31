@@ -4,13 +4,13 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <AssemblyName>LifeInTheFastLane</AssemblyName>
+    <AssemblyName>GooseInTheBusLane</AssemblyName>
     <!-- A test build may be driven over remote debugging and pointed at a scratch data folder. -->
     <DefineConstants Condition="'$(TestBuild)' == 'true'">$(DefineConstants);TEST_BUILD</DefineConstants>
     <!-- The entry point is Program.cs, so Velopack runs before WPF does. -->
     <StartupObject>FastLane.Host.Program</StartupObject>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Product>Life in the Fast Lane</Product>
+    <Product>Goose in the Bus Lane</Product>
     <Company>SubZeroDev</Company>
     <ClientDist>$(MSBuildThisFileDirectory)../../../client/dist</ClientDist>
   </PropertyGroup>

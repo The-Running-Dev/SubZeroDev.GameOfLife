@@ -29,7 +29,7 @@ export const EN = {
   "action.accept_opportunity": "Accept",
   "action.decline_opportunity": "Decline",
 
-  "app.title": "Life in the Fast Lane",
+  "app.title": "Goose in the Bus Lane",
   "app.failed": "The game could not start: {reason}",
   "title.pitch": "Fifty-two weeks to turn a rented room and {cash} into something that survives a bad month.",
   "title.noStorage": "This browser does not allow local saves. Export your game before closing the window.",

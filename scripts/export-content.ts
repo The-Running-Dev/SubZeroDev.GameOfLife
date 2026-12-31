@@ -1,5 +1,5 @@
 /**
- * Publishes the canonical portable JSON for Life in the Fast Lane from the TypeScript
+ * Publishes the canonical portable JSON for Goose in the Bus Lane from the TypeScript
  * sources in `src/campaigns/`.
  *
  * The ordered `entries` list below is the publication catalog — a campaign that is not in

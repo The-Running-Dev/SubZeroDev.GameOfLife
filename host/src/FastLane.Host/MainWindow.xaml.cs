@@ -51,7 +51,24 @@ public partial class MainWindow : Window, IFileDialogs
 #if TEST_BUILD
         if (Environment.GetEnvironmentVariable("FASTLANE_DATA_DIR") is { Length: > 0 } scratch) return scratch;
 #endif
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LifeInTheFastLane");
+        return LocalFolder("GooseInTheBusLane");
+    }
+
+    private static string LocalFolder(string name) =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), name);
+
+    /// <summary>The first start under this name copies what the former one saved, before anything is made.</summary>
+    private static void BringSavesAcross(string data)
+    {
+        // A test build pointed at a scratch folder has nothing of a player's to bring.
+        if (data != LocalFolder("GooseInTheBusLane")) return;
+        var former = LocalFolder("LifeInTheFastLane");
+        try { DataFolder.CopyFromFormerName(former, data); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException($"Your saved games could not be copied from\n{former}\nClose any other copy of the game, "
+                + $"then start it again. Nothing there was changed.\n\n{e.Message}", e);
+        }
     }
 
     private async Task StartAsync()
@@ -61,6 +78,7 @@ public partial class MainWindow : Window, IFileDialogs
         Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", null);
 #endif
         var data = DataDirectory();
+        BringSavesAcross(data);
         var bridge = new Bridge(new SlotStore(Path.Combine(data, "saves")), this, Origin);
         var options = new CoreWebView2EnvironmentOptions();
 #if TEST_BUILD

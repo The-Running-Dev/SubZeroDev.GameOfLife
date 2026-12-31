@@ -10,7 +10,7 @@ import type * as Preset from '@docusaurus/preset-classic';
  * (not 'throw') to keep authoring frictionless; flip to 'throw' to gate builds.
  */
 const config: Config = {
-  title: 'Life in the Fast Lane',
+  title: 'Goose in the Bus Lane',
   tagline: 'A deterministic narrative game platform and its flagship life-sim',
   // The docs workflow sets these from the repository's Pages settings when it deploys.
   url: process.env.DOCS_URL || 'https://game-of-life.subzerodev.com',
@@ -41,7 +41,7 @@ const config: Config = {
 
   themeConfig: {
     navbar: {
-      title: 'Life in the Fast Lane',
+      title: 'Goose in the Bus Lane',
       items: [
         {type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs'},
       ],

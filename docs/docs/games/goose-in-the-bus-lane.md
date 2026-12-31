@@ -1,4 +1,4 @@
-# Game — Life in the Fast Lane
+# Game — Goose in the Bus Lane
 
 **Kind:** `simulation`
 **Roadmap position:** Depth milestone — built *after* the MVP proves the platform

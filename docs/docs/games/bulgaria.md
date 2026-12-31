@@ -6,7 +6,7 @@
 > apartment politics, absurdity. They are creative source, committed to no mechanics.
 > **Two different games** draw on them, each framing them for its own kind:
 >
-> - [`life-in-the-fast-lane.md`](life-in-the-fast-lane.md) — as a
+> - [`goose-in-the-bus-lane.md`](goose-in-the-bus-lane.md) — as a
 >   **culture pack**: events, jobs and situations inside the weekly life-sim.
 > - [`bulgaria-adventure.md`](bulgaria-adventure.md) — as **nodes** in a
 >   branching make-your-own-adventure.

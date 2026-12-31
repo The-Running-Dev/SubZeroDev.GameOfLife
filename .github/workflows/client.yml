@@ -61,8 +61,8 @@ jobs:
       - run: npm run test:windows
         working-directory: client
         env:
-          FASTLANE_EXE: ${{ github.workspace }}\host\src\FastLane.Host\bin\Release\net10.0-windows\LifeInTheFastLane.exe
-          FASTLANE_RELEASE_EXE: ${{ github.workspace }}\host\out\release\LifeInTheFastLane.exe
+          FASTLANE_EXE: ${{ github.workspace }}\host\src\FastLane.Host\bin\Release\net10.0-windows\GooseInTheBusLane.exe
+          FASTLANE_RELEASE_EXE: ${{ github.workspace }}\host\out\release\GooseInTheBusLane.exe
       - uses: actions/upload-artifact@v5
         if: always()
         with:

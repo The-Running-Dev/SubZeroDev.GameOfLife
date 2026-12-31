@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Life in the Fast Lane — the game client served to browsers and to the Windows host.",
+  "description": "Goose in the Bus Lane — the game client served to browsers and to the Windows host.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -14,11 +14,11 @@ Set-StrictMode -Version Latest
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $channel = $Version.Contains('-preview.') ? 'win-preview' : 'win-stable'
-$zip = Join-Path (Resolve-Path -LiteralPath $AssetsDirectory).Path "SubZeroDev.LifeInTheFastLane-$Version-$channel-Portable.zip"
+$zip = Join-Path (Resolve-Path -LiteralPath $AssetsDirectory).Path "SubZeroDev.GooseInTheBusLane-$Version-$channel-Portable.zip"
 # Uninstalling removes folders named after the app id and the pack title, so neither may be the save folder.
 $release = Get-Content (Join-Path $root '.github/release.json') -Raw | ConvertFrom-Json
 foreach ($name in 'AppId', 'PackTitle') {
-    if ($release.$name -eq 'LifeInTheFastLane') { throw "$name in .github/release.json is the save folder's name. Uninstalling would delete the saves." }
+    if ($release.$name -in 'LifeInTheFastLane', 'GooseInTheBusLane') { throw "$name in .github/release.json could be the save folder's name. Uninstalling would delete the saves." }
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) "package-$([Guid]::NewGuid().ToString('N'))"
 function Get-Tree([string]$Folder) {
@@ -29,7 +29,7 @@ function Get-Tree([string]$Folder) {
 try {
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $work)
     $app = Join-Path $work 'current'
-    foreach ($file in 'LifeInTheFastLane.exe', 'LifeInTheFastLane.dll', 'coreclr.dll', 'PresentationFramework.dll', 'WebView2Loader.dll', 'build-info.json', 'wwwroot/index.html') {
+    foreach ($file in 'GooseInTheBusLane.exe', 'GooseInTheBusLane.dll', 'coreclr.dll', 'PresentationFramework.dll', 'WebView2Loader.dll', 'build-info.json', 'wwwroot/index.html') {
         if (-not (Test-Path -LiteralPath (Join-Path $app $file))) { throw "The package has no $file." }
     }
     $difference = Compare-Object @(Get-Tree (Join-Path $root 'client/dist')) @(Get-Tree (Join-Path $app 'wwwroot'))
@@ -40,16 +40,16 @@ try {
         if (-not $script.Contains($campaign.id)) { throw "The bundled client does not carry $($campaign.id)." }
     }
     # String literals are UTF-16 in an assembly. These exist only in a TestBuild.
-    $assembly = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes((Join-Path $app 'LifeInTheFastLane.dll')))
+    $assembly = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes((Join-Path $app 'GooseInTheBusLane.dll')))
     foreach ($literal in 'FASTLANE_DEBUG_PORT', 'FASTLANE_DATA_DIR', 'FASTLANE_WEBVIEW_DIR', '--remote-debugging-port') {
         if ($assembly.Contains($literal)) { throw "This is a test build: the assembly contains $literal." }
     }
     # The same check on a name that is in every build, so that a silent pass would show.
-    if (-not $assembly.Contains('LifeInTheFastLane')) { throw 'The assembly string check does not work.' }
+    if (-not $assembly.Contains('GooseInTheBusLane')) { throw 'The assembly string check does not work.' }
     $info = Get-Content -LiteralPath (Join-Path $app 'build-info.json') -Raw | ConvertFrom-Json
     $head = (git -C $root rev-parse HEAD).Trim()
     if ($info.commit -ne $head -or $info.version -ne $Version) { throw "build-info names $($info.version) at $($info.commit), not $Version at $head." }
-    $product = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $app 'LifeInTheFastLane.dll')).ProductVersion
+    $product = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $app 'GooseInTheBusLane.dll')).ProductVersion
     if ($product -and $product.Split('+')[0] -ne $Version) { throw "The assembly is version $product, not $Version." }
     Write-Output "Package contents verified: $Version at $head, $($campaigns.Count) campaigns."
 }

@@ -1006,3 +1006,10 @@ Context: The owner asked for the 0.2.0 records of all six campaigns as part of p
 Chosen: `releases/0.2.0/` holds Stable Life's record, with one folder for each other campaign, and `generate.mjs` there says how the saves were made. The records do not publish anything: publication still needs the owner's approval. Until 0.2.0 is published a change to a campaign or to the engine pin means making its records again; after that they are never regenerated.
 Rejected: a new version for each change before publication, which would number builds nobody received.
 Reversibility: cheap until published
+
+### 2026-12-31 — The game is named Goose in the Bus Lane
+Context: The owner never chose "Life in the Fast Lane" and picked a new name before anything was published. Earlier entries keep the old one.
+Chosen: "Goose in the Bus Lane" wherever a player or reader sees the name: the window, `GooseInTheBusLane.exe`, app id `SubZeroDev.GooseInTheBusLane`, package title, shortcuts, icon, clients, release notes and current documents. The owner also renamed the save folder, to
+`%LOCALAPPDATA%\GooseInTheBusLane`: the first start copies the former folder and never changes it. Campaign ids, the browser database name, the `fastlane.local` origin and internal project names stay, because saves and history depend on them.
+Rejected: renaming those internal names too, which would strand existing saves or buy nothing a player sees.
+Reversibility: cheap until published, expensive after

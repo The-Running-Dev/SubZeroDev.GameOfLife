@@ -1,4 +1,4 @@
-# Contract — Life in the Fast Lane repository
+# Contract — Goose in the Bus Lane repository
 
 The spec-set path and the content path are both derived from [`10-design.md`](10-design.md), which
 designs them as its two systems. Binding on every slice.

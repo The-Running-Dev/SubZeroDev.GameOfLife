@@ -22,10 +22,12 @@ Start-Transcript -Path (Join-Path $results 'log.txt') | Out-Null
 $checks = [ordered]@{}
 $window = $null
 
-$id = 'SubZeroDev.LifeInTheFastLane'
-$title = 'Life in the Fast Lane'
+$id = 'SubZeroDev.GooseInTheBusLane'
+$title = 'Goose in the Bus Lane'
 $local = [Environment]::GetFolderPath('LocalApplicationData')
-$data = Join-Path $local 'LifeInTheFastLane'
+$data = Join-Path $local 'GooseInTheBusLane'
+# Where the game kept its saves under its former name. The first start copies them; nothing may change them.
+$former = Join-Path $local 'LifeInTheFastLane'
 $saves = Join-Path $data 'saves'
 $installed = Join-Path $local $id
 $portable = Join-Path $Work 'portable'
@@ -43,23 +45,31 @@ function Wait-Until([string]$What, [scriptblock]$Condition, [int]$Seconds = 60) 
 }
 
 # --- what is on disk -------------------------------------------------------------------------
-function Get-Inventory {
-    if (-not (Test-Path -LiteralPath $data)) { return @() }
-    @(Get-ChildItem -LiteralPath $data -Recurse -File -Force | ForEach-Object {
-            '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName).Hash, [IO.Path]::GetRelativePath($data, $_.FullName)
+function Get-Inventory([string]$Folder) {
+    if (-not (Test-Path -LiteralPath $Folder)) { return @() }
+    @(Get-ChildItem -LiteralPath $Folder -Recurse -File -Force | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName).Hash, [IO.Path]::GetRelativePath($Folder, $_.FullName)
         } | Sort-Object)
+}
+function Get-BothInventories {
+    @(Get-Inventory $data | ForEach-Object { "new  $_" }) + @(Get-Inventory $former | ForEach-Object { "former  $_" })
+}
+function Assert-FormerUntouched([string]$When) {
+    $difference = Compare-Object @($seeded) @(Get-Inventory $former)
+    Assert (-not $difference) "The former save folder changed $($When):`n$($difference | Out-String)"
 }
 # Runs one install, upgrade or uninstall step and requires every file of the player's to be as it was.
 function Invoke-Preserving([string]$Name, [scriptblock]$Step) {
-    $before = @(Get-Inventory)
+    $before = @(Get-BothInventories)
     Assert ($before.Count -ge 5) "There is nothing to preserve before $Name."
     & $Step
-    $after = @(Get-Inventory)
+    $after = @(Get-BothInventories)
     $difference = Compare-Object $before $after
     $before | Set-Content (Join-Path $results "inventory-$Name-before.txt")
     $after | Set-Content (Join-Path $results "inventory-$Name-after.txt")
     Assert (-not $difference) "$Name changed the player's data:`n$($difference | Out-String)"
-    Pass "saves unchanged by $Name" "$($before.Count) files, identical SHA-256"
+    Assert-FormerUntouched "after $Name"
+    Pass "saves unchanged by $Name" "$($before.Count) files in the old and new folders, identical SHA-256"
 }
 function Get-Slots {
     Get-ChildItem -LiteralPath $saves -Filter 'auto-*.json' | ForEach-Object {
@@ -125,7 +135,7 @@ function Uninstall([string]$Version) {
 function Get-AppFolder { Join-Path ($Installer -eq 'Portable' ? $portable : $installed) 'current' }
 function Assert-Installed([string]$Version) {
     $app = Get-AppFolder
-    $product = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $app 'LifeInTheFastLane.dll')).ProductVersion.Split('+')[0]
+    $product = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $app 'GooseInTheBusLane.dll')).ProductVersion.Split('+')[0]
     Assert ($product -eq $Version) "The installed program is $product, not $Version."
     if ($Installer -ne 'Portable') {
         $entries = @(Get-Entries)
@@ -155,9 +165,9 @@ function Press($Element) {
     if ($Element.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$pattern)) { $pattern.Expand(); return }
     throw "'$($Element.Current.Name)' cannot be pressed."
 }
-function Get-Processes { @(Get-Process LifeInTheFastLane -ErrorAction SilentlyContinue) }
+function Get-Processes { @(Get-Process GooseInTheBusLane -ErrorAction SilentlyContinue) }
 function Get-Browsers {
-    @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*LifeInTheFastLane*' })
+    @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*GooseInTheBusLane*' })
 }
 function Start-Game {
     Assert (@(Get-Processes).Count -eq 0) 'The game is already running.'
@@ -203,18 +213,19 @@ try {
     try { Invoke-WebRequest 'https://www.microsoft.com' -TimeoutSec 10 -UseBasicParsing | Out-Null } catch { $online = $false }
     Assert (-not $online) 'The test account can still reach the network.'
     Pass 'no network for this account' 'outbound blocked by the firewall'
-    Assert (-not (Test-Path -LiteralPath $data) -and -not (Test-Path -LiteralPath $installed)) 'This profile has been used before.'
+    Assert (-not (Test-Path -LiteralPath $data) -and -not (Test-Path -LiteralPath $former) -and -not (Test-Path -LiteralPath $installed)) 'This profile has been used before.'
 
     # Saves as a player might already have them, from the unpackaged builds before there was an installer.
-    New-Item -ItemType Directory -Force -Path "$saves\quarantine", "$data\webview" | Out-Null
+    New-Item -ItemType Directory -Force -Path "$former\saves\quarantine", "$former\webview" | Out-Null
     $historical = (Get-Content (Join-Path $Work 'previous-build.json') -Raw | ConvertFrom-Json).worked
     $historicalWeek = ($historical | ConvertFrom-Json).state.kindState.calendar.currentWeek
     $record = [ordered]@{ slotFormat = 1; slotId = 'auto-historical'; generation = 3; current = $historical; savedAt = '2026-01-02T00:00:00.000Z' }
-    $record | ConvertTo-Json -Compress | Set-Content "$saves\auto-historical.json" -NoNewline
-    $record | ConvertTo-Json -Compress | Set-Content "$saves\auto-historical.bak" -NoNewline
-    '{ a save that was cut off' | Set-Content "$saves\quarantine\auto-broken.json" -NoNewline
-    '{ and another' | Set-Content "$saves\auto-damaged.json" -NoNewline
-    'kept' | Set-Content "$data\webview\player-setting.txt" -NoNewline
+    $record | ConvertTo-Json -Compress | Set-Content "$former\saves\auto-historical.json" -NoNewline
+    $record | ConvertTo-Json -Compress | Set-Content "$former\saves\auto-historical.bak" -NoNewline
+    '{ a save that was cut off' | Set-Content "$former\saves\quarantine\auto-broken.json" -NoNewline
+    '{ and another' | Set-Content "$former\saves\auto-damaged.json" -NoNewline
+    'kept' | Set-Content "$former\webview\player-setting.txt" -NoNewline
+    $seeded = @(Get-Inventory $former)
 
     Invoke-Preserving 'install' { Install $BaselineVersion }
     Assert-Installed $BaselineVersion
@@ -222,6 +233,11 @@ try {
     # First launch: the old save loads, then a new game is played for a week.
     $process = Start-Game
     Pass 'installed app launches offline'
+    $copied = @(Get-Inventory $data)
+    $missing = @($seeded | Where-Object { $_ -notin $copied })
+    Assert (-not $missing) "The first start did not copy:`n$($missing -join "`n")"
+    Assert-FormerUntouched 'after the first start'
+    Pass 'first start copies the saves under the former name' "$($seeded.Count) files, identical SHA-256, former folder unchanged"
     Assert (@(Get-Browsers).Count -gt 0) 'No browser process was found to inspect.'
     $runtime = $process.Modules | Where-Object ModuleName -eq 'coreclr.dll'
     Assert ($runtime.FileName.StartsWith((Get-AppFolder), [StringComparison]::OrdinalIgnoreCase)) "The .NET runtime came from $($runtime.FileName)."
@@ -340,7 +356,7 @@ try {
 
     if ($Installer -ne 'Portable') {
         Invoke-Preserving 'uninstall' { Uninstall $CandidateVersion }
-        Assert (-not (Test-Path -LiteralPath (Join-Path $installed 'current/LifeInTheFastLane.exe'))) 'The program is still there.'
+        Assert (-not (Test-Path -LiteralPath (Join-Path $installed 'current/GooseInTheBusLane.exe'))) 'The program is still there.'
         Assert (@(Get-Entries).Count -eq 0) 'Installed apps still lists the game.'
         Assert (@(Get-Shortcuts).Count -eq 0) 'A shortcut is left behind.'
         Pass 'uninstall removes the program, its entry and shortcuts'
@@ -357,6 +373,8 @@ try {
         }
         Pass 'observation: Setup over MSI' "Installed apps then lists $(@(Get-Entries).Count) entries"
     }
+    Assert-FormerUntouched 'during the run'
+    Pass 'the former save folder is as it was' "$($seeded.Count) files"
     Copy-Item -LiteralPath (Join-Path $saves "$($game.Name).json") -Destination (Join-Path $results 'windows-save.json')
     Set-Content (Join-Path $results 'done.txt') 'passed'
 }

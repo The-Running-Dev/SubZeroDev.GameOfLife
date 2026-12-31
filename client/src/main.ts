@@ -250,7 +250,7 @@ async function handle(button: HTMLElement): Promise<void> {
       return showGame();
     }
     case "export":
-      return platform.exportFile("fast-lane-save.json", games.exportEnvelope());
+      return platform.exportFile("goose-in-the-bus-lane-save.json", games.exportEnvelope());
     case "copy":
       await games.saveCopy();
       return announce(t("announce.copied"));

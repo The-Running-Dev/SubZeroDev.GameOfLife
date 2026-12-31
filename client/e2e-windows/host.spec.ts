@@ -53,7 +53,7 @@ async function start(data: string, port: number, env: Record<string, string> = {
     page = browser!.contexts()[0]!.pages().find((p) => p.url().startsWith("https://fastlane.local/"));
     expect(page).toBeDefined();
   }).toPass({ timeout: 30_000 });
-  await expect(page!.getByRole("heading", { name: "Life in the Fast Lane" })).toBeVisible();
+  await expect(page!.getByRole("heading", { name: "Goose in the Bus Lane" })).toBeVisible();
   return { process: app, browser: browser!, page: page! };
 }
 
@@ -335,7 +335,7 @@ test("a release build opens no debug port and ignores the data override", async 
     },
     stdio: "ignore",
   });
-  const saves = path.join(process.env["LOCALAPPDATA"]!, "LifeInTheFastLane", "saves");
+  const saves = path.join(process.env["LOCALAPPDATA"]!, "GooseInTheBusLane", "saves");
   await expect(async () => void (await readdir(saves))).toPass({ timeout: 45_000 });
   // The test build opens the port well within this, as the other tests show.
   await new Promise((resolve) => setTimeout(resolve, 15_000));

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Life in the Fast Lane — the campaign sources for the simulation kind, and the portable JSON published from them. Authored against the spec set in docs/docs/games/.",
+  "description": "Goose in the Bus Lane — the campaign sources for the simulation kind, and the portable JSON published from them. Authored against the spec set in docs/docs/games/.",
   "scripts": {
     "setup": "npm --prefix engine/src/engine ci && npm --prefix engine/src/engine run build",
     "typecheck": "tsc --noEmit",

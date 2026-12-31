@@ -79,7 +79,7 @@ only when it would have changed a decision.
 
 ## Orientation in one paragraph
 
-This repo = **Life in the Fast Lane** (`docs/docs/games/`), a Jones-clone life-sim = the
+This repo = **Goose in the Bus Lane** (`docs/docs/games/`), a Jones-clone life-sim = the
 `simulation` kind — **its specs and its campaign content** (`src/campaigns/` → `content/`). The **engine** (source + specs) is the companion
 [SubZeroDev.GameEngine](https://github.com/The-Running-Dev/SubZeroDev.GameEngine); hosting
 is [SubZeroDev.Platform](https://github.com/The-Running-Dev/SubZeroDev.Platform). Bulgaria

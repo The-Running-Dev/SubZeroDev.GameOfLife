@@ -11,7 +11,9 @@ dotnet test host/tests/FastLane.Host.Core.Tests
 dotnet build host/src/FastLane.Host -c Release
 ```
 
-Saves are in `%LOCALAPPDATA%\LifeInTheFastLane\saves`. Only a `-p:TestBuild=true` build allows developer
+Saves are in `%LOCALAPPDATA%\GooseInTheBusLane\saves`. The game was first called Life in the Fast Lane: if
+that folder does not exist yet, the first start copies everything from `%LOCALAPPDATA%\LifeInTheFastLane` and
+leaves the old folder as it was. Delete it yourself once you no longer want it. Only a `-p:TestBuild=true` build allows developer
 tools, remote debugging and the `FASTLANE_DATA_DIR` and `FASTLANE_WEBVIEW_DIR` (browser profile) overrides.
 There is no updater: a newer version is installed by running its installer.
 
@@ -31,9 +33,9 @@ downloads, and installs, plays, upgrades and uninstalls each one on a throwaway 
 
 | File | What it does |
 |---|---|
-| `…-Setup.exe` | The usual choice. Installs for your own account into `%LOCALAPPDATA%\SubZeroDev.LifeInTheFastLane`, and adds the WebView2 Runtime if it is missing |
+| `…-Setup.exe` | The usual choice. Installs for your own account into `%LOCALAPPDATA%\SubZeroDev.GooseInTheBusLane`, and adds the WebView2 Runtime if it is missing |
 | `….msi` | The same, through Windows Installer. It adds WebView2 **only when run with its windows**; a silent `msiexec /qn` install does not |
-| `…-Portable.zip` | Unpack and run `Life in the Fast Lane.exe`. Nothing is installed, so WebView2 must already be there. Saves still go to `%LOCALAPPDATA%\LifeInTheFastLane`, not into the unpacked folder |
+| `…-Portable.zip` | Unpack and run `Goose in the Bus Lane.exe`. Nothing is installed, so WebView2 must already be there. Saves still go to `%LOCALAPPDATA%\GooseInTheBusLane`, not into the unpacked folder |
 
 - **Windows Server** refuses the MSI for a standard user by policy (error 1625). Use `Setup.exe` there.
 - **Unsigned.** Windows shows an unknown publisher warning; SmartScreen needs "More info", then "Run anyway".
@@ -45,7 +47,7 @@ downloads, and installs, plays, upgrades and uninstalls each one on a throwaway 
   copy, and a change that was not saved is lost. Going from MSI to Setup.exe or back is not supported;
   uninstall first.
 - **Uninstall** from Settings, Apps. Your saves stay. After a `Setup.exe` install, give it a few seconds before installing again, because it removes the program folder shortly after it closes.
-- **Never choose an install folder that is, or contains, `%LOCALAPPDATA%\LifeInTheFastLane`.** Installing and
+- **Never choose an install folder that is, or contains, `%LOCALAPPDATA%\GooseInTheBusLane` or `%LOCALAPPDATA%\LifeInTheFastLane`.** Installing and
   uninstalling replace or delete the whole install folder.
 
 ### Publishing
@@ -73,8 +75,9 @@ saving and cancelling, on the CI Windows runner. That is not a check on a physic
 |---|---|---|
 | A full game by hand | In the installed game or the web client, press "New game" and play to the ending: each week plan actions, answer any event, press "End week". Note anything unclear or wrong. Do it with the keyboard only and at 390 px width too. Screenshot the first week, a mid-game week, an event and the ending | The screenshots, the seed if one was typed, and the exported save |
 | Truly offline | Close the game. Turn the network adapter off (Settings, Network and internet). Launch, play a week, close, launch again, press "Continue" | Screenshot showing the adapter off and week 2 |
-| Installer | Note the warnings while installing. Play, close, reopen and press "Continue". Run `Setup.exe` again over itself with a game in progress, then uninstall and look in `%LOCALAPPDATA%\LifeInTheFastLane` | Screenshots of the warnings, the installed version and the save folder after uninstalling |
+| Installer | Note the warnings while installing. Play, close, reopen and press "Continue". Run `Setup.exe` again over itself with a game in progress, then uninstall and look in `%LOCALAPPDATA%\GooseInTheBusLane` | Screenshots of the warnings, the installed version and the save folder after uninstalling |
 | WebView2 added by setup | On a Windows image that lacks the runtime, run `Setup.exe` with the network on | Screenshot of the prompt and of the game. **Unverified:** CI machines already have the runtime |
 | Developer tools | In the installed game press F12 and Ctrl+Shift+I, and right-click the page | Screenshot showing nothing opened |
 
-Saves are in `%LOCALAPPDATA%\LifeInTheFastLane\saves`; rename that folder first to start clean without losing it.
+Saves are in `%LOCALAPPDATA%\GooseInTheBusLane\saves`; rename that folder first to start clean without losing it.
+If a `LifeInTheFastLane` folder is there too, rename it as well, or the next start copies it again.
