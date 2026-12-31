@@ -62,33 +62,19 @@ The `windows` job in `.github/workflows/client.yml` automates the rest, includin
 question (pressed by the test, not clicked by a person). The checks below need a person, and are
 **unverified** until someone records them.
 
-Build a release copy of the commit being accepted on a Windows PC with Git, Node 24, .NET 10 and the WebView2
-runtime. In PowerShell:
-
-```powershell
-git clone --recurse-submodules https://github.com/The-Running-Dev/SubZeroDev.GameOfLife.git
-cd SubZeroDev.GameOfLife
-git checkout <commit>
-git submodule update --init --recursive
-npm run setup
-npm ci
-npm --prefix client ci
-npm --prefix client run build
-dotnet build host/src/FastLane.Host -c Release
-.\host\src\FastLane.Host\bin\Release\net10.0-windows\LifeInTheFastLane.exe
-```
-
-For the web client, in a second window: `npm --prefix client run preview`, then open <http://localhost:4173>.
+Do them on the installed game: download `installer-candidate` from the pull request's checks, check the
+hashes and run `Setup.exe`, on a PC or a new Windows account without saves you care about. This table is the
+list of by-hand checks.
 
 The native export and import dialogs are not on this list: `client/e2e-windows/host.spec.ts` drives both,
 saving and cancelling, on the CI Windows runner. That is not a check on a physical PC.
 
 | Check | Steps | Evidence to keep |
 |---|---|---|
-| A full game by hand | In the web client, press "New game" and play to the ending: each week plan actions, answer any event, press "End week". Note anything unclear or wrong. Do it with the keyboard only and at 390 px width too. Screenshot the first week, a mid-game week, an event and the ending | The screenshots, the seed if one was typed, and the exported save |
-| Truly offline | Close the app. Turn the network adapter off (Settings, Network and internet). Launch, play a week, close, launch again, press "Continue" | Screenshot showing the adapter off and week 2 |
-| Installer | On a PC, or a new Windows account, without your own saves: download `installer-candidate` from the pull request's checks, check the hashes, run `Setup.exe`, note the warnings, play, close, reopen and press "Continue". Run it again over itself with a game in progress, then uninstall and look in `%LOCALAPPDATA%\LifeInTheFastLane` | Screenshots of the warnings, the installed version and the save folder after uninstalling |
+| A full game by hand | In the installed game or the web client, press "New game" and play to the ending: each week plan actions, answer any event, press "End week". Note anything unclear or wrong. Do it with the keyboard only and at 390 px width too. Screenshot the first week, a mid-game week, an event and the ending | The screenshots, the seed if one was typed, and the exported save |
+| Truly offline | Close the game. Turn the network adapter off (Settings, Network and internet). Launch, play a week, close, launch again, press "Continue" | Screenshot showing the adapter off and week 2 |
+| Installer | Note the warnings while installing. Play, close, reopen and press "Continue". Run `Setup.exe` again over itself with a game in progress, then uninstall and look in `%LOCALAPPDATA%\LifeInTheFastLane` | Screenshots of the warnings, the installed version and the save folder after uninstalling |
 | WebView2 added by setup | On a Windows image that lacks the runtime, run `Setup.exe` with the network on | Screenshot of the prompt and of the game. **Unverified:** CI machines already have the runtime |
-| Developer tools | In the release build press F12 and Ctrl+Shift+I, and right-click the page | Screenshot showing nothing opened |
+| Developer tools | In the installed game press F12 and Ctrl+Shift+I, and right-click the page | Screenshot showing nothing opened |
 
 Saves are in `%LOCALAPPDATA%\LifeInTheFastLane\saves`; rename that folder first to start clean without losing it.

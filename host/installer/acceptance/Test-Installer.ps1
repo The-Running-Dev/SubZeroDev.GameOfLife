@@ -234,6 +234,18 @@ try {
     Press (Button "Load: Autosave, Week $historicalWeek*")
     Wait-Until "week $historicalWeek" { Find "Week $historicalWeek*" } | Out-Null
     Pass 'loads a save made before the installer' "week $historicalWeek"
+    # Played on from there: the week has an event waiting, which is answered, and the week is ended.
+    $next = $historicalWeek + 1
+    Press-Until 'Endure it*' { Find 'Remove*' ([Windows.Automation.ControlType]::Button) }
+    Press-Until 'End week' { Find 'Not yet' ([Windows.Automation.ControlType]::Button) }
+    Press (Button 'End week')
+    Press (Button 'Carry on')
+    $old = Wait-Until "week $next of the old game on disk" { Get-Slots | Where-Object { $_.Week -eq $next } | Select-Object -First 1 }
+    Stop-Game
+    $process = Start-Game
+    Press (Button 'Continue')
+    Wait-Until "week $next" { Find "Week $next*" } | Out-Null
+    Pass 'continues the save made before the installer' "week $historicalWeek to week $next, saved as $($old.Name), reopened at week $next"
     Stop-Game
 
     $process = Start-Game
@@ -281,7 +293,8 @@ try {
     Assert-Continues 'after a restart'
 
     # Failed installs must leave everything as it was, the installed program included.
-    Invoke-Preserving 'a failed install' {
+    # A portable zip has no installation to fail, so there is nothing to check for it.
+    if ($Installer -ne 'Portable') { Invoke-Preserving 'a failed install' {
         if ($Installer -eq 'Setup') {
             $broken = Join-Path $results 'broken-Setup.exe'
             $bytes = [IO.File]::ReadAllBytes((Get-Package $CandidateVersion Setup))
@@ -301,7 +314,7 @@ try {
         elseif ($Installer -eq 'MSI') {
             Invoke-Msi '/i' (Get-Package $CandidateVersion MSI) @('VELOPACK_INSTALLDIR="Q:\nowhere"') -ExpectFailure
         }
-    }
+    } }
     Assert-Installed $BaselineVersion
 
     Invoke-Preserving 'upgrade' { Install $CandidateVersion }

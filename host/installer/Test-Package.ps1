@@ -15,6 +15,11 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $channel = $Version.Contains('-preview.') ? 'win-preview' : 'win-stable'
 $zip = Join-Path (Resolve-Path -LiteralPath $AssetsDirectory).Path "SubZeroDev.LifeInTheFastLane-$Version-$channel-Portable.zip"
+# Uninstalling removes folders named after the app id and the pack title, so neither may be the save folder.
+$release = Get-Content (Join-Path $root '.github/release.json') -Raw | ConvertFrom-Json
+foreach ($name in 'AppId', 'PackTitle') {
+    if ($release.$name -eq 'LifeInTheFastLane') { throw "$name in .github/release.json is the save folder's name. Uninstalling would delete the saves." }
+}
 $work = Join-Path ([IO.Path]::GetTempPath()) "package-$([Guid]::NewGuid().ToString('N'))"
 function Get-Tree([string]$Folder) {
     Get-ChildItem -LiteralPath $Folder -Recurse -File | ForEach-Object {
