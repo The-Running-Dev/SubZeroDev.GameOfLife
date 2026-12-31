@@ -26,7 +26,12 @@ public partial class MainWindow : Window, IFileDialogs
                 Close();
                 return;
 #else
-                MessageBox.Show(this, $"The game could not start.\n\n{e.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                var reason = e is WebView2RuntimeNotFoundException
+                    ? "This computer does not have the Microsoft Edge WebView2 Runtime. Install it from\n"
+                        + "https://developer.microsoft.com/microsoft-edge/webview2/\n"
+                        + "and start the game again. Your saved games are not affected."
+                    : e.Message;
+                MessageBox.Show(this, $"The game could not start.\n\n{reason}", Title, MessageBoxButton.OK, MessageBoxImage.Error);
                 Close();
 #endif
             }
