@@ -89,7 +89,11 @@ function Invoke-Msi([string]$Action, [string]$Package, [string[]]$Extra = @(), [
 function Get-Entries {
     $keys = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
         'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
-    @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq $title })
+    # Entries marked as system components are not shown in Settings; Velopack's MSI hides Windows
+    # Installer's own entry that way and writes the visible one itself.
+    @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object {
+            $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq $title -and
+            -not ($_.PSObject.Properties['SystemComponent'] -and $_.SystemComponent -eq 1) })
 }
 function Get-Shortcuts {
     $folders = [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('DesktopDirectory')
@@ -122,7 +126,7 @@ function Assert-Installed([string]$Version) {
     Assert ($product -eq $Version) "The installed program is $product, not $Version."
     if ($Installer -ne 'Portable') {
         $entries = @(Get-Entries)
-        Assert ($entries.Count -eq 1) "Installed apps lists $($entries.Count) entries."
+        Assert ($entries.Count -eq 1) "Installed apps lists $($entries.Count) entries: $($entries.PSPath -join ', ')"
         Assert ($entries[0].DisplayVersion -eq $Version) "Installed apps says $($entries[0].DisplayVersion), not $Version."
         Assert (@(Get-Shortcuts).Count -ge 1) 'There is no shortcut.'
     }

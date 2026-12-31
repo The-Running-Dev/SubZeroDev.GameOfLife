@@ -19,6 +19,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request makes the older run's packages useless.
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   VERSION: ${{ inputs.version || '0.2.0' }}
   # Older than any release, only there to be upgraded from.
