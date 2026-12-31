@@ -101,7 +101,7 @@ function sourceFor({ difficulty, personality }: ClassicVariant): SimulationCampa
 
 const titleOf = ({ difficulty, personality }: ClassicVariant) => ({
   key: `stable-life.classic-${difficulty}-${personality}.title`,
-  text: `Life in the Fast Lane — Classic (${DIFFICULTIES[difficulty].name}, ${RIVALS[personality].text.split(" ")[0]})`,
+  text: `Goose in the Bus Lane — Classic (${DIFFICULTIES[difficulty].name}, ${RIVALS[personality].text.split(" ")[0]})`,
 });
 
 export const classicCatalog = (variant: ClassicVariant) => ({

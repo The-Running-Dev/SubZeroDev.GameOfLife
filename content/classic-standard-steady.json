@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "catalog": {
-    "title": "Life in the Fast Lane — Classic (Standard, Gordon)",
+    "title": "Goose in the Bus Lane — Classic (Standard, Gordon)",
     "description": "Stable Life, raced against Gordon Pell, Who Has a Plan.",
     "duration": "52 weeks",
     "contentNotice": "In development. Projects and businesses are not yet written; the rest of the scenario is authored.",
@@ -4678,8 +4678,8 @@
     "stable-life.background.office-temp.name": "Office Temp",
     "stable-life.background.overqualified-graduate.description": "A certificate, a stack of debt to match it, and a job market that has not read either.",
     "stable-life.background.overqualified-graduate.name": "Overqualified Graduate",
-    "stable-life.campaign.description": "Life in the Fast Lane — the Stable Life scenario. Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
-    "stable-life.classic-standard-steady.title": "Life in the Fast Lane — Classic (Standard, Gordon)",
+    "stable-life.campaign.description": "Goose in the Bus Lane — the Stable Life scenario. Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
+    "stable-life.classic-standard-steady.title": "Goose in the Bus Lane — Classic (Standard, Gordon)",
     "stable-life.course.high-school-equivalency.description": "Eight weeks to a piece of paper the last one should have already provided.",
     "stable-life.course.high-school-equivalency.name": "High-School Equivalency",
     "stable-life.course.night-class-supervision.description": "Two evenings a week, a whiteboard, and the beginnings of telling other people what to do.",

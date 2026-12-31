@@ -72,7 +72,7 @@ describe("Stable Life — the authoring path", () => {
     // the title — the one string not produced by the source lift — survived.
     expect(built().strings.size).toBeGreaterThan(0);
     expect(built().strings.get("stable-life.campaign.title")).toBe(
-      "Life in the Fast Lane — Stable Life",
+      "Goose in the Bus Lane — Stable Life",
     );
   });
 

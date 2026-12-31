@@ -9,8 +9,8 @@ import { CHOICE_COSTS, CUSHION, GOAL_SAVINGS, STARTING_CASH } from "./prices.js"
 const euro = (cents: number): string => `€${(cents / 100).toLocaleString("en-US")}`;
 
 export const BULGARIA_TEXT_EN: Readonly<Record<string, string>> = {
-  "stable-life.campaign.title": "Life in the Fast Lane — Sofia",
-  "stable-life.campaign.description": `Life in the Fast Lane, in Sofia. Fifty-two weeks to turn ${euro(STARTING_CASH)} and a rented room into something that survives a bad month and a government office.`,
+  "stable-life.campaign.title": "Goose in the Bus Lane — Sofia",
+  "stable-life.campaign.description": `Goose in the Bus Lane, in Sofia. Fifty-two weeks to turn ${euro(STARTING_CASH)} and a rented room into something that survives a bad month and a government office.`,
   "stable-life.scenario.name": "A Stable Life in Sofia",
   "stable-life.scenario.description": `${euro(STARTING_CASH)}, no job, basic education, a rented room, one week of food, and fifty-two weeks. Somebody will ask why you did not stay abroad. You never left.`,
   "stable-life.goal.stable-life.description": `${euro(GOAL_SAVINGS)}, a certificate, skilled work, sixty happiness, sixty health, and nothing overdue. Twelve months.`,
