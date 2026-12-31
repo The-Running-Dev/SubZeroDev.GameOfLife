@@ -89,5 +89,19 @@ for (const { file, id } of read("manifest.json").campaigns as { file: string; id
       const home = content.locations.find((l: Any) => l.id === "home");
       expect(text(home.descriptionKey)).not.toMatch(/rented|cheap|panel block|a room/i);
     });
+  
+    it("claims no hiring result for an interview, which is decided apart from it", () => {
+      const event = content.events.find((e: Any) => e.id === "event-job-interview-invitation");
+      for (const choice of event.choices) {
+        for (const { outcome } of choice.outcomes) {
+          for (const message of outcome.messages) expect(text(message.key)).not.toMatch(/\bjob\b|hired|starts on/i);
+        }
+      }
+    });
+
+    it("does not call the Recreation Area the only place that helps twice, as resting does too", () => {
+      const area = content.locations.find((l: Any) => l.id === "recreation-area");
+      expect(text(area.descriptionKey)).not.toMatch(/only place|two needs/i);
+    });
   });
 }

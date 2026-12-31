@@ -182,7 +182,7 @@ const locations: SimulationCampaignSource["locations"] = [
     name: { key: "stable-life.location.recreation-area.name", text: "Recreation Area" },
     description: {
       key: "stable-life.location.recreation-area.description",
-      text: "The only place that improves two needs at once, and the first thing a full week deletes. The goose has a bench.",
+      text: "Somewhere to exercise or to see people, and the first thing a full week deletes. The goose has a bench.",
     },
     connections: ["home", "workplace", "community-college"],
     travelTimeUnits: 1,

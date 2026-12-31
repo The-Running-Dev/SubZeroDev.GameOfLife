@@ -40,7 +40,7 @@ export const NESTED_TEXT: ReadonlyArray<{ key: string; text: string }> = Object.
   "stable-life.event.job-interview-invitation.choice.attend-interview": "Attend the interview (employability +3 if it goes well)",
   "stable-life.event.job-interview-invitation.choice.skip-interview": "Skip it",
   "stable-life.event.job-interview-invitation.outcome.attended": "The panel nods. One of them is a coat on a chair. The coat was impressed.",
-  "stable-life.event.job-interview-invitation.outcome.skipped": "The chair is interviewed instead and starts on Monday.",
+  "stable-life.event.job-interview-invitation.outcome.skipped": "The chair is interviewed instead and is very pleased with how it went.",
   "stable-life.event.landlord-inspection.choice.open-the-door": "Open the door as it is",
   "stable-life.event.landlord-inspection.choice.tidy-first": "Tidy up first (Mrs. Okafor thinks more of you: +4)",
   "stable-life.event.landlord-inspection.outcome.as-is": "Mrs. Okafor writes something down. She turns the page. She asks for more pages.",
@@ -103,6 +103,6 @@ export const NESTED_TEXT: ReadonlyArray<{ key: string; text: string }> = Object.
   "stable-life.job.termination.attendance": "You have been let go. You were absent so often that the absence has been made permanent.",
   "stable-life.event.mugging-attempt.outcome.caught": "You do not run fast enough. This is noted by all parties, and one bystander with a clipboard.",
   "stable-life.event.late-tax-filing-notice.outcome.forgotten": "The Department loses its own copy. A memo about this is also missing.",
-  "stable-life.event.job-interview-invitation.outcome.stumbled": "You are asked where you see yourself in five years. You point at the car park. You do not get the job.",
+  "stable-life.event.job-interview-invitation.outcome.stumbled": "You are asked where you see yourself in five years. You point at the car park. The interview does not go well.",
   "stable-life.job.wifi-scapegoat.requirement.management": "Being blamed at this level needs Management 45.",
 }).map(([key, text]) => ({ key, text }));
