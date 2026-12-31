@@ -113,7 +113,8 @@ function Uninstall([string]$Version) {
     switch ($Installer) {
         Setup {
             $command = @(Get-Entries)[0].QuietUninstallString
-            Invoke-Program cmd.exe @('/s', '/c', "`"$command`"") 'uninstall' | Out-Null
+            $log = Join-Path $results "uninstall-$([Guid]::NewGuid().ToString('N').Substring(0, 6)).log"
+            Invoke-Program cmd.exe @('/s', '/c', "`"$command --log `"$log`"`"") 'uninstall' | Out-Null
             Wait-Until 'the program to be removed' { -not (Test-Path -LiteralPath (Join-Path $installed 'current')) } | Out-Null
         }
         MSI { Invoke-Msi '/x' (Get-Package $Version MSI) }
@@ -345,6 +346,9 @@ catch {
         }
         catch { Write-Output 'The window could not be read.' }
     }
+    # Velopack's own logs, which say why a setup or uninstall step failed.
+    Get-ChildItem -Path $local, $env:TEMP -Recurse -Depth 2 -Filter '*velopack*.log' -ErrorAction SilentlyContinue |
+        ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $results "found-$($_.Name)") -ErrorAction SilentlyContinue }
     Set-Content (Join-Path $results 'done.txt') $report
 }
 finally {
