@@ -9,11 +9,11 @@ This file is binding for every agent session in this repo, regardless of tool or
 
 ### What this project is
 
-This repo holds **Life in the Fast Lane** — the flagship game — and nothing else: **its specs,
+This repo holds **Goose in the Bus Lane** — the flagship game — and nothing else: **its specs,
 its content, and its own client and desktop host**. The engine and the shared hosting layer are
 separate companion repos.
 
-**Life in the Fast Lane** — a satirical life-simulation game in the lineage of *Jones in the
+**Goose in the Bus Lane** — a satirical life-simulation game in the lineage of *Jones in the
 Fast Lane* (Sierra, 1990), the flagship `simulation`-kind game of the Narrative Engine. Two
 halves, both owned here:
 
@@ -31,7 +31,7 @@ repository the way `SubZeroDev.Adventures.Content` is.
   — the Narrative Engine core/API (`04-core`), the story-graph kind, MVP, and the
   `src/engine/` implementation. These are the contracts this game builds on. Much of what
   it calls "the core" (projection boundary, condition DSL, seeded RNG, tiered validation,
-  determinism harness, save/migration) was first designed in the Life in the Fast Lane
+  determinism harness, save/migration) was first designed in the Goose in the Bus Lane
   engine spec **here**.
 - **Hosting / NEaaS**: [SubZeroDev.Platform](https://github.com/The-Running-Dev/SubZeroDev.Platform).
 
@@ -59,7 +59,7 @@ number.
 | `docs/docs/games/03-game-design.md` | Mechanics, numbers, content targets, the map, the scenario |
 | `docs/docs/games/04-engine-specification.md` | Types, API, systems, testing, phases (~115 KB) |
 | `docs/docs/games/05-text-client.md` | The first client, and the instrument that proves the API |
-| `docs/docs/games/life-in-the-fast-lane.md` | **Game 1** — the `simulation` kind (Jones clone). Depth milestone; Bulgaria is its culture pack. Full spec is `docs/docs/games/01`–`05` |
+| `docs/docs/games/goose-in-the-bus-lane.md` | **Game 1** — the `simulation` kind (Jones clone). Depth milestone; Bulgaria is its culture pack. Full spec is `docs/docs/games/01`–`05` |
 | `docs/docs/games/bulgaria-adventure.md` | **Game 2** — the `story-graph` kind (make-your-own-adventure). The MVP vehicle |
 | `docs/docs/games/bulgaria.md` | Shared Bulgarian **source scenes** — used by both games, committed to neither's mechanics |
 

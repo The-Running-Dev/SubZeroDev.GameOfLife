@@ -1,6 +1,6 @@
 # Initial release — the reconciled design
 
-What the initial release of Life in the Fast Lane contains, what has to change to get there, and the order the
+What the initial release of Goose in the Bus Lane contains, what has to change to get there, and the order the
 work goes in. It reconciles the specs in `docs/docs/games/` with what the engine does today. Where this file
 and `03-game-design.md` differ, this file describes the initial release only; `03` stays the full design.
 
@@ -295,7 +295,7 @@ spends consecutive weeks doing nothing while its goals are unmet; and the same s
 | Job performance factors (`03` §6.3) | Release | until then performance follows attendance only |
 | Savings and withdrawal (vision §4.1 lists savings) | Release | needs a `withdraw_savings` action |
 | Negotiation, limited so raises cannot compound weekly | Release | content omits it until limited |
-| Text client and MCP play of this campaign; Bulgaria culture pack | Release | required by `life-in-the-fast-lane.md` |
+| Text client and MCP play of this campaign; Bulgaria culture pack | Release | required by `goose-in-the-bus-lane.md` |
 | Investment returns, performance bonus and commission | Later | no content uses them |
 | Economy movement and layoffs (`03` §15) | Later | job risk comes from missed work |
 | Skill decay; commute modifiers; damage and maintenance risk; random item breakage | Later | condition still decays and needs maintenance |
@@ -504,7 +504,9 @@ Not stored in the first release: a `ProfileStore`, so achievements are not carri
 ### Windows host
 
 A trimmed WPF and WebView2 host (.NET 10) serving the same built web app offline, with no game logic. It
-follows the patterns Hollow Moon uses. Licensing, updater, installer framework and native panels are left out.
+follows the patterns Hollow Moon uses. Licensing, updater and native panels are left out. The installer is
+packaged with Velopack, which the owner approved on 2026-12-31 for packaging only (see *Installer* below);
+the app has no update check, download or `UpdateManager`.
 
 - The app loads only its bundled files, from a virtual host name. No development server.
 - Navigation and resource requests outside that origin, new windows, downloads and permission requests are
@@ -518,6 +520,19 @@ follows the patterns Hollow Moon uses. Licensing, updater, installer framework a
 
 Hollow Moon is private and this repository is public, so the host is **written for this game, not copied**.
 Copying its code would publish it, which only the owner can allow.
+
+### Installer
+
+`Setup.exe` (the primary one), a per-user MSI and a portable zip, self-contained for 64-bit Windows, built
+with the shared SubZeroDev.Automation release scripts from `.github/release.json`. The app id is
+`SubZeroDev.GooseInTheBusLane`. Its install folder is separate from the saves in
+`%LOCALAPPDATA%\GooseInTheBusLane`, which no install, upgrade or uninstall step may change. Neither the app id
+nor the display name may ever be `GooseInTheBusLane` or `LifeInTheFastLane`: Velopack removes folders of those
+names, and they hold saves. When the folder does not exist yet, the first start copies everything from
+`%LOCALAPPDATA%\LifeInTheFastLane`, where the game saved under its former name, and never changes that folder.
+An interrupted copy is started again, and a folder that already holds anything is never written over. The WebView2
+Runtime is a prerequisite that setup adds when it can. Publication is a separate, manual step that needs the
+owner's approval and a release tag at the built commit.
 
 A save exported from one client loads in the other. Hollow Moon's host was read and not run.
 

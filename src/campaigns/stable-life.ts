@@ -1,5 +1,5 @@
 /**
- * "Stable Life" — the first scenario of Life in the Fast Lane.
+ * "Stable Life" — the first scenario of Goose in the Bus Lane.
  *
  * **This is a seed, not the game.** It exists so the authoring path in this repository is
  * proven end to end: the spec set here builds a `SimulationCampaignSource`, the engine's
@@ -3257,7 +3257,7 @@ const opportunities: SimulationCampaignSource["opportunities"] = [
 export const stableLifeSource: SimulationCampaignSource = {
   description: {
     key: "stable-life.campaign.description",
-    text: "Life in the Fast Lane — the Stable Life scenario. Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
+    text: "Goose in the Bus Lane — the Stable Life scenario. Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
   },
 
   jobs,
@@ -3275,7 +3275,7 @@ export const stableLifeSource: SimulationCampaignSource = {
   goals,
   scenarios,
   difficulties,
-  // Engine W101 made both required. Life in the Fast Lane authors no projects or
+  // Engine W101 made both required. Goose in the Bus Lane authors no projects or
   // businesses yet, so both are empty — the same declaration the engine's own
   // simulation campaigns make.
   projects: [],
@@ -3340,7 +3340,7 @@ export const stableLifeSource: SimulationCampaignSource = {
 
 const CAMPAIGN_TITLE = {
   key: "stable-life.campaign.title",
-  text: "Life in the Fast Lane — Stable Life",
+  text: "Goose in the Bus Lane — Stable Life",
 };
 
 /**
@@ -3375,7 +3375,7 @@ export const stableLifeMigration = {
 };
 
 export const stableLifeCatalog = {
-  title: "Life in the Fast Lane — Stable Life",
+  title: "Goose in the Bus Lane — Stable Life",
   description:
     "Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
   duration: "52 weeks",

@@ -1,8 +1,8 @@
-# Life in the Fast Lane — Vision
+# Goose in the Bus Lane — Vision
 
 **Document status:** Initial specification, restructured
 **Project stage:** Engine design
-**Working title:** Life in the Fast Lane
+**Working title:** Goose in the Bus Lane
 
 > **Scope of this document**
 > Why this game exists, what it is trying to feel like, what it deliberately is not,
@@ -17,7 +17,7 @@
 
 ## 1. Project Summary
 
-Life in the Fast Lane is a satirical life-simulation game in which the player attempts to build a successful life while managing limited time, money, education, employment, housing, health, stress, happiness, relationships, possessions, and unpredictable events.
+Goose in the Bus Lane is a satirical life-simulation game in which the player attempts to build a successful life while managing limited time, money, education, employment, housing, health, stress, happiness, relationships, possessions, and unpredictable events.
 
 The player begins with limited resources, weak qualifications, basic housing, and a set of personal goals. Each game week, the player allocates a finite amount of time among work, education, job hunting, shopping, rest, relationships, projects, and other activities.
 

@@ -131,7 +131,7 @@ export function TownScene({className}: {className?: string}): ReactNode {
       viewBox="0 0 1600 640"
       preserveAspectRatio="xMidYMax slice"
       role="img"
-      aria-label="A small town street. A red car has stopped in the fast lane because a goose is standing in it.">
+      aria-label="A small town street. A red car has stopped in the bus lane because a goose is standing in it.">
       <circle cx="1290" cy="112" r="58" fill={c('sun')} />
       <Cloud x={960} y={64} />
       <Cloud x={1390} y={150} s={0.8} />

@@ -1,4 +1,4 @@
-# Life in the Fast Lane — Reference Text Client
+# Goose in the Bus Lane — Reference Text Client
 
 **Document status:** Initial specification
 **Package:** `packages/clients/text`

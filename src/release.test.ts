@@ -16,14 +16,59 @@ import { entries, exportContent } from "../scripts/export-content.js";
 const releases = fileURLToPath(new URL("../releases", import.meta.url));
 const read = (file: string) => JSON.parse(readFileSync(path.join(releases, file), "utf8"));
 
-/** Written here a second time, so a published record cannot change without this file changing. */
-const PUBLISHED: Release[] = [
+/** Stable Life's record sits at the top of its version's folder, every other campaign's in a folder of its id. */
+const FIRST_CAMPAIGN = "life-in-the-fast-lane-stable-life";
+const folderOf = ({ version, id }: Build) => (id === FIRST_CAMPAIGN ? version : `${version}/${id}`);
+const ENGINE_0_2_0 = "d5f1cf3a900b8403f2acb466b774d7e8cebb5f59";
+
+/** Written here a second time, so a kept record cannot change without this file changing. */
+const RECORDS: Build[] = [
   {
+    id: FIRST_CAMPAIGN,
     version: "0.1.0",
     engineCommit: "b7f9925f260959ec02fa874555a45482eb63ab49",
     digest: "sha-256:e05c663ec7fccebd424aa9bcfc4d23206c874bb444dd5167606deb4d1a7120a1",
   },
+  {
+    id: "life-in-the-fast-lane-stable-life",
+    version: "0.2.0",
+    engineCommit: ENGINE_0_2_0,
+    digest: "sha-256:f35fc20529d4eb95e9e692778d936d2116f260ee014958da1f8ca31b11fef72a",
+  },
+  {
+    id: "life-in-the-fast-lane-classic-standard-steady",
+    version: "0.2.0",
+    engineCommit: ENGINE_0_2_0,
+    digest: "sha-256:d64544062d1999a19bc7a325068e4ad20e1a8cdaaee441a1a1dc6f1a57b7957a",
+  },
+  {
+    id: "life-in-the-fast-lane-classic-standard-climber",
+    version: "0.2.0",
+    engineCommit: ENGINE_0_2_0,
+    digest: "sha-256:f61c78ae2d15244cd6cb0ca58120720cda40568cf5b7baade6eaaac1a96279f7",
+  },
+  {
+    id: "life-in-the-fast-lane-classic-hard-steady",
+    version: "0.2.0",
+    engineCommit: ENGINE_0_2_0,
+    digest: "sha-256:680ffeeb26bff634d88fdc4a8062d591f624c7b850c9ebdf1f8d9c7046644d2e",
+  },
+  {
+    id: "life-in-the-fast-lane-classic-hard-climber",
+    version: "0.2.0",
+    engineCommit: ENGINE_0_2_0,
+    digest: "sha-256:6b432f48406ea1314338e90fa5fe26aa2cf25ce10d09e141ad9ca82946cec70a",
+  },
+  {
+    id: "life-in-the-fast-lane-bulgaria",
+    version: "0.2.0",
+    engineCommit: ENGINE_0_2_0,
+    digest: "sha-256:a217cbada6c3a0f7b8923d1907794b696753154ff6124da34ab714a1a0b4134c",
+  },
 ];
+/** What `release.json` holds: the folder, not the file, names the campaign. */
+const releaseOf = ({ version, engineCommit, digest }: Build): Release => ({ version, engineCommit, digest });
+const versionsOf = (records: Build[]) => [...new Set(records.map((r) => r.version))].sort();
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -39,20 +84,25 @@ async function withContent(run: (folder: string) => void): Promise<void> {
 }
 
 describe("releases", () => {
-  it("keeps every published record as it was, with a save that replays", async () => {
-    expect(readdirSync(releases).sort()).toEqual(PUBLISHED.map((r) => r.version));
-    for (const release of PUBLISHED) {
-      expect(read(`${release.version}/release.json`)).toEqual(release);
-      expect(await refusals(release), release.version).toEqual([]);
+  it("keeps every record as it was, with a save that replays", async () => {
+    expect(readdirSync(releases).sort()).toEqual(versionsOf(RECORDS));
+    for (const record of RECORDS) {
+      expect(read(`${folderOf(record)}/release.json`)).toEqual(releaseOf(record));
+      expect(await refusals(record), `${record.version} ${record.id}`).toEqual([]);
+    }
+    for (const version of versionsOf(RECORDS)) {
+      const folders = readdirSync(path.join(releases, version), { withFileTypes: true }).filter((entry) => entry.isDirectory());
+      const recorded = RECORDS.filter((r) => r.version === version && r.id !== FIRST_CAMPAIGN).map((r) => r.id);
+      expect(folders.map((entry) => entry.name).sort(), version).toEqual(recorded.sort());
     }
   });
 
   it("refuses to publish a version with no record", async () => {
-    expect(await refusals({ ...PUBLISHED[0]!, version: "9.9.9" })).toHaveLength(3);
+    expect(await refusals({ ...RECORDS[0]!, version: "9.9.9" })).toHaveLength(3);
   });
 
   it("S5: refuses a changed engine or content under a published version", async () => {
-    const [published] = PUBLISHED as [Release];
+    const [published] = RECORDS as [Build];
     expect(await refusals({ ...published, engineCommit: "0".repeat(40) })).toEqual(["the engine commit differs from the published one"]);
     expect(await refusals({ ...published, digest: "sha-256:0" })).toEqual(["the content differs from the published content"]);
   });
@@ -65,20 +115,20 @@ describe("releases", () => {
       const edited = read("0.1.0/campaign.json");
       edited.campaign.content.scenarios[0].startingCashCents += 1;
       writeFileSync(file, JSON.stringify(edited));
-      expect(await refusals(PUBLISHED[0]!, copy)).toContain("the kept campaign is not the one the record names");
+      expect(await refusals(RECORDS[0]!, copy)).toContain("the kept campaign is not the one the record names");
       cpSync(path.join(releases, "0.1.0", "campaign.json"), file);
 
       const save = path.join(copy, "0.1.0", "save.json");
       const unreplayable = ["the kept save does not load and replay on the kept campaign"];
       writeFileSync(save, "garbage");
-      expect(await refusals(PUBLISHED[0]!, copy)).toEqual(unreplayable);
+      expect(await refusals(RECORDS[0]!, copy)).toEqual(unreplayable);
       const altered = read("0.1.0/save.json");
       altered.state.kindState.calendar.currentWeek += 1;
       writeFileSync(save, JSON.stringify(altered));
-      expect(await refusals(PUBLISHED[0]!, copy)).toEqual(unreplayable);
+      expect(await refusals(RECORDS[0]!, copy)).toEqual(unreplayable);
 
       rmSync(file);
-      expect(await refusals(PUBLISHED[0]!, copy)).toEqual(["0.1.0 has no campaign.json"]);
+      expect(await refusals(RECORDS[0]!, copy)).toEqual(["0.1.0 has no campaign.json"]);
     } finally {
       rmSync(copy, { recursive: true, force: true });
     }
@@ -148,16 +198,16 @@ describe("releases", () => {
       expect(unrecorded.status).toBe(1);
       expect(unrecorded.stderr).toContain(`release refused: ${first.version} has no release.json`);
 
-      const folderOf = (id: string) => path.join(scratch, first.version, id === first.id ? "" : id);
+      const scratchFolder = (id: string) => path.join(scratch, first.version, id === first.id ? "" : id);
       for (const [index, { id, version, engineCommit, digest }] of builds.entries()) {
         const exported = path.join(scratch, "content", entries[index]!.file);
         const { layer, save, endWeek } = host(JSON.parse(readFileSync(exported, "utf8")));
         const { sessionId } = await layer.createSession({ campaignId: id, seed: "release" });
         await endWeek(sessionId);
-        mkdirSync(folderOf(id), { recursive: true });
-        writeFileSync(path.join(folderOf(id), "release.json"), JSON.stringify({ version, engineCommit, digest }));
-        cpSync(exported, path.join(folderOf(id), "campaign.json"));
-        writeFileSync(path.join(folderOf(id), "save.json"), await save(sessionId));
+        mkdirSync(scratchFolder(id), { recursive: true });
+        writeFileSync(path.join(scratchFolder(id), "release.json"), JSON.stringify({ version, engineCommit, digest }));
+        cpSync(exported, path.join(scratchFolder(id), "campaign.json"));
+        writeFileSync(path.join(scratchFolder(id), "save.json"), await save(sessionId));
       }
       const complete = run(path.join(scratch, "content"));
       expect(complete.stderr).toBe("");
@@ -166,7 +216,7 @@ describe("releases", () => {
 
       // One campaign that moved stops the publish, and is named.
       const last = builds.at(-1)!;
-      writeFileSync(path.join(folderOf(last.id), "release.json"), JSON.stringify({ ...last, engineCommit: "0".repeat(40) }));
+      writeFileSync(path.join(scratchFolder(last.id), "release.json"), JSON.stringify({ ...last, engineCommit: "0".repeat(40) }));
       const moved = run(path.join(scratch, "content"));
       expect(moved.status).toBe(1);
       expect(moved.stderr).toContain(`release refused: the engine commit differs from the published one (${last.id})`);
@@ -182,23 +232,32 @@ describe("releases", () => {
     expect(workflow.indexOf("npm run release:check")).toBeGreaterThan(check);
   });
 
-  it("holds the development version to the record, once it has one", async () => {
+  it("holds each campaign of this build to its record, once it has one", async () => {
     for (const build of currentBuild()) {
-      if (PUBLISHED.some((r) => r.version === build.version)) expect(await refusals(build)).toEqual([]);
-      else expect(await refusals(build)).not.toEqual([]);
+      if (RECORDS.some((r) => r.version === build.version && r.id === build.id)) expect(await refusals(build), build.id).toEqual([]);
+      else expect(await refusals(build), build.id).not.toEqual([]);
     }
   });
 
-  it("S7: loads every kept save in this build", async () => {
-    const kept = [
+  it("S7: loads every kept save in this build", { timeout: 60_000 }, async () => {
+    const stableLife = [
       new URL("./campaigns/fixtures/stable-life-0.1.0.save.json", import.meta.url),
-      ...PUBLISHED.map(({ version }) => new URL(`../releases/${version}/save.json`, import.meta.url)),
-    ];
-    for (const file of kept) {
-      const { load, view } = host();
-      const bytes = readFileSync(file, "utf8");
-      const loaded = await view(await load(bytes));
-      expect(loaded.calendar.currentWeek, file.pathname).toBe(JSON.parse(bytes).state.kindState.calendar.currentWeek);
+      new URL("../releases/0.1.0/save.json", import.meta.url),
+    ].map((file) => ({ file, id: FIRST_CAMPAIGN }));
+    const later = RECORDS.filter((r) => r.version !== "0.1.0")
+      .map((r) => ({ file: new URL(`../releases/${folderOf(r)}/save.json`, import.meta.url), id: r.id }));
+    const folder = mkdtempSync(path.join(tmpdir(), "content-"));
+    try {
+      await exportContent(entries, folder);
+      const exported = new Map(currentBuild(folder).map(({ id }, index) => [id, path.join(folder, entries[index]!.file)]));
+      for (const { file, id } of [...stableLife, ...later]) {
+        const { load, view } = host(JSON.parse(readFileSync(exported.get(id)!, "utf8")));
+        const bytes = readFileSync(file, "utf8");
+        const loaded = await view(await load(bytes));
+        expect(loaded.calendar.currentWeek, file.pathname).toBe(JSON.parse(bytes).state.kindState.calendar.currentWeek);
+      }
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
     }
   });
 });

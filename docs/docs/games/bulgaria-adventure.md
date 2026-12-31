@@ -6,7 +6,7 @@
 **Code:** none yet
 
 > One of two games this repo is building on the narrative engine. The other is
-> [`life-in-the-fast-lane.md`](life-in-the-fast-lane.md). They share only the Bulgarian
+> [`goose-in-the-bus-lane.md`](goose-in-the-bus-lane.md). They share only the Bulgarian
 > setting and the deadpan voice — see `engine/01-vision.md` § 1 @ `bc74a62a2a0a57c5fd82f337712868b6877bbc6a`.
 
 ---

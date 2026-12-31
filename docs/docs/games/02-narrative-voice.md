@@ -1,4 +1,4 @@
-# Life in the Fast Lane — Narrative Direction: The Voice of the World
+# Goose in the Bus Lane — Narrative Direction: The Voice of the World
 
 **Document status:** Initial direction
 **Project stage:** Engine design

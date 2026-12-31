@@ -1,6 +1,6 @@
 # SubZeroDev.GameOfLife
 
-**Life in the Fast Lane** — a satirical weekly life-sim in the lineage of *Jones in the
+**Goose in the Bus Lane** — a satirical weekly life-sim in the lineage of *Jones in the
 Fast Lane* (Sierra, 1990). The **game specs** for the flagship `simulation`-kind game of
 the Narrative Engine.
 
@@ -14,7 +14,7 @@ the Narrative Engine.
 
 | Path | What |
 |---|---|
-| [`docs/docs/games/`](docs/docs/games/) | The game specs — the full Life in the Fast Lane spec (`01`–`05`), the game catalog, and the shared Bulgarian source scenes |
+| [`docs/docs/games/`](docs/docs/games/) | The game specs — the full Goose in the Bus Lane spec (`01`–`05`), the game catalog, and the shared Bulgarian source scenes |
 | `docs/` | The docs are a Docusaurus site; `docs/docs/` is its content root |
 | [`docs.ps1`](docs.ps1) | Build & serve the docs site |
 | [`CLAUDE.md`](CLAUDE.md), [`agent.md`](agent.md) | Working instructions and hard-won lessons for anyone (human or agent) on this project |

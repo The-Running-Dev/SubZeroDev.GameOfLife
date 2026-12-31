@@ -1,4 +1,4 @@
-# Life in the Fast Lane — Game Design
+# Goose in the Bus Lane — Game Design
 
 **Document status:** Revision 5 — location map, voice-gap mechanisms, opportunity
 lifecycle

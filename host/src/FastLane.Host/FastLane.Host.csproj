@@ -4,15 +4,24 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <AssemblyName>LifeInTheFastLane</AssemblyName>
+    <AssemblyName>GooseInTheBusLane</AssemblyName>
     <!-- A test build may be driven over remote debugging and pointed at a scratch data folder. -->
     <DefineConstants Condition="'$(TestBuild)' == 'true'">$(DefineConstants);TEST_BUILD</DefineConstants>
+    <!-- The entry point is Program.cs, so Velopack runs before WPF does. -->
+    <StartupObject>FastLane.Host.Program</StartupObject>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Product>Goose in the Bus Lane</Product>
+    <Company>SubZeroDev</Company>
     <ClientDist>$(MSBuildThisFileDirectory)../../../client/dist</ClientDist>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <!-- Keep in step with vpk in .config/dotnet-tools.json. -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
     <ProjectReference Include="../FastLane.Host.Core/FastLane.Host.Core.csproj" />
     <Content Include="$(ClientDist)/**/*" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Written by host/installer/Build-Installer.ps1: the commits and tools a package was built from. -->
+    <Content Include="$(MSBuildThisFileDirectory)../../build-info.json" Link="build-info.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('$(MSBuildThisFileDirectory)../../build-info.json')" />
   </ItemGroup>
   <Target Name="RequireClientBuild" BeforeTargets="Build">
     <Error Condition="!Exists('$(ClientDist)/index.html')" Text="Build the web client first: npm --prefix client run build" />

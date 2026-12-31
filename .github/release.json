@@ -1,0 +1,17 @@
+{
+  "SchemaVersion": 1,
+  "AppId": "SubZeroDev.GooseInTheBusLane",
+  "MainExe": "GooseInTheBusLane.exe",
+  "ReleaseRepository": "The-Running-Dev/SubZeroDev.GameOfLife",
+  "Icon": "host/src/FastLane.Host/app.ico",
+  "PackTitle": "Goose in the Bus Lane",
+  "InstallLocation": "PerUser",
+  "VelopackFramework": "webview2",
+  "Publish": [
+    {
+      "Project": "host/src/FastLane.Host/FastLane.Host.csproj",
+      "Properties": ["TestBuild=false"]
+    }
+  ],
+  "RequiredFiles": ["wwwroot/index.html", "build-info.json"]
+}

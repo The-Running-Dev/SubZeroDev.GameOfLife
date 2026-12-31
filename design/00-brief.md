@@ -1,4 +1,4 @@
-# Brief — Life in the Fast Lane
+# Brief — Goose in the Bus Lane
 
 > Written by me, not by a model. A model may interrogate it (`/brief-check`) but not author it.
 
@@ -82,7 +82,7 @@ Additionally, out of scope for this repository permanently:
   engine, with the AI rival, and it qualifies for release under [`40-initial-release.md`](40-initial-release.md) §7: every
   required check passed or waived by name by the owner.
 
-And for the game itself, `docs/docs/games/life-in-the-fast-lane.md` § *Definition of Done* is
+And for the game itself, `docs/docs/games/goose-in-the-bus-lane.md` § *Definition of Done* is
 authoritative and is not restated here. One line is this repository's rather than the engine's:
 the campaign JSON under `content/` is built from `src/campaigns/`, matches it on every run, and
 is what a host fetches.

@@ -1,4 +1,4 @@
-# Design — Life in the Fast Lane
+# Design — Goose in the Bus Lane
 
 Derived from [`00-brief.md`](00-brief.md). This document designs **two systems**, and neither of
 them is the game or the engine. The third, the game's clients, is designed in
@@ -714,7 +714,7 @@ separate choice.
 
 ### 6. A committed export checked by regeneration, rejected for building on demand
 
-**Chosen, and already decided** — `90-decisions.md` (2026-08-30, *Life in the Fast Lane's campaign
+**Chosen, and already decided** — `90-decisions.md` (2026-08-30, *Goose in the Bus Lane's campaign
 content is owned in this repository*) adopted the build-then-export shape with committed JSON and a
 clean-check gate. It is restated here because *Data model* rests on it, and because a reader will
 otherwise ask why one system in this repository refuses a derived copy while the other commits one.
@@ -835,7 +835,7 @@ because a count was reached.*
 
 **3. Is the second game's content in scope for this repository?** `docs/docs/games/` carries the
 spec for `bulgaria-adventure.md`, a `story-graph` game, and the shared Bulgarian source scenes both
-games draw on. The 2026-08-30 ownership decision reasoned only about Life in the Fast Lane, and its
+games draw on. The 2026-08-30 ownership decision reasoned only about Goose in the Bus Lane, and its
 argument — that a spec set and its content are one artifact seen twice — applies just as well to
 Game 2's spec, which is also here. Against that: the ecosystem already has
 `SubZeroDev.Adventures.Content` owning story-graph campaigns, and the exporter names one kind
@@ -843,7 +843,7 @@ today, though the catalog and the manifest are plural and would carry a second c
 complaint. The answer changes what the exporter's kind handling must become, and whether the shared
 Bulgarian scenes have a home in this tree. *Recommendation: keep Game 2's content out, and record
 that as a decision rather than leaving it implied by absence — the ownership decision's reasoning
-was about the flagship, and the brief says this repository holds Life in the Fast Lane "and nothing
+was about the flagship, and the brief says this repository holds Goose in the Bus Lane "and nothing
 else".*
 
 ## Settled questions

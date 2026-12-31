@@ -992,3 +992,31 @@ Rejected: removing the weekly fall of stress, which works and changes more of th
 Rejected: a second copy of the campaign for Sofia, which would drift from Stable Life; engine support for packs, which content alone does not need.
 Not settled: Sofia's prices are partly estimates. Three `campaign.*` strings would collide if a second pack used another currency. The scripted player is not a person.
 Reversibility: cheap
+
+### 2026-12-31 — A Windows installer, packaged with Velopack and nothing else from it
+
+Context: The installer is required for the first release and was to follow the owner's other apps, which all package with Velopack; Velopack had been left out of scope for the client.
+Chosen: The owner approved Velopack as the packaging tool, with the shared SubZeroDev.Automation scripts at a pinned commit. Setup.exe, per-user MSI and portable zip, self-contained, app id `SubZeroDev.LifeInTheFastLane`, unsigned acceptance builds, releases in this repository. New dependencies: the `Velopack` package in the host and the `vpk` build tool, both 1.2.161. The approval does not extend to automatic updating.
+Rejected: Inno Setup or a WiX MSI, which avoid Velopack but add a second packaging convention and scripts to maintain; the shared updater, which adds signing keys, a feed and network use to an offline game.
+Not settled: whether public releases are code-signed.
+Reversibility: expensive once players have installed it
+
+### 2026-12-31 — 0.2.0 has release records before it is published
+Context: The owner asked for the 0.2.0 records of all six campaigns as part of preparing the Windows installer. This replaces "0.2.0 has no record until it is published" in the entry of 2026-12-28 on `releases/`.
+Chosen: `releases/0.2.0/` holds Stable Life's record, with one folder for each other campaign, and `generate.mjs` there says how the saves were made. The records do not publish anything: publication still needs the owner's approval. Until 0.2.0 is published a change to a campaign or to the engine pin means making its records again; after that they are never regenerated.
+Rejected: a new version for each change before publication, which would number builds nobody received.
+Reversibility: cheap until published
+
+### 2026-12-31 — The game is named Goose in the Bus Lane
+Context: The owner never chose "Life in the Fast Lane" and picked a new name before anything was published. Earlier entries keep the old one.
+Chosen: "Goose in the Bus Lane" wherever a player or reader sees the name: the window, `GooseInTheBusLane.exe`, app id `SubZeroDev.GooseInTheBusLane`, package title, shortcuts, icon, clients, release notes and current documents. The owner also renamed the save folder, to
+`%LOCALAPPDATA%\GooseInTheBusLane`: the first start copies the former folder and never changes it. Campaign ids, the browser database name, the `fastlane.local` origin and internal project names stay, because saves and history depend on them.
+Rejected: renaming those internal names too, which would strand existing saves or buy nothing a player sees.
+Reversibility: cheap until published, expensive after
+
+### 2026-12-31 — Publication stays off until the shared publisher can verify the release tag
+Context: The owner's review found that the release guard showed neither that the tag could not move nor that anyone had approved the run, and that the shared `Publish-Release.ps1` publishes its draft without checking the tag.
+Chosen: The guard refuses anything it cannot see: a ruleset bypass list that is absent or not empty, administrator bypass of the `release` environment, a run without an authorised approval, a package no acceptance job installed, and a publisher without `-ExpectedCommit`. The last keeps publication off until SubZeroDev.Automation changes, which needs the owner's approval.
+Rejected: wrapping `gh` to add the checks around the shared script, a second publication path to maintain; an administration credential in the publish job, far more access than publishing needs.
+Not settled: the workflow token is not shown bypass lists, so how the owner wants that evidenced is still to decide.
+Reversibility: cheap
