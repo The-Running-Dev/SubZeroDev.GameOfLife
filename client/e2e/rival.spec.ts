@@ -28,7 +28,7 @@ test("Classic is chosen in two choices, with the advantages said before the star
   await page.getByRole("button", { name: "New game" }).click();
   const card = page.getByRole("region", { name: "Rival" });
   await expect(card.getByRole("heading", { name: VIVIAN })).toBeVisible();
-  await expect(card).toContainText("Still in the race.");
+  await expect(card).toContainText("Still in the race, and looking pleased about it.");
   await expect(card).toContainText(/Milestones\d+ of \d+/);
   await expect(card).toContainText("Cooking +30, Programming +30, Discipline +30");
   await expect(card.getByRole("listitem").first()).toContainText(/not yet|achieved/);
@@ -71,7 +71,7 @@ test("the rival finishing first is said as that", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
   await expect(page.getByRole("dialog")).toContainText("Your rival got there first.");
   await page.getByRole("button", { name: "Carry on" }).click();
-  await expect(page.getByRole("heading", { name: `${rival} got there first.` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${rival} got there first and would like you to see the certificate.` })).toBeVisible();
   await expect(page.getByRole("region", { name: "Rival" })).toContainText("Has reached every goal.");
   // The week that ended the game is said beside the ending, and still after opening the save again.
   const ending = page.locator("section", { has: page.locator("#ending") });

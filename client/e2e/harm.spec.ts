@@ -10,10 +10,10 @@ const recorded = JSON.parse(readFileSync(new URL("../test/fixtures/before-harm.j
 
 const SAYS: Record<string, string> = {
   "event-winter-flu": "Winter Flu: it costs you 10 health and 4 energy.",
-  "event-dental-emergency": "Dental Emergency: the toothache costs you 6 health.",
+  "event-dental-emergency": "The Tooth Resigns: the toothache costs you 6 health.",
   "event-boiler-gives-up": "The Boiler Gives Up: the cold costs you 4 health.",
   "event-friend-needs-a-favor": "A Friend Needs a Favor: the thought of saying no costs you 4 happiness.",
-  "event-appliance-breaks": "The Fridge Dies: losing it costs you 3 happiness.",
+  "event-appliance-breaks": "The Fridge Passes On: losing it costs you 3 happiness.",
 };
 
 /** event, a sentence on its card, then each answer and what it says it brings */

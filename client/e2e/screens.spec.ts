@@ -41,8 +41,8 @@ test("the player finishing first wins the race", async ({ page }) => {
   await open(page, "win");
   await endWeek(page);
   await carryOn(page);
-  await expect(page.locator("#ending")).toHaveText("You made it.");
-  await expect(page.getByRole("region", { name: "Rival" })).toContainText("Still in the race.");
+  await expect(page.locator("#ending")).toHaveText("You made it. A goose looks over your papers, finds nothing wrong, and is visibly annoyed.");
+  await expect(page.getByRole("region", { name: "Rival" })).toContainText("Still in the race, and looking pleased about it.");
   await sound(page);
 });
 

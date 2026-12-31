@@ -138,7 +138,7 @@ const locations: SimulationCampaignSource["locations"] = [
     name: { key: "stable-life.location.workplace.name", text: "Workplace" },
     description: {
       key: "stable-life.location.workplace.description",
-      text: "Wherever the current job happens. Indistinguishable from the last one.",
+      text: "Wherever the current job happens. Indistinguishable from the last one, down to the mug.",
     },
     connections: ["home", "market", "recreation-area"],
     travelTimeUnits: 1,
@@ -149,7 +149,7 @@ const locations: SimulationCampaignSource["locations"] = [
     name: { key: "stable-life.location.market.name", text: "Market" },
     description: {
       key: "stable-life.location.market.description",
-      text: "Groceries, and the difference between the basic shop and the poor-quality one.",
+      text: "Groceries, and the difference between the basic shop and the poor-quality one. The cabbages know which you are.",
     },
     connections: ["home", "workplace", "bank"],
     travelTimeUnits: 1,
@@ -160,7 +160,7 @@ const locations: SimulationCampaignSource["locations"] = [
     name: { key: "stable-life.location.bank.name", text: "Bank" },
     description: {
       key: "stable-life.location.bank.description",
-      text: "Two hops from Home, which is exactly as far as money should be.",
+      text: "Two hops from Home, which is exactly as far as money should be. The pens are chained for their own safety.",
     },
     connections: ["market", "employment-office"],
     travelTimeUnits: 1,
@@ -171,7 +171,7 @@ const locations: SimulationCampaignSource["locations"] = [
     name: { key: "stable-life.location.employment-office.name", text: "Employment Office" },
     description: {
       key: "stable-life.location.employment-office.description",
-      text: "Where work is looked for, which is not the same as where work is found.",
+      text: "Where work is looked for, which is not the same as where work is found. A plant has been waiting since spring.",
     },
     connections: ["home", "bank", "department-of-forms"],
     travelTimeUnits: 1,
@@ -182,7 +182,7 @@ const locations: SimulationCampaignSource["locations"] = [
     name: { key: "stable-life.location.recreation-area.name", text: "Recreation Area" },
     description: {
       key: "stable-life.location.recreation-area.description",
-      text: "The only place that improves two needs at once, and the first thing a full week deletes.",
+      text: "The only place that improves two needs at once, and the first thing a full week deletes. The goose has a bench.",
     },
     connections: ["home", "workplace", "community-college"],
     travelTimeUnits: 1,
@@ -193,7 +193,7 @@ const locations: SimulationCampaignSource["locations"] = [
     name: { key: "stable-life.location.community-college.name", text: "Community College" },
     description: {
       key: "stable-life.location.community-college.description",
-      text: "Two hops from Home. §16.2.1 notes its travel cost is the first lever to move if the certificate path proves impossible rather than merely hard.",
+      text: "Two hops from Home. The vending machine has tenure.",
     },
     connections: ["recreation-area", "department-of-forms"],
     travelTimeUnits: 1,
@@ -204,7 +204,7 @@ const locations: SimulationCampaignSource["locations"] = [
     name: { key: "stable-life.location.department-of-forms.name", text: "Department of Forms" },
     description: {
       key: "stable-life.location.department-of-forms.description",
-      text: "Enter cost 2, two hops from Home. You have to genuinely want that form.",
+      text: "Two hops from Home, and slow to get into. You have to genuinely want that form.",
     },
     connections: ["employment-office", "community-college"],
     travelTimeUnits: 2,
@@ -240,7 +240,7 @@ const housing: SimulationCampaignSource["housing"] = [
     name: { key: "stable-life.housing.rented-room.name", text: "Rented Room" },
     description: {
       key: "stable-life.housing.rented-room.description",
-      text: "The cheapest housing tier. It is a room, and it is rented, and the description has now told you everything it has.",
+      text: "It is a room, and it is rented. The window faces another window, which is also not doing well.",
     },
     upfrontCostCents: 0,
     weeklyCostCents: DOLLARS(95),
@@ -264,7 +264,7 @@ const housing: SimulationCampaignSource["housing"] = [
     name: { key: "stable-life.housing.cheap-studio.name", text: "Cheap Studio" },
     description: {
       key: "stable-life.housing.cheap-studio.description",
-      text: "One room, but it is the whole apartment, and nobody else's name is on the lease.",
+      text: "One room, but it is the whole apartment, and you may argue with all of it.",
     },
     upfrontCostCents: DOLLARS(100),
     weeklyCostCents: DOLLARS(150),
@@ -288,7 +288,7 @@ const housing: SimulationCampaignSource["housing"] = [
     name: { key: "stable-life.housing.decent-apartment.name", text: "Decent Apartment" },
     description: {
       key: "stable-life.housing.decent-apartment.description",
-      text: "Enough rooms that guests no longer have to guess which pile is furniture.",
+      text: "Enough rooms that guests no longer have to guess which pile is furniture. One room has not been explained.",
     },
     upfrontCostCents: DOLLARS(400),
     weeklyCostCents: DOLLARS(260),
@@ -312,7 +312,7 @@ const housing: SimulationCampaignSource["housing"] = [
     name: { key: "stable-life.housing.house.name", text: "House" },
     description: {
       key: "stable-life.housing.house.description",
-      text: "Four walls, times more than one, and a lawn nobody asked for.",
+      text: "Four walls, several times over, and a lawn with opinions about you.",
     },
     upfrontCostCents: DOLLARS(800),
     weeklyCostCents: DOLLARS(420),
@@ -366,7 +366,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.groceries-poor.name", text: "Bargain-Bin Groceries" },
     description: {
       key: "stable-life.item.groceries-poor.description",
-      text: "Cheaper, and it shows. Full all the same, eventually regretted.",
+      text: "Cheaper, and it shows. Full all the same, eventually regretted. One tin has no label and will not say.",
     },
     category: "food",
     purchasePriceCents: DOLLARS(25),
@@ -385,7 +385,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.work-uniform.name", text: "Work Uniform" },
     description: {
       key: "stable-life.item.work-uniform.description",
-      text: "Looks the part, and now that's worth something.",
+      text: "Looks the part, and will do so with or without you in it.",
     },
     category: "clothing",
     purchasePriceCents: DOLLARS(60),
@@ -403,7 +403,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.secondhand-coat.name", text: "Secondhand Coat" },
     description: {
       key: "stable-life.item.secondhand-coat.description",
-      text: "Someone else's winter, worn a second time — and still presentable.",
+      text: "Someone else's winter, worn a second time. The pockets remember a bus ticket.",
     },
     category: "clothing",
     purchasePriceCents: DOLLARS(22),
@@ -423,7 +423,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.secondhand-mattress.name", text: "Secondhand Mattress" },
     description: {
       key: "stable-life.item.secondhand-mattress.description",
-      text: "An improvement over the floor, which was the previous mattress.",
+      text: "An improvement over the floor, which was the previous mattress. Its history is not discussed.",
     },
     category: "furniture",
     purchasePriceCents: DOLLARS(85),
@@ -438,7 +438,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.folding-desk.name", text: "Folding Desk" },
     description: {
       key: "stable-life.item.folding-desk.description",
-      text: "Somewhere to put things down that is not the floor.",
+      text: "Somewhere to put things down that is not the floor. It folds, usually when asked.",
     },
     category: "furniture",
     purchasePriceCents: DOLLARS(45),
@@ -485,7 +485,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.washing-machine.name", text: "Washing Machine" },
     description: {
       key: "stable-life.item.washing-machine.description",
-      text: "The laundromat, but it stays home.",
+      text: "The laundromat, but it stays home and takes your socks personally.",
     },
     category: "appliances",
     purchasePriceCents: DOLLARS(220),
@@ -508,7 +508,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.basic-computer.name", text: "Basic Computer" },
     description: {
       key: "stable-life.item.basic-computer.description",
-      text: "Unlocks remote work and online courses — once one exists to require it.",
+      text: "It computes, basically. It would like to be left out of anything advanced.",
     },
     category: "electronics",
     purchasePriceCents: DOLLARS(300),
@@ -523,7 +523,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.prepaid-phone.name", text: "Prepaid Phone" },
     description: {
       key: "stable-life.item.prepaid-phone.description",
-      text: "Reachable, and one fewer thing to worry about forgetting.",
+      text: "Reachable. This was presented as a benefit.",
     },
     category: "electronics",
     purchasePriceCents: DOLLARS(40),
@@ -542,7 +542,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.used-bicycle.name", text: "Used Bicycle" },
     description: {
       key: "stable-life.item.used-bicycle.description",
-      text: "§10.2's travel-time reduction has nothing to write to. It still needs oiling.",
+      text: "It has had other owners and speaks well of one. It still needs oiling.",
     },
     category: "vehicles",
     purchasePriceCents: DOLLARS(180),
@@ -578,7 +578,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.basic-toolkit.name", text: "Basic Toolkit" },
     description: {
       key: "stable-life.item.basic-toolkit.description",
-      text: "A wrench, a screwdriver, and the confidence that comes from owning them.",
+      text: "A wrench, a screwdriver, and the confidence that comes from owning them without incident.",
     },
     category: "tools",
     purchasePriceCents: DOLLARS(50),
@@ -593,7 +593,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.sewing-kit.name", text: "Sewing Kit" },
     description: {
       key: "stable-life.item.sewing-kit.description",
-      text: "A needle, thread, and one button that never finds its shirt again.",
+      text: "A needle, thread, and one button that never finds its shirt again. It has stopped looking.",
     },
     category: "tools",
     purchasePriceCents: DOLLARS(15),
@@ -610,7 +610,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.first-aid-kit.name", text: "First Aid Kit" },
     description: {
       key: "stable-life.item.first-aid-kit.description",
-      text: "Bandages, antiseptic, and the general sense that mistakes are now survivable.",
+      text: "Bandages, antiseptic, and one very small pair of scissors that believes it is a surgeon.",
     },
     category: "medical-items",
     purchasePriceCents: DOLLARS(20),
@@ -625,7 +625,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.otc-medicine.name", text: "Over-the-Counter Medicine" },
     description: {
       key: "stable-life.item.otc-medicine.description",
-      text: "Takes the edge off. Reads nothing on the label about the actual cause.",
+      text: "Takes the edge off. Keeps the edge somewhere safe.",
     },
     category: "medical-items",
     purchasePriceCents: DOLLARS(12),
@@ -642,7 +642,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.paperback-novel.name", text: "Paperback Novel" },
     description: {
       key: "stable-life.item.paperback-novel.description",
-      text: "Somebody else's problems, bound and portable.",
+      text: "Somebody else's problems, bound and portable. A goose appears on page ninety and is not mentioned again.",
     },
     category: "entertainment",
     purchasePriceCents: DOLLARS(8),
@@ -657,7 +657,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.secondhand-guitar.name", text: "Secondhand Acoustic Guitar" },
     description: {
       key: "stable-life.item.secondhand-guitar.description",
-      text: "Three chords in, the neighbours already have opinions.",
+      text: "Three chords in, the neighbours already have opinions. The guitar agrees with them.",
     },
     category: "entertainment",
     purchasePriceCents: DOLLARS(70),
@@ -677,7 +677,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.impulse-espresso-machine.name", text: "Impulse-Bought Espresso Machine" },
     description: {
       key: "stable-life.item.impulse-espresso-machine.description",
-      text: "Used twice. Beautiful. Taking up the whole counter.",
+      text: "Used twice. Beautiful. Taking up the whole counter and some of your future.",
     },
     category: "luxury-goods",
     purchasePriceCents: DOLLARS(150),
@@ -699,7 +699,7 @@ const items: SimulationCampaignSource["items"] = [
     name: { key: "stable-life.item.novelty-neon-sign.name", text: "Novelty Neon Sign" },
     description: {
       key: "stable-life.item.novelty-neon-sign.description",
-      text: "Says something in cursive. Hums all night.",
+      text: "Says something in cursive. Hums all night. Nobody has managed to read it.",
     },
     category: "luxury-goods",
     purchasePriceCents: DOLLARS(45),
@@ -834,7 +834,7 @@ const courses: SimulationCampaignSource["courses"] = [
     },
     description: {
       key: "stable-life.course.high-school-equivalency.description",
-      text: "Eight weeks to a piece of paper the last one should have already provided.",
+      text: "Eight weeks to a piece of paper the last one swears it sent.",
     },
     providerId: "provider-community-college",
     ...EDUCATION_COST_TABLE.short,
@@ -860,7 +860,7 @@ const courses: SimulationCampaignSource["courses"] = [
     },
     description: {
       key: "stable-life.course.night-class-supervision.description",
-      text: "Two evenings a week, a whiteboard, and the beginnings of telling other people what to do.",
+      text: "Two evenings a week, a whiteboard, and the beginnings of telling other people what to do. The whiteboard goes first.",
     },
     providerId: "provider-community-college",
     ...EDUCATION_COST_TABLE.short,
@@ -887,7 +887,7 @@ const courses: SimulationCampaignSource["courses"] = [
     },
     description: {
       key: "stable-life.course.vocational-certificate-culinary.description",
-      text: "Sixteen weeks of a working kitchen, minus the part where anyone pays you for it yet.",
+      text: "Sixteen weeks of a working kitchen, minus the part where anyone pays you for it. The onions are not marked.",
     },
     providerId: "provider-community-college",
     ...EDUCATION_COST_TABLE.vocational,
@@ -915,7 +915,7 @@ const courses: SimulationCampaignSource["courses"] = [
     },
     description: {
       key: "stable-life.course.professional-certification-it.description",
-      text: "Sixteen weeks, a proctored exam, and a certificate suitable for framing or for nothing.",
+      text: "Sixteen weeks, a proctored exam, and a proctor who has not blinked since week three.",
     },
     providerId: "provider-professional-institute",
     ...EDUCATION_COST_TABLE.vocational,
@@ -943,7 +943,7 @@ const courses: SimulationCampaignSource["courses"] = [
     },
     description: {
       key: "stable-life.course.university-degree-module-management.description",
-      text: "Twenty-four weeks, one module of a longer degree, and the most expensive line item this scenario offers.",
+      text: "Twenty-four weeks, one module of a longer degree, and the most expensive line item this scenario offers. The other modules are waiting. They can see you.",
     },
     providerId: "provider-state-university",
     ...EDUCATION_COST_TABLE.degree,
@@ -972,7 +972,7 @@ const courses: SimulationCampaignSource["courses"] = [
     },
     description: {
       key: "stable-life.course.questionable-motivational-seminar.description",
-      text: "Nobody has ever explained what week nine covers. Week nine attendees have stopped asking.",
+      text: "Nobody has ever explained what week nine covers. Week nine attendees have stopped asking. They seem very rested.",
     },
     providerId: "provider-peak-potential-seminars",
     ...EDUCATION_COST_TABLE.degree,
@@ -1004,7 +1004,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     title: { key: "stable-life.job.dishwasher.title", text: "Dishwasher" },
     description: {
       key: "stable-life.job.dishwasher.description",
-      text: "Entry tier. No credential required, per §6.1 — just a sink and a willingness.",
+      text: "There is a sink. It has seen four of you. No certificate is required, and none would survive.",
     },
     employerId: "employer-greasy-spoon-diner",
     careerPathId: "career-food-service",
@@ -1032,7 +1032,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     title: { key: "stable-life.job.line-cook.title", text: "Line Cook" },
     description: {
       key: "stable-life.job.line-cook.description",
-      text: "Skilled tier — §6.1's \"demonstrated skill\" is the Cooking skill, per §6.2's requirements list.",
+      text: "Skilled work: you must be able to cook. The order printer never stops and has begun making requests of its own.",
     },
     employerId: "employer-greasy-spoon-diner",
     careerPathId: "career-food-service",
@@ -1072,10 +1072,10 @@ const jobs: SimulationCampaignSource["jobs"] = [
   },
   {
     id: "job-shift-supervisor",
-    title: { key: "stable-life.job.shift-supervisor.title", text: "Shift Supervisor" },
+    title: { key: "stable-life.job.shift-supervisor.title", text: "Deputy Acting Supervisor of the Current Shift" },
     description: {
       key: "stable-life.job.shift-supervisor.description",
-      text: "Professional tier. §6.4: open positions here are finite and competed for.",
+      text: "You are in charge until the shift ends, at which point nobody was. Places are few and others want them.",
     },
     employerId: "employer-greasy-spoon-diner",
     careerPathId: "career-food-service",
@@ -1105,7 +1105,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     title: { key: "stable-life.job.data-entry-clerk.title", text: "Data Entry Clerk" },
     description: {
       key: "stable-life.job.data-entry-clerk.description",
-      text: "Entry tier. No credential required, per §6.1.",
+      text: "No credential required. You type what is on the form into the box, and the form watches to see that you do.",
     },
     employerId: "employer-civic-data-office",
     careerPathId: "career-clerical",
@@ -1130,10 +1130,10 @@ const jobs: SimulationCampaignSource["jobs"] = [
   },
   {
     id: "job-systems-administrator",
-    title: { key: "stable-life.job.systems-administrator.title", text: "Systems Administrator" },
+    title: { key: "stable-life.job.systems-administrator.title", text: "Administrator of Systems, Some of Them Known" },
     description: {
       key: "stable-life.job.systems-administrator.description",
-      text: "Skilled tier — §6.1's \"demonstrated skill\" is the Programming skill, per §6.2.",
+      text: "Skilled work. You turn things off and on again for people who are sure they already did.",
     },
     employerId: "employer-civic-data-office",
     careerPathId: "career-clerical",
@@ -1175,10 +1175,10 @@ const jobs: SimulationCampaignSource["jobs"] = [
   },
   {
     id: "job-infrastructure-engineer",
-    title: { key: "stable-life.job.infrastructure-engineer.title", text: "Infrastructure Engineer" },
+    title: { key: "stable-life.job.infrastructure-engineer.title", text: "Load-Bearing Infrastructure Engineer" },
     description: {
       key: "stable-life.job.infrastructure-engineer.description",
-      text: "Professional tier. §6.4: open positions here are finite and competed for.",
+      text: "Professional work, and places are few. Everything rests on you, including a printer that should not be there.",
     },
     employerId: "employer-civic-data-office",
     careerPathId: "career-clerical",
@@ -1224,7 +1224,7 @@ const jobs: SimulationCampaignSource["jobs"] = [
     title: { key: "stable-life.job.wifi-scapegoat.title", text: "Person Blamed When Wi-Fi Stops" },
     description: {
       key: "stable-life.job.wifi-scapegoat.description",
-      text: "Senior tier — §6.1: scarce, track record plus reputation. §6.6's own joke ending for this chain.",
+      text: "The most senior post there is, and rarely vacant. When the Wi-Fi stops, a room of adults turns slowly to look at you.",
     },
     employerId: "employer-civic-data-office",
     careerPathId: "career-clerical",
@@ -1293,10 +1293,10 @@ const jobs: SimulationCampaignSource["jobs"] = [
   // career-retail — §6.6's third example chain, first rung only (see file-level note above).
   {
     id: "job-retail-associate",
-    title: { key: "stable-life.job.retail-associate.title", text: "Retail Associate" },
+    title: { key: "stable-life.job.retail-associate.title", text: "Associate of Retail" },
     description: {
       key: "stable-life.job.retail-associate.description",
-      text: "Entry tier. No credential required, per §6.1.",
+      text: "No credential required. You will be associated with retail, and it will not be easy to disassociate you.",
     },
     employerId: "employer-bright-mart-retail",
     careerPathId: "career-retail",
@@ -1381,7 +1381,7 @@ const npcs: SimulationCampaignSource["npcs"] = [
     name: { key: "stable-life.npc.diner-manager.name", text: "Deb" },
     description: {
       key: "stable-life.npc.diner-manager.description",
-      text: "Runs the floor at the Greasy Spoon. Remembers who showed up for the double shift.",
+      text: "Runs the floor at the Greasy Spoon. Can hear a shift being swapped from across the street.",
     },
     defaultRole: "manager",
     initialRelationship: { affinity: 40, trust: 35, respect: 30, resentment: 10 },
@@ -1404,7 +1404,7 @@ const npcs: SimulationCampaignSource["npcs"] = [
     name: { key: "stable-life.npc.civic-office-coworker.name", text: "Marcus" },
     description: {
       key: "stable-life.npc.civic-office-coworker.description",
-      text: "Two desks over at the Civic Data Office. Knows exactly how long lunch can stretch.",
+      text: "Two desks over at the Civic Data Office. Has been at lunch in a technical sense since April.",
     },
     defaultRole: "coworker",
     initialRelationship: { affinity: 55, trust: 50, respect: 45, resentment: 5 },
@@ -1418,7 +1418,7 @@ const npcs: SimulationCampaignSource["npcs"] = [
     name: { key: "stable-life.npc.landlord-rented-room.name", text: "Mrs. Okafor" },
     description: {
       key: "stable-life.npc.landlord-rented-room.description",
-      text: "Owns the rented room and three others like it. Collects rent in person, on principle.",
+      text: "Owns the rented room and three others like it. Collects rent in person, on principle, and sometimes the principle.",
     },
     defaultRole: "landlord",
     initialRelationship: { affinity: 25, trust: 30, respect: 20, resentment: 15 },
@@ -1431,7 +1431,7 @@ const npcs: SimulationCampaignSource["npcs"] = [
     name: { key: "stable-life.npc.community-college-teacher.name", text: "Mr. Alavi" },
     description: {
       key: "stable-life.npc.community-college-teacher.description",
-      text: "Teaches whichever course is short a room. Grades on attendance more than he admits.",
+      text: "Teaches whichever course is short a room. Grades on attendance more than he admits, including his own.",
     },
     defaultRole: "teacher",
     initialRelationship: { affinity: 45, trust: 40, respect: 50, resentment: 0 },
@@ -1444,7 +1444,7 @@ const npcs: SimulationCampaignSource["npcs"] = [
     name: { key: "stable-life.npc.old-friend.name", text: "Priya" },
     description: {
       key: "stable-life.npc.old-friend.description",
-      text: "Known since before any of this started. Still shows up at the recreation area on a bad week.",
+      text: "Known since before any of this started. Still shows up at the recreation area on a bad week with two of something.",
     },
     defaultRole: "friend",
     initialRelationship: { affinity: 70, trust: 65, respect: 55, resentment: 0 },
@@ -1467,7 +1467,7 @@ const npcs: SimulationCampaignSource["npcs"] = [
     name: { key: "stable-life.npc.bank-loan-officer.name", text: "Mr. Petrov" },
     description: {
       key: "stable-life.npc.bank-loan-officer.description",
-      text: "Approves the borrowing and reviews the repaying. Reads the fine print out loud, slowly.",
+      text: "Approves the borrowing and reviews the repaying. Reads the fine print aloud, slowly, doing the voices.",
     },
     defaultRole: "lender",
     initialRelationship: { affinity: 20, trust: 25, respect: 20, resentment: 5 },
@@ -1480,7 +1480,7 @@ const npcs: SimulationCampaignSource["npcs"] = [
     name: { key: "stable-life.npc.forms-clerk.name", text: "Ms. Dinh" },
     description: {
       key: "stable-life.npc.forms-clerk.description",
-      text: "Stamps the forms at the Department of Forms. Has seen every version of this form fail before.",
+      text: "Stamps the forms at the Department of Forms. Has seen every version of this form fail before, and kept souvenirs.",
     },
     defaultRole: "government-employee",
     initialRelationship: { affinity: 15, trust: 20, respect: 15, resentment: 10 },
@@ -1493,7 +1493,7 @@ const npcs: SimulationCampaignSource["npcs"] = [
     name: { key: "stable-life.npc.next-door-neighbor.name", text: "Tomasz" },
     description: {
       key: "stable-life.npc.next-door-neighbor.description",
-      text: "Lives one door down. Borrows things and, to be fair, returns most of them.",
+      text: "Lives one door down. Borrows things and, to be fair, returns most of them, or close relatives.",
     },
     defaultRole: "neighbor",
     initialRelationship: { affinity: 35, trust: 30, respect: 25, resentment: 5 },
@@ -1555,7 +1555,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.surprise-bonus.title", text: "Surprise Bonus" },
     description: {
       key: "stable-life.event.surprise-bonus.description",
-      text: "The till balanced for once, and some of the difference lands in your pay.",
+      text: "The till balanced for once. It was so startled that some of the difference lands in your pay.",
     },
     weight: 6,
     cooldownWeeks: 10,
@@ -1577,7 +1577,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.job-interview-invitation.title", text: "Interview Invitation" },
     description: {
       key: "stable-life.event.job-interview-invitation.description",
-      text: "Someone read the application after all, and wants to meet the person who wrote it.",
+      text: "Someone read your application to the end. They would like to see who did this.",
     },
     weight: 10,
     cooldownWeeks: 6,
@@ -1644,7 +1644,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.inflation-adjustment.title", text: "Prices Creep Up" },
     description: {
       key: "stable-life.event.inflation-adjustment.description",
-      text: "Nothing on the shelf changed except the number under it.",
+      text: "Nothing on the shelf changed except the number under it. The beans stand taller, knowing what they are worth.",
     },
     weight: 15,
     cooldownWeeks: 8,
@@ -1666,7 +1666,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.hardship-relief-payment.title", text: "Hardship Relief Payment" },
     description: {
       key: "stable-life.event.hardship-relief-payment.description",
-      text: "A form filed months ago is finally worth something.",
+      text: "A form filed months ago has crawled out of the far end of the system, thinner but alive.",
     },
     weight: 5,
     unique: true,
@@ -1693,10 +1693,10 @@ const events: SimulationCampaignSource["events"] = [
   {
     id: "event-appliance-breaks",
     category: "purchases",
-    title: { key: "stable-life.event.appliance-breaks.title", text: "The Fridge Dies" },
+    title: { key: "stable-life.event.appliance-breaks.title", text: "The Fridge Passes On" },
     description: {
       key: "stable-life.event.appliance-breaks.description",
-      text: "It gives one last hum and stops. Everything in it has opinions about that now. The loss is already felt. A replacement would make up for some of it.",
+      text: "It gives one last hum, forgives no one, and stops. The yoghurt has assumed command. The loss is already felt. A replacement would make up for some of it.",
     },
     weight: 10,
     cooldownWeeks: 12,
@@ -1753,7 +1753,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.microwave-objects.title", text: "The Microwave Objects" },
     description: {
       key: "stable-life.event.microwave-objects.description",
-      text: "It now stops halfway through, with a hum that sounds personal. Dinner has opinions.",
+      text: "It now stops halfway through, with a hum that sounds personal. It would like to talk about what you have been putting in it.",
     },
     weight: 6,
     cooldownWeeks: 12,
@@ -1797,7 +1797,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.limited-time-sale.title", text: "Limited-Time Sale" },
     description: {
       key: "stable-life.event.limited-time-sale.description",
-      text: "A sign in the window insists this will never happen again. It happened last month too.",
+      text: "A sign in the window insists this will never happen again. It said so last month, with the same tears.",
     },
     weight: 8,
     cooldownWeeks: 6,
@@ -1909,7 +1909,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.mugging-attempt.title", text: "Mugging Attempt" },
     description: {
       key: "stable-life.event.mugging-attempt.description",
-      text: "Someone blocks the alley shortcut and asks, not very politely, for your wallet.",
+      text: "Someone blocks the alley shortcut and asks, not very politely, for your wallet. A goose behind them appears to be supervising.",
     },
     weight: 4,
     cooldownWeeks: 12,
@@ -1977,7 +1977,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.late-tax-filing-notice.title", text: "Late Filing Notice" },
     description: {
       key: "stable-life.event.late-tax-filing-notice.description",
-      text: "A form due last season is due again, this time with a tone.",
+      text: "A form due last season is due again. It has let itself in and is sitting on the bed.",
     },
     weight: 7,
     cooldownWeeks: 16,
@@ -2035,7 +2035,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.tax-penalty-assessment.title", text: "Penalty Assessment" },
     description: {
       key: "stable-life.event.tax-penalty-assessment.description",
-      text: "The tone from two weeks ago becomes a number.",
+      text: "The tone from two weeks ago becomes a number. The number has a tone.",
     },
     // `weight: 0` — reachable only via the `scheduledEvents` link above, never by random
     // draw. `endOfWeek.ts`'s own `drawable()` comment names this as the intended way to
@@ -2063,7 +2063,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.bus-fare-increase.title", text: "Fare Goes Up Again" },
     description: {
       key: "stable-life.event.bus-fare-increase.description",
-      text: "The board votes on a Tuesday no one attends. The fare box votes every day after.",
+      text: "The board votes on a Tuesday that nobody is allowed to attend. The fare box votes every day after.",
     },
     weight: 12,
     cooldownWeeks: 8,
@@ -2080,10 +2080,10 @@ const events: SimulationCampaignSource["events"] = [
   {
     id: "event-car-breakdown",
     category: "transportation",
-    title: { key: "stable-life.event.car-breakdown.title", text: "Car Breakdown" },
+    title: { key: "stable-life.event.car-breakdown.title", text: "The Bicycle Objects" },
     description: {
       key: "stable-life.event.car-breakdown.description",
-      text: "Something under the hood decides today is the day.",
+      text: "The chain has come off and lies there, considering its options.",
     },
     weight: 3,
     cooldownWeeks: 8,
@@ -2135,7 +2135,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.team-morale-day.title", text: "Team Morale Day" },
     description: {
       key: "stable-life.event.team-morale-day.description",
-      text: "Someone brought a cake. It is being treated as a major event.",
+      text: "Someone brought a cake. There is a rota for looking at it.",
     },
     weight: 9,
     cooldownWeeks: 8,
@@ -2155,7 +2155,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.employee-of-the-month.title", text: "Employee of the Month" },
     description: {
       key: "stable-life.event.employee-of-the-month.description",
-      text: "A laminated certificate and a small cash bonus, in that order of perceived value.",
+      text: "A laminated certificate and a small cash bonus. The lamination is considered the main award.",
     },
     weight: 4,
     unique: true,
@@ -2190,7 +2190,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.boiler-gives-up.title", text: "The Boiler Gives Up" },
     description: {
       key: "stable-life.event.boiler-gives-up.description",
-      text: "It had been making the noise for weeks. The noise has stopped, which is worse. The cold is already in. Heat would chase some of it out.",
+      text: "It had been making the noise for weeks. The noise has stopped, which is worse. It left no forwarding address. The cold is already in. Heat would chase some of it out.",
     },
     weight: 8,
     cooldownWeeks: 40,
@@ -2246,7 +2246,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.landlord-inspection.title", text: "Routine Inspection" },
     description: {
       key: "stable-life.event.landlord-inspection.description",
-      text: "Two days' notice, delivered one day ago. Everything you own is now visible.",
+      text: "Two days' notice, delivered one day ago. Mrs. Okafor has brought a torch, though it is noon.",
     },
     weight: 7,
     cooldownWeeks: 40,
@@ -2295,7 +2295,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.storm-repair-bill.title", text: "The Repair Bill" },
     description: {
       key: "stable-life.event.storm-repair-bill.description",
-      text: "The roof is fixed. The invoice explains, at length, why it took three weeks.",
+      text: "The roof is fixed. The invoice explains, at length, why it took three weeks. There is a chapter about the roofer's childhood.",
     },
     // Scheduled by `event-storm-damages-roof` only, so no bill arrives without a storm.
     weight: 0,
@@ -2322,7 +2322,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.winter-flu.title", text: "Winter Flu" },
     description: {
       key: "stable-life.event.winter-flu.description",
-      text: "Everyone at work had it. Now it is your turn, and the week has other plans. It has already helped itself to your health. Bed would win some of that back.",
+      text: "Everyone at work had it. Now it is your turn, and it has brought luggage. It has already helped itself to your health. Bed would win some of that back.",
     },
     weight: 11,
     cooldownWeeks: 12,
@@ -2375,10 +2375,10 @@ const events: SimulationCampaignSource["events"] = [
   {
     id: "event-dental-emergency",
     category: "health",
-    title: { key: "stable-life.event.dental-emergency.title", text: "Dental Emergency" },
+    title: { key: "stable-life.event.dental-emergency.title", text: "The Tooth Resigns" },
     description: {
       key: "stable-life.event.dental-emergency.description",
-      text: "A tooth that had been managing quietly for years decides to stop managing. It already hurts. Treatment would undo the damage, and then some.",
+      text: "A tooth has handed in its notice after years of quiet service. It already hurts. Treatment would undo the damage, and then some.",
     },
     weight: 4,
     cooldownWeeks: 20,
@@ -2438,7 +2438,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.friend-needs-a-favor.title", text: "A Friend Needs a Favor" },
     description: {
       key: "stable-life.event.friend-needs-a-favor.description",
-      text: "Priya asks for a Saturday. She has never asked for a Saturday before. You already feel bad at the thought of saying no.",
+      text: "Priya asks for a Saturday. She has never asked for a whole one, with the afternoon still in it. You already feel bad at the thought of saying no.",
     },
     weight: 9,
     cooldownWeeks: 6,
@@ -2508,7 +2508,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.neighbor-borrows-again.title", text: "Borrowed, Again" },
     description: {
       key: "stable-life.event.neighbor-borrows-again.description",
-      text: "Tomasz needs to borrow something. Tomasz has needed to borrow something since March.",
+      text: "Tomasz needs to borrow something. He has not said what. He has brought a trolley.",
     },
     weight: 8,
     cooldownWeeks: 40,
@@ -2553,7 +2553,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.tutor-offers-extra-session.title", text: "An Extra Session" },
     description: {
       key: "stable-life.event.tutor-offers-extra-session.description",
-      text: "Mr. Alavi has a free hour and a strong opinion about how you should spend it.",
+      text: "Mr. Alavi has a free hour and a strong opinion about how you should spend it. He has already drawn it.",
     },
     weight: 7,
     cooldownWeeks: 6,
@@ -2607,7 +2607,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.credential-recognized.title", text: "Someone Noticed" },
     description: {
       key: "stable-life.event.credential-recognized.description",
-      text: "The equivalency certificate comes up in conversation and, for once, lands well.",
+      text: "The equivalency certificate comes up in conversation and, for once, does not have to bring itself up.",
     },
     weight: 6,
     unique: true,
@@ -2644,7 +2644,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.heatwave.title", text: "Heatwave" },
     description: {
       key: "stable-life.event.heatwave.description",
-      text: "The city holds the heat overnight and gives it back at eight in the morning.",
+      text: "The city holds the heat overnight and gives it back at eight in the morning, with interest.",
     },
     weight: 10,
     cooldownWeeks: 10,
@@ -2665,7 +2665,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.storm-damages-roof.title", text: "The Storm Finds the Roof" },
     description: {
       key: "stable-life.event.storm-damages-roof.description",
-      text: "Wind overnight, and a stain on the ceiling by morning that was not there before.",
+      text: "Wind overnight, and by morning a stain on the ceiling shaped like somewhere you cannot afford to visit.",
     },
     weight: 5,
     cooldownWeeks: 12,
@@ -2694,7 +2694,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.overtime-offered.title", text: "Overtime Offered" },
     description: {
       key: "stable-life.event.overtime-offered.description",
-      text: "Someone called in sick. The hours are yours if you want them, and they are not good hours.",
+      text: "Someone called in sick. Their hours are loose in the building, and they are not good hours.",
     },
     weight: 12,
     cooldownWeeks: 4,
@@ -2745,7 +2745,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.apartment-viewing-offered.title", text: "A Studio Comes Free" },
     description: {
       key: "stable-life.event.apartment-viewing-offered.description",
-      text: "A studio on the next street is between tenants. It will not be for long.",
+      text: "A studio on the next street is between tenants. The last one left to find themselves and took the shelves. It will not be free for long.",
     },
     weight: 6,
     cooldownWeeks: 12,
@@ -2777,7 +2777,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.pigeon-territorial-dispute.title", text: "Territorial Dispute" },
     description: {
       key: "stable-life.event.pigeon-territorial-dispute.description",
-      text: "A pigeon has decided the bicycle is its bicycle. It has brought documentation.",
+      text: "A pigeon has decided the bicycle is its bicycle. It has brought documentation and a smaller pigeon to hold it.",
     },
     weight: 3,
     cooldownWeeks: 8,
@@ -2821,7 +2821,7 @@ const events: SimulationCampaignSource["events"] = [
     title: { key: "stable-life.event.neon-sign-misunderstanding.title", text: "A Municipal Misunderstanding" },
     description: {
       key: "stable-life.event.neon-sign-misunderstanding.description",
-      text: "The neon sign in the window has been mistaken for a business. A form has been sent.",
+      text: "The neon sign in the window has been mistaken for a business. A form has been sent, addressed to the sign.",
     },
     weight: 2,
     unique: true,
@@ -2913,7 +2913,7 @@ const achievements: SimulationCampaignSource["achievements"] = [
   {
     id: "achievement-financial-cushion",
     name: { key: "stable-life.achievement.financial-cushion.name", text: "Financially Less Concerning" },
-    description: { key: "stable-life.achievement.financial-cushion.description", text: "Held five hundred dollars at the end of a week." },
+    description: { key: "stable-life.achievement.financial-cushion.description", text: "Held five hundred dollars at the end of a week. Nothing took it. Several things looked." },
     condition: { field: "player.finances.cashAndSavingsCents", operator: "greater_or_equal", value: DOLLARS(500) },
     hidden: false,
     scope: "profile",
@@ -2933,8 +2933,8 @@ const achievements: SimulationCampaignSource["achievements"] = [
   },
   {
     id: "achievement-certified-professional",
-    name: { key: "stable-life.achievement.certified-professional.name", text: "Suitable For Framing" },
-    description: { key: "stable-life.achievement.certified-professional.description", text: "Finished the entry IT certification." },
+    name: { key: "stable-life.achievement.certified-professional.name", text: "Frame Sold Separately" },
+    description: { key: "stable-life.achievement.certified-professional.description", text: "Finished the entry IT certification. The certificate seems relieved." },
     condition: {
       field: "player.education.completedCourseIds",
       operator: "contains",
@@ -2950,7 +2950,7 @@ const achievements: SimulationCampaignSource["achievements"] = [
 const headlines: SimulationCampaignSource["headlines"] = [
   {
     id: "headline-meeting",
-    text: { key: "stable-life.headline.meeting", text: "Meeting Concludes Early; Authorities Investigating" },
+    text: { key: "stable-life.headline.meeting", text: "Meeting Concludes Early; Attendees Held for Questioning" },
     tags: [],
   },
   {
@@ -2960,7 +2960,7 @@ const headlines: SimulationCampaignSource["headlines"] = [
   },
   {
     id: "headline-bus",
-    text: { key: "stable-life.headline.bus", text: "Bus Arrives On Time, Passengers Unsure How to Proceed" },
+    text: { key: "stable-life.headline.bus", text: "Bus Arrives On Time, Passengers Refuse to Board on Principle" },
     tags: [],
   },
   {
@@ -2975,17 +2975,17 @@ const headlines: SimulationCampaignSource["headlines"] = [
   },
   {
     id: "headline-diner",
-    text: { key: "stable-life.headline.diner", text: "Diner Soup Celebrates Eleventh Consecutive Day" },
+    text: { key: "stable-life.headline.diner", text: "Diner Soup Celebrates Eleventh Consecutive Day, Asks for Privacy" },
     tags: [],
   },
   {
     id: "headline-bank",
-    text: { key: "stable-life.headline.bank", text: "Bank Introduces Fee for Noticing Fees" },
+    text: { key: "stable-life.headline.bank", text: "Bank Unveils Self-Service Fee; Customers Now Charge Themselves" },
     tags: [],
   },
   {
     id: "headline-weather",
-    text: { key: "stable-life.headline.weather", text: "Weather Expected to Continue for Foreseeable Future" },
+    text: { key: "stable-life.headline.weather", text: "Weather to Continue; Goose Seen Holding Umbrella Nobody Gave It" },
     tags: [],
   },
   {
@@ -2995,12 +2995,12 @@ const headlines: SimulationCampaignSource["headlines"] = [
   },
   {
     id: "headline-neighbour",
-    text: { key: "stable-life.headline.neighbour", text: "Neighbor Returns Borrowed Item; Experts Call It Isolated Incident" },
+    text: { key: "stable-life.headline.neighbour", text: "Neighbor Returns Borrowed Item; Item Has Changed, Say Family" },
     tags: [],
   },
   {
     id: "headline-council",
-    text: { key: "stable-life.headline.council", text: "Council Approves Plan to Discuss Approving Plans" },
+    text: { key: "stable-life.headline.council", text: "Council Approves Plan to Discuss Approving Plans; Plan Disputes This" },
     tags: [],
   },
   {
@@ -3010,13 +3010,13 @@ const headlines: SimulationCampaignSource["headlines"] = [
   },
   {
     id: "headline-pigeon",
-    text: { key: "stable-life.headline.pigeon", text: "Pigeon Files for Planning Permission, Gets It" },
+    text: { key: "stable-life.headline.pigeon", text: "Pigeon Files for Planning Permission, Gets It Before You Would" },
     minStrangeness: 20,
     tags: [],
   },
   {
     id: "headline-form",
-    text: { key: "stable-life.headline.form", text: "Form B-17 Sighted Near Community College; Residents Urged Not to Approach" },
+    text: { key: "stable-life.headline.form", text: "Form B-17 Sighted Near Community College; Do Not Approach or Complete" },
     minStrangeness: 20,
     tags: [],
   },
@@ -3028,7 +3028,7 @@ const headlines: SimulationCampaignSource["headlines"] = [
   },
   {
     id: "headline-goose",
-    text: { key: "stable-life.headline.goose", text: "Goose Declines to Comment, Again" },
+    text: { key: "stable-life.headline.goose", text: "Goose Declines to Comment, Again, From Larger Office" },
     minStrangeness: 40,
     tags: [],
   },
@@ -3106,7 +3106,7 @@ const traits: SimulationCampaignSource["traits"] = [
     name: { key: "stable-life.trait.organized.name", text: "Organized" },
     description: {
       key: "stable-life.trait.organized.description",
-      text: "Everything has a place, including the week itself.",
+      text: "Everything has a place, including the week itself, which has been told to stay there.",
     },
     effects: [
       { target: "calendar.committedTimeUnits", operation: "subtract", value: 1, sourceId: "trait-organized" },
@@ -3144,7 +3144,7 @@ const backgrounds: SimulationCampaignSource["backgrounds"] = [
     name: { key: "stable-life.background.kitchen-hand.name", text: "Kitchen Hand" },
     description: {
       key: "stable-life.background.kitchen-hand.description",
-      text: "A run of short-order jobs, none of them long enough to put on a résumé as one line.",
+      text: "A run of short-order jobs, none of them long enough to learn which drawer had the spoons.",
     },
     startingAttributes: {
       intelligence: 40, discipline: 45, charisma: 40, creativity: 35, resilience: 55, wisdom: 35, luck: 20,
@@ -3159,7 +3159,7 @@ const backgrounds: SimulationCampaignSource["backgrounds"] = [
     name: { key: "stable-life.background.office-temp.name", text: "Office Temp" },
     description: {
       key: "stable-life.background.office-temp.description",
-      text: "Two years of filling in for whoever was out. Nobody trained you; you just watched.",
+      text: "Two years of filling in for whoever was out. Some of them came back to find you were them.",
     },
     startingAttributes: {
       intelligence: 45, discipline: 55, charisma: 40, creativity: 35, resilience: 40, wisdom: 40, luck: 20,
@@ -3174,7 +3174,7 @@ const backgrounds: SimulationCampaignSource["backgrounds"] = [
     name: { key: "stable-life.background.overqualified-graduate.name", text: "Overqualified Graduate" },
     description: {
       key: "stable-life.background.overqualified-graduate.description",
-      text: "A certificate, a stack of debt to match it, and a job market that has not read either.",
+      text: "A certificate, a debt that attended every lecture, and a job market that has not read either.",
     },
     startingAttributes: {
       intelligence: 55, discipline: 45, charisma: 40, creativity: 45, resilience: 35, wisdom: 40, luck: 20,
@@ -3205,7 +3205,7 @@ const opportunities: SimulationCampaignSource["opportunities"] = [
     kind: "job_offer",
     targetId: "job-systems-administrator",
     name: { key: "stable-life.opportunity.systems-wanted.name", text: "Someone Must Restart It" },
-    description: { key: "stable-life.opportunity.systems-wanted.description", text: "The Civic Data Office has lost the person who knew where the switch was." },
+    description: { key: "stable-life.opportunity.systems-wanted.description", text: "The Civic Data Office has lost the person who knew where the switch was. The switch is not helping." },
     durationWeeks: 2,
     weight: 1,
     conditions: { field: "player.career.currentEmployment.jobId", operator: "equals", value: "job-data-entry-clerk" },
@@ -3218,7 +3218,7 @@ const opportunities: SimulationCampaignSource["opportunities"] = [
     kind: "social",
     targetId: "npc-old-friend",
     name: { key: "stable-life.opportunity.market-stall.name", text: "A Table at the Weekend Market" },
-    description: { key: "stable-life.opportunity.market-stall.description", text: "Someone cannot use their stall. You have things. Nobody has asked whether you want to keep them." },
+    description: { key: "stable-life.opportunity.market-stall.description", text: "Someone cannot use their stall. You have things. Some of the things have been hoping for this." },
     durationWeeks: 2,
     weight: 3,
     acceptRewards: [{ type: "money", target: "player.finances.cashCents", value: DOLLARS(40) }],
@@ -3242,7 +3242,7 @@ const opportunities: SimulationCampaignSource["opportunities"] = [
     kind: "social",
     targetId: "npc-next-door-neighbor",
     name: { key: "stable-life.opportunity.neighbor-errand.name", text: "Tomasz Needs a Hand (Tomasz thinks more of you: +5)" },
-    description: { key: "stable-life.opportunity.neighbor-errand.description", text: "It is one sofa and four flights of stairs. He describes this as a small thing." },
+    description: { key: "stable-life.opportunity.neighbor-errand.description", text: "It is one sofa and four flights of stairs. He describes this as a small thing. The sofa disagrees." },
     durationWeeks: 2,
     weight: 3,
     acceptRewards: [
@@ -3257,7 +3257,7 @@ const opportunities: SimulationCampaignSource["opportunities"] = [
 export const stableLifeSource: SimulationCampaignSource = {
   description: {
     key: "stable-life.campaign.description",
-    text: "Goose in the Bus Lane — the Stable Life scenario. Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month.",
+    text: "Goose in the Bus Lane — the Stable Life scenario. Fifty-two weeks to turn three hundred and fifty dollars and a rented room into something that survives a bad month. There is a goose. It is doing fine.",
   },
 
   jobs,

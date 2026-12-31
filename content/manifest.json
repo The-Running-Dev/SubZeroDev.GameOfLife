@@ -5,38 +5,38 @@
       "file": "stable-life.json",
       "id": "life-in-the-fast-lane-stable-life",
       "version": "0.2.0",
-      "digest": "sha-256:f35fc20529d4eb95e9e692778d936d2116f260ee014958da1f8ca31b11fef72a"
+      "digest": "sha-256:9f688eda6a7d3283e3fae108c31f0df70b8440e7ba170d40cae6693d251e2264"
     },
     {
       "file": "classic-standard-steady.json",
       "id": "life-in-the-fast-lane-classic-standard-steady",
       "version": "0.2.0",
-      "digest": "sha-256:d64544062d1999a19bc7a325068e4ad20e1a8cdaaee441a1a1dc6f1a57b7957a"
+      "digest": "sha-256:d507667ad82a26255d1055f762d3e3b92fe1b37ecf5d04bd4b718d391144cac3"
     },
     {
       "file": "classic-standard-climber.json",
       "id": "life-in-the-fast-lane-classic-standard-climber",
       "version": "0.2.0",
-      "digest": "sha-256:f61c78ae2d15244cd6cb0ca58120720cda40568cf5b7baade6eaaac1a96279f7"
+      "digest": "sha-256:266ccff70638e0f84af26943cf2d30f7ed28ee1b94e0aab3f9d28a0d8ed7f00e"
     },
     {
       "file": "classic-hard-steady.json",
       "id": "life-in-the-fast-lane-classic-hard-steady",
       "version": "0.2.0",
-      "digest": "sha-256:680ffeeb26bff634d88fdc4a8062d591f624c7b850c9ebdf1f8d9c7046644d2e"
+      "digest": "sha-256:771b4a1c1abfb7d9c4c29d2de7420cdc01eaa302709b4c32f5e6eecb33e1b5b6"
     },
     {
       "file": "classic-hard-climber.json",
       "id": "life-in-the-fast-lane-classic-hard-climber",
       "version": "0.2.0",
-      "digest": "sha-256:6b432f48406ea1314338e90fa5fe26aa2cf25ce10d09e141ad9ca82946cec70a"
+      "digest": "sha-256:8f662f2f990dd832091ef2d63de726431d87dadca77acbd8dfd2d6a42ab3a0da"
     },
     {
       "file": "bulgaria.json",
       "id": "life-in-the-fast-lane-bulgaria",
       "version": "0.2.0",
-      "digest": "sha-256:a217cbada6c3a0f7b8923d1907794b696753154ff6124da34ab714a1a0b4134c"
+      "digest": "sha-256:f97277dc0550e0e4a83ad94aadc51aa72ad1a86235c63af5afe735240c870aec"
     }
   ],
-  "resolution": "sha-256:6968e65d9d55a645c3f8a73e721ff08800ac04a9383204cbb33ebd776766eb42"
+  "resolution": "sha-256:5743a1a136bd58bec59a01dd3a8b2380eb846600fd373ec6c75c98176cbaf4e1"
 }

@@ -80,10 +80,10 @@ const changed = (player: Player, weeks: number, change?: (content: Json) => void
 /** What the week's report says as each arrives: its name, and what it costs. */
 const SAYS: Record<string, string> = {
   [FLU]: "Winter Flu: it costs you 10 health and 4 energy.",
-  [DENTAL]: "Dental Emergency: the toothache costs you 6 health.",
+  [DENTAL]: "The Tooth Resigns: the toothache costs you 6 health.",
   [BOILER]: "The Boiler Gives Up: the cold costs you 4 health.",
   [FRIEND]: "A Friend Needs a Favor: the thought of saying no costs you 4 happiness.",
-  [FRIDGE]: "The Fridge Dies: losing it costs you 3 happiness.",
+  [FRIDGE]: "The Fridge Passes On: losing it costs you 3 happiness.",
 };
 const arrivalKey = (eventId: string) => `stable-life.event.${eventId.slice("event-".length)}.arrival`;
 /** The report's lines for the week that is ending. */
