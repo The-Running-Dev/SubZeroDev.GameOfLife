@@ -37,7 +37,7 @@ async function launch(data: string): Promise<Page> {
   return started.page;
 }
 
-async function start(data: string, port: number, env: Record<string, string> = {}): Promise<{ process: ChildProcess; browser: Browser; page: Page }> {
+async function start(data: string, port: number, env: Record<string, string> = {}, text = true): Promise<{ process: ChildProcess; browser: Browser; page: Page }> {
   const app = spawn(exe!, [], {
     env: { ...process.env, FASTLANE_DATA_DIR: data, FASTLANE_DEBUG_PORT: String(port), ...env },
     stdio: "ignore",
@@ -57,7 +57,7 @@ async function start(data: string, port: number, env: Record<string, string> = {
     expect(page).toBeDefined();
   }).toPass({ timeout: 30_000 });
   await expect(page!.getByRole("heading", { name: "Goose in the Bus Lane" })).toBeVisible();
-  await textScreens(page!);
+  if (text) await textScreens(page!);
   return { process: app, browser: browser!, page: page! };
 }
 
@@ -325,6 +325,30 @@ test("the pixel looks draw in the application, with their artwork", async () => 
     expect(loaded).toBe(true);
     await page.screenshot({ path: test.info().outputPath(`${look}.png`) });
   }
+});
+
+test("the chosen look is still there after the application is closed and started again", async () => {
+  const data = await scratch();
+  const page = await launch(data);
+  await page.evaluate(() => localStorage.removeItem("goose.ui.skin.v1"));
+  await page.getByRole("button", { name: "New game" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("combobox", { name: "Look" }).selectOption({ label: "Modern Retro" });
+  await expect(page.locator('[data-skin="modern-retro"]')).toBeVisible();
+
+  // Closed as a player closes it, so that the application writes what it keeps.
+  await browser?.close().catch(() => undefined);
+  const gone = new Promise((resolve) => app!.once("exit", resolve));
+  spawn("taskkill", ["/PID", String(app!.pid)], { stdio: "ignore" });
+  await gone;
+  app = undefined;
+  await expect.poll(() => browserProcesses(PORT), { timeout: 30_000 }).toBe(0);
+
+  const again = await start(data, PORT, {}, false);
+  app = again.process;
+  browser = again.browser;
+  await again.page.getByRole("button", { name: "Continue" }).click();
+  await expect(again.page.locator('[data-skin="modern-retro"]')).toBeVisible();
 });
 
 test("plays a whole won year in the application", async () => {
