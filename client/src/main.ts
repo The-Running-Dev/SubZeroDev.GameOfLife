@@ -9,7 +9,13 @@ import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
 import { esc, holding, money, naming, toCents, type Naming } from "./ui/text.js";
 import { choose, disclosure, onePlace, variantName, type Picked } from "./ui/choice.js";
 import { useCulture } from "./ui/money.js";
+import { chooseSkin, currentSkin, type SkinId } from "./skins/registry.js";
+import { loadArt } from "./skins/pixel/assets.js";
+import { click } from "./skins/pixel/sound.js";
+import { BOARDS, pixelView, weekWarnings, type Panel } from "./skins/pixel/view.js";
+import { walk } from "./skins/pixel/walk.js";
 import "./styles.css";
+import "./skins/pixel/style.css";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const dialog = document.querySelector<HTMLDialogElement>("#dialog")!;
@@ -51,7 +57,89 @@ function paint(html: string): void {
     const details = app.querySelector<HTMLDetailsElement>(`details[data-key="${CSS.escape(name)}"]`);
     if (details) details.open = true;
   }
+  openPanel();
   if (key) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus();
+}
+
+/** The skin's open panel, kept across redraws; a message already up stays on top of it. */
+let panel: Panel | undefined;
+let sound = true;
+/** How many plan entries each step added, so that one undo takes back a whole route. */
+const steps: number[] = [];
+/** Where the walker was last drawn, so that it can be seen walking from there. */
+let stood: string | undefined;
+/** Classic only: gone into the place, rather than on the map. */
+let inside = false;
+/** Set by a shortcut to a place: the kind of action to open on arrival, "" for the place itself. */
+let arriving: string | undefined;
+/**
+ * A journey planned and not yet gone into. It is completed once, by whichever comes first: the walk
+ * ending, its timer, or any redraw; at once where nothing is animated. The animation never decides
+ * whether it happens.
+ */
+let arrival: { journey: number; place: string; week: number; slot: string | undefined; then: string; timer?: number } | undefined;
+/** Names each journey, so that a walk's ending can complete its own and no later one. */
+let journeys = 0;
+
+/**
+ * Whatever reads or changes the game on screen, one at a time. The engine holds a step before the
+ * save has it, so a redraw made meanwhile would show, and use up, what the step is still doing.
+ */
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn(work: { (): Promise<unknown> }): Promise<unknown> {
+  const next = turn.then(work, work);
+  turn = next.catch(() => undefined);
+  return next;
+}
+
+/** A walk or its timer has ended: its journey is gone into, if it is still the one awaited. */
+function walkEnded(journey: number): void {
+  void inTurn(async () => {
+    if (arrival?.journey !== journey) return;
+    const view = (await games.snapshot()).scene.view.kindView as View;
+    if (settle(view, currentSkin())) await showGame();
+  }).catch((error: unknown) => console.error(error));
+}
+
+function dropArrival(): void {
+  clearTimeout(arrival?.timer);
+  arrival = undefined;
+}
+
+/** Goes into the place the journey was planned to, if that is still where the game stands. */
+function settle(view: View, skin: string): boolean {
+  const due = arrival;
+  dropArrival();
+  if (!due || skin === "standard" || due.place !== view.planning.locationId || due.week !== view.calendar.currentWeek || due.slot !== games.slotId) return false;
+  inside = true;
+  // A panel the player has opened since is left as it is.
+  if (due.then) panel ??= { id: "here", type: due.then };
+  return true;
+}
+
+/** The control that opened the panel, where focus goes back when it shuts. */
+let opener: string | undefined;
+
+function focusOpener(): void {
+  const at = (key: string) => app.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+  // The opener may not be on the redrawn screen, as after a journey: the menu always is.
+  ((opener ? at(opener) : null) ?? at("open-menu"))?.focus();
+}
+
+function openPanel(): void {
+  const sheet = app.querySelector<HTMLDialogElement>("#panel");
+  if (!sheet) return;
+  const message = dialog.open;
+  if (message) dialog.close();
+  sheet.showModal();
+  sheet.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    panel = undefined;
+    sheet.close();
+    sheet.remove();
+    focusOpener();
+  });
+  if (message) dialog.showModal();
 }
 
 /** What the title screen showed for each slot: a confirmation applies to that and nothing later. */
@@ -72,23 +160,82 @@ function askToLeave(then: "menu" | "reload"): void {
 /** Set by creating a game and cleared by opening any other. */
 let started = false;
 
+/** The look that could not be shown this time. The player's choice of it is left as it was. */
+let broken: { skin: SkinId; why: "art" | "draw" } | undefined;
+
 async function showGame(): Promise<void> {
   const snapshot = await games.snapshot();
   const campaign = campaignOf(games.campaignId);
   speak(campaign);
   names = naming(campaign.content, snapshot.strings);
-  paint(
-    gameView({
-      snapshot,
-      view: snapshot.scene.view.kindView as View,
-      status: games.status,
-      nearLimit: games.nearLimit,
-      history: games.history(),
-      content: campaign.content,
-      names,
-      started,
-    }),
-  );
+  const model = {
+    snapshot,
+    view: snapshot.scene.view.kindView as View,
+    status: games.status,
+    nearLimit: games.nearLimit,
+    history: games.history(),
+    content: campaign.content,
+    names,
+    started,
+  };
+  const skin = currentSkin();
+  const here = model.view.planning.locationId;
+  if (model.view.plan.actions.length === 0) steps.length = 0;
+  const from = stood;
+  const moved = from !== undefined && from !== here;
+  stood = here;
+  const then = arriving;
+  arriving = undefined;
+  if (moved) {
+    // A walk is watched on the map, and the place is gone into when it ends.
+    inside = false;
+    if (panel?.id === "here") panel = undefined;
+    dropArrival();
+    if (then !== undefined) arrival = { journey: ++journeys, place: here, week: model.view.calendar.currentWeek, slot: games.slotId, then };
+  } else if (arrival) {
+    // A redraw cuts the walk short.
+    settle(model.view, skin);
+  }
+  if (skin !== "standard" && broken?.skin !== skin && !(await loadArt(BOARDS[skin].art))) broken = { skin, why: "art" };
+  let drawn = false;
+  if (skin !== "standard" && broken?.skin !== skin) {
+    try {
+      paint(pixelView(model, { skin, panel, sound, inside, canUndo: model.view.plan.actions.length > 0 }));
+      drawn = true;
+    } catch (error) {
+      // A fault in a look's drawing must not keep a game, or a save, from opening.
+      console.error(error);
+      broken = { skin, why: "draw" };
+    }
+  }
+  if (!drawn) {
+    // The text screens play the same game. Nothing tries the look again until asked to.
+    let banner = "";
+    if (skin !== "standard") {
+      panel = undefined;
+      banner = `<p class="banner" role="alert">${esc(t(broken!.why === "art" ? "skin.noArt" : "skin.broken", { look: t(`skin.${skin}`) }))} <button type="button" data-do="retry-look" data-key="retry-look">${t("skin.retry")}</button></p>`;
+    }
+    paint(banner + gameView(model));
+  }
+  if (!moved) return;
+  const journey = arrival?.journey;
+  const ended = () => {
+    if (journey !== undefined) walkEnded(journey);
+  };
+  const duration = skin === "standard" || !drawn ? 0 : walk(app, BOARDS[skin], from, here, ended);
+  if (!arrival) return;
+  if (duration) arrival.timer = window.setTimeout(ended, duration + 250);
+  else if (settle(model.view, skin)) await showGame();
+}
+
+/** Another game, or none: nothing about where the last one's screen was carries over. */
+function leave(): void {
+  panel = undefined;
+  stood = undefined;
+  inside = false;
+  arriving = undefined;
+  dropArrival();
+  steps.length = 0;
 }
 
 /** The campaign on screen decides how money and its language read. */
@@ -100,6 +247,7 @@ function speak({ culture }: Campaign): void {
 const said = (error: unknown): string => (error instanceof LoadError ? t(`load.${error.problem}`) : (error as Error).message);
 
 async function showTitle(problem = ""): Promise<void> {
+  leave();
   let listed: readonly SlotSummary[] = [];
   try {
     listed = await platform.storage.list();
@@ -189,12 +337,40 @@ async function submit(actionId: string, params?: Record<string, string | number>
 
 async function handle(button: HTMLElement): Promise<void> {
   const data = button.dataset;
+  if (currentSkin() !== "standard" && sound) click(data["do"] === "plan" || data["do"] === "route");
   switch (data["do"]) {
+    case "panel":
+      opener = data["key"] ?? opener;
+      panel = { id: data["panel"] as Panel["id"], ...(data["type"] ? { type: data["type"] } : {}) };
+      return showGame();
+    case "enter":
+      inside = true;
+      return showGame();
+    case "leave":
+      inside = false;
+      return showGame();
+    case "panel-close":
+      panel = undefined;
+      await showGame();
+      return focusOpener();
+    case "retry-look":
+      broken = undefined;
+      return showGame();
+    case "sound":
+      sound = !sound;
+      return showGame();
+    case "undo": {
+      const view = (await games.snapshot()).scene.view.kindView as View;
+      const count = Math.min(steps.pop() ?? 1, view.plan.actions.length);
+      for (let i = 1; i <= count; i++) if (!(await submit("plan.remove", { index: view.plan.actions.length - i }))) break;
+      return showGame();
+    }
     case "close":
       return dialog.close();
     case "discard":
       dialog.close();
       if (data["then"] === "reload") {
+        dropArrival();
         await games.load(games.slotId!, "current", { discard: true });
         started = false;
         return showGame();
@@ -203,11 +379,13 @@ async function handle(button: HTMLElement): Promise<void> {
       return showTitle();
     case "new": {
       const seed = app.querySelector<HTMLInputElement>("#seed")?.value.trim();
+      leave();
       await games.newGame(seed || undefined, {}, choose(content.campaigns, picked).campaign.id);
       started = true;
       return showGame();
     }
     case "load": {
+      leave();
       const { recovered } = await games.load(data["slot"]!);
       started = false;
       await showGame();
@@ -217,6 +395,7 @@ async function handle(button: HTMLElement): Promise<void> {
       return;
     }
     case "recover":
+      leave();
       await games.load(data["slot"]!, "previous");
       started = false;
       return showGame();
@@ -246,6 +425,7 @@ async function handle(button: HTMLElement): Promise<void> {
       const file = await platform.importFile();
       if (file === undefined) return;
       await games.importEnvelope(file);
+      leave();
       started = false;
       return showGame();
     }
@@ -269,6 +449,7 @@ async function handle(button: HTMLElement): Promise<void> {
       return showGame();
     case "reload":
       if (games.status !== "saved") return askToLeave("reload");
+      dropArrival();
       await games.load(games.slotId!);
       started = false;
       return showGame();
@@ -283,21 +464,38 @@ async function handle(button: HTMLElement): Promise<void> {
         if (cents === undefined) return showDialog(t("dialog.refusedTitle"), `<p>${t("dialog.amount")}</p>`, closeButton());
         Object.assign(params, { amountCents: cents });
       }
-      if (await submit("plan.add", params)) announce(t("announce.added"));
+      if (await submit("plan.add", params)) {
+        steps.push(1);
+        announce(t("announce.added"));
+        // A walk is watched on the board, not behind the panel that started it.
+        if (data["type"] === "travel") {
+          panel = undefined;
+          arriving = data["open"] ?? "";
+        }
+      }
       return showGame();
     }
     case "route": {
       if (button.getAttribute("aria-disabled") === "true") return;
       const view = (await games.snapshot()).scene.view.kindView as View;
       const route = view.planning.destinations.find((d) => d.locationId === data["target"])?.route ?? [];
-      for (const targetId of route) if (!(await submit("plan.add", { actionType: "travel", targetId }))) break;
+      let added = 0;
+      for (const targetId of route) {
+        if (!(await submit("plan.add", { actionType: "travel", targetId }))) break;
+        added++;
+      }
+      if (added) steps.push(added);
+      panel = undefined;
+      if (added === route.length) arriving = data["open"] ?? "";
       announce(t("announce.added"));
       return showGame();
     }
     case "remove":
+      steps.length = 0;
       await submit("plan.remove", { index: Number(data["index"]) });
       return showGame();
     case "clear":
+      steps.length = 0;
       await submit("plan.clear");
       return showGame();
     case "end": {
@@ -309,7 +507,16 @@ async function handle(button: HTMLElement): Promise<void> {
         const waiting = unanswered === 1 ? t("dialog.answerOne") : t("dialog.answerMany", { count: unanswered });
         return showDialog(t("dialog.answerTitle"), `<p>${waiting}</p>`, closeButton());
       }
+      panel = undefined;
+      app.querySelector<HTMLDialogElement>("#panel")?.close();
+      // Still on the road: get there before asking, so nothing opens over the question.
+      if (settle(view, currentSkin())) {
+        panel = undefined;
+        await showGame();
+      }
       const lines = endWeekLines(view, names, campaignOf(games.campaignId).content);
+      // A board keeps these in a panel, so ending the week says them again.
+      if (currentSkin() !== "standard") lines.push(...weekWarnings({ view, names: holding(names, view) }));
       // The engine would refuse the week, so ending it is not offered while an entry is refused.
       const confirm = view.planning.entries.every((e) => e.ok) ? `<button type="button" class="primary" data-do="end-now">${t("plan.end")}</button>` : "";
       return showDialog(t("dialog.endTitle"), lines.map((l) => `<p>${esc(l)}</p>`).join("") || `<p>${t("end.plain")}</p>`,
@@ -336,6 +543,20 @@ async function handle(button: HTMLElement): Promise<void> {
 // The choice redraws the title screen, so that what it says is what "New game" will start.
 document.addEventListener("change", (event) => {
   const select = event.target as HTMLSelectElement;
+  if (select.dataset["skinChoice"] !== undefined && !busy) {
+    const kept = chooseSkin(select.value);
+    broken = undefined;
+    panel = undefined;
+    stood = undefined;
+    busy = true;
+    void inTurn(showGame)
+      .then(() => {
+        app.querySelector<HTMLElement>('[data-key="skin"], [data-key="open-menu"]')?.focus();
+        if (!kept) announce(t("skin.notKept"));
+      })
+      .finally(() => (busy = false));
+    return;
+  }
   const name = select.dataset["choice"];
   if (!name || busy) return;
   picked[name] = select.value;
@@ -353,7 +574,7 @@ document.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLElement>("[data-do]");
   if (!button || busy) return;
   busy = true;
-  void handle(button)
+  void inTurn(() => handle(button)
     .catch(async (error: unknown) => {
       if (dialog.open) dialog.close();
       if ((error instanceof SaveBlockedError || error instanceof UnsavedError) && games.isOpen) return showGame();
@@ -368,7 +589,7 @@ document.addEventListener("click", (event) => {
         return showDialog(t("dialog.refusedTitle"), `<p>${esc(t("dialog.seed", { max: MAX_SEED_CHARS, count: length }))}</p>`, closeButton());
       }
       showDialog(t("dialog.wrong"), `<p>${esc(said(error))}</p>`, closeButton());
-    })
+    }))
     .finally(() => (busy = false));
 });
 

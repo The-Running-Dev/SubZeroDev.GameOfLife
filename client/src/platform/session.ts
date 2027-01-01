@@ -6,6 +6,7 @@
  * The engine's session records are deliberately not persisted: they hold bare state, which
  * neither migrates nor checks the kind version.
  */
+import type { SimulationView, StateChange } from "@the-running-dev/game-engine";
 import {
   SessionStoreError,
   createSessionLayer,
@@ -86,7 +87,21 @@ export type SaveStatus = "saved" | "failed" | "conflict" | "damaged";
 export interface Snapshot {
   scene: Scene;
   strings: StringTable;
+  /** What the engine says each offer would leave, by `previewKey`: asked without planning it. */
+  previews: Record<string, Preview>;
 }
+
+/** The plan as it would stand with one more entry, as the engine works it out. */
+export interface Preview {
+  /** The entry's own changes: what the action itself does to the state as planned so far. */
+  changes: StateChange[];
+  /** What this week's end would charge for the home, waivers included. */
+  housingChargeCents?: number | undefined;
+}
+
+/** The offers whose consequences are only known by asking for them. */
+const PREVIEWED = new Set(["socialize", "move_housing"]);
+export const previewKey = (option: { actionType: string; targetId?: string }): string => `${option.actionType}:${option.targetId ?? ""}`;
 
 export class SaveBlockedError extends Error {
   constructor(readonly status: Exclude<SaveStatus, "saved">) {
@@ -220,7 +235,21 @@ export class GameSessions {
 
   async snapshot(): Promise<Snapshot> {
     const { sessionId } = this.current();
-    return { scene: await this.layer.getScene(sessionId), strings: await this.layer.getStrings(sessionId) };
+    const scene = await this.layer.getScene(sessionId);
+    return { scene, strings: await this.layer.getStrings(sessionId), previews: await this.previews(sessionId, scene) };
+  }
+
+  private async previews(sessionId: string, scene: Scene): Promise<Record<string, Preview>> {
+    const found: Record<string, Preview> = {};
+    for (const option of (scene.view.kindView as SimulationView).planning?.options ?? []) {
+      if (!option.available || !PREVIEWED.has(option.actionType)) continue;
+      const result = await this.layer.previewAction(sessionId, "plan.add", { actionType: option.actionType, targetId: option.targetId! });
+      const after = result.ok ? (result.scene?.view.kindView as SimulationView | undefined) : undefined;
+      const entry = after?.planning.entries.at(-1);
+      if (!after || !entry) continue;
+      found[previewKey(option)] = { changes: entry.changes, housingChargeCents: after.planning.forecast?.housingChargeCents };
+    }
+    return found;
   }
 
   /** The envelope as it stands, including one that could not be written. */

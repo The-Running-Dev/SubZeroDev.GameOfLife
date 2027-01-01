@@ -1,0 +1,86 @@
+/* The pixel looks, from the design archive, kept inside their own attribute. */
+.skin-select select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; min-height: 2.75rem; padding: 0.4rem; }
+
+body:has([data-skin]) {
+  color-scheme: dark;
+  --bg: #090e1b; --card: #192847; --ink: #fff8df; --muted: #bfceeb; --line: #52658c; --accent: #ffda50; --bad: #ffae93; --good: #8eeba4;
+  background: #090e1b repeating-linear-gradient(135deg, #0e172b 0 3px, #0b1427 3px 6px);
+  font-family: "Trebuchet MS", Arial, sans-serif;
+}
+/* The message dialog is outside the look's own element, so it is dressed from the body. */
+body:has([data-skin]) dialog { background: #192847; border: 3px solid #0b1121; box-shadow: 0 0 0 3px #657798; }
+
+[data-skin] button { background: #34466d; border: 0; border-radius: 4px; box-shadow: inset 2px 2px #7288ae, inset -2px -3px #1c2a49, 0 0 0 2px #080e20; }
+[data-skin] button[aria-disabled="true"] { outline: 2px dashed #bfceeb; outline-offset: -5px; }
+[data-skin] button.primary { background: #ffcf47; color: #221b2f; }
+[data-skin] button.primary small { color: inherit; }
+[data-skin] :focus-visible { outline: 3px solid #fff798; outline-offset: 1px; }
+[data-skin] h2, [data-skin] h3 { color: #ffda50; }
+
+/* Always in sight, above the board: the figures a week is planned by. */
+.mr-status { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; margin: 0 auto 0.6rem; font-variant-numeric: tabular-nums; }
+.mr-status > div { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0.1rem 0.5rem; display: flex; gap: 0.4rem; align-items: baseline; }
+.mr-status dt { color: var(--muted); font-size: 0.8rem; }
+.mr-status dd { margin: 0; font-weight: 700; }
+/* What the plan would leave is set apart from what there is. */
+.mr-status .projected { border-style: dashed; }
+.mr-status .bad dd { color: var(--bad); }
+
+.mr-board { position: relative; width: min(100%, 120svh); margin: 0 auto 0.75rem; aspect-ratio: 3 / 2; box-shadow: 0 0 0 4px #05091a, 0 0 0 6px #485778; }
+.mr-art { display: block; width: 100%; height: 100%; }
+.mr-art image { image-rendering: pixelated; }
+/* The buttons lie over the drawing, which carries their words for the eye. */
+[data-skin] .mr-board button { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); min-height: 0; margin: 0; padding: 0; background: transparent; box-shadow: none; color: transparent; font-size: 0; border-radius: 0; outline: 0; }
+/* What the trip costs, on the building: a tap plans it, and a hover tooltip is not there on touch. */
+[data-skin] .mr-board button .fare { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); white-space: nowrap; font-size: clamp(0.7rem, 1.1vw, 0.9rem); line-height: 1.3; padding: 0 0.3em; background: #0b1121; color: #fff8df; border-radius: 3px; pointer-events: none; }
+/* Modern Retro paints its names along the bottom, so the figure goes on the roof. */
+[data-skin="modern-retro"] .mr-board button .fare { bottom: auto; top: 2px; }
+[data-skin] .mr-board button.audio, [data-skin] .mr-board button.corner { z-index: 2; }
+[data-skin] .mr-board button:not(:disabled):hover { background: #fff2; }
+[data-skin] .mr-board button:focus-visible { outline: 3px solid #fff798; outline-offset: -3px; }
+#walker #pointer { animation: bob 0.8s infinite steps(3) alternate; }
+#walker.walking #stride { animation: hop 0.16s infinite steps(2) alternate; }
+@keyframes bob { to { transform: translateY(-6px); } }
+@keyframes hop { to { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { #walker * { animation: none !important; } }
+
+.mr-small { display: none; }
+.mr-alerts > :empty { display: none; }
+#panel { width: min(40rem, calc(100vw - 1.5rem)); padding: 0; }
+#panel .cap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; position: sticky; top: 0; z-index: 2; padding: 0.7rem 1rem; background: #273a5c; border-bottom: 2px solid #0c152a; }
+#panel .cap h2 { margin: 0; }
+#panel .body { padding: 1rem; }
+
+/*
+ * Where the board is too small to touch — upright, narrow, short or a touch screen — the painted
+ * spots give way to real buttons of at least 44px, and the artwork stays as the picture.
+ */
+@media (max-aspect-ratio: 1 / 1), (max-width: 46rem), (max-height: 34rem), (pointer: coarse) {
+  .mr-board { width: 100%; aspect-ratio: auto; display: grid; gap: 0.5rem; grid-template-columns: repeat(6, minmax(0, 1fr)); box-shadow: none; }
+  .mr-art { grid-column: 1 / -1; aspect-ratio: 3 / 2; height: auto; }
+  [data-skin] .mr-board button { position: static; width: auto; height: auto; min-height: 3rem; grid-column: span 2; padding: 0.3rem; background: #34466d; box-shadow: inset 2px 2px #7288ae, inset -2px -3px #1c2a49; color: inherit; font-size: 0.95rem; border-radius: 4px; }
+  [data-skin] .mr-board button.place { display: none; }
+  [data-skin] .mr-board button.stats { grid-column: span 4; }
+  [data-skin] .mr-board button.act { background: #166568; }
+  [data-skin] .mr-board button.end { grid-column: span 4; background: #ffcd52; color: #171c32; }
+  [data-skin] .mr-board button.dial { grid-column: 1 / -1; }
+  [data-skin] .mr-board button:disabled { opacity: 0.5; }
+  .mr-small { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.75rem; }
+}
+
+/* Classic's artwork is 8 by 5 and stretched over the stage. */
+[data-skin="classic-vga"] .mr-board { aspect-ratio: 8 / 5; width: min(100%, 125svh); }
+@media (max-aspect-ratio: 1 / 1), (max-width: 46rem), (max-height: 34rem), (pointer: coarse) {
+  [data-skin="classic-vga"] .mr-board { aspect-ratio: auto; width: 100%; }
+  [data-skin="classic-vga"] .mr-art { aspect-ratio: 8 / 5; }
+  [data-skin="classic-vga"] .mr-board button.leave, [data-skin="classic-vga"] .mr-board button.here { grid-column: span 3; }
+}
+/* Held sideways there is width to spare and no height: the controls stand beside the picture. */
+@media (orientation: landscape) and (max-height: 34rem), (orientation: landscape) and (pointer: coarse) {
+  .mr-board, [data-skin="classic-vga"] .mr-board { grid-template-columns: minmax(0, 7fr) repeat(4, minmax(0, 1fr)); align-content: start; }
+  .mr-art, [data-skin="classic-vga"] .mr-art { grid-column: 1; grid-row: 1 / span 12; align-self: start; }
+  [data-skin] .mr-board button.dial, [data-skin="classic-vga"] .mr-board button.leave, [data-skin="classic-vga"] .mr-board button.here { grid-column: span 2; }
+  [data-skin] .mr-board button.end { grid-column: span 4; }
+}
+/* Opened to go somewhere, the places come first. */
+#panel[data-panel="locations"] .where .go { order: 0; }

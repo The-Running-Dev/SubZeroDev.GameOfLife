@@ -142,6 +142,11 @@ export function describeChange(change: StateChange, names: Naming): Line | undef
     const passed = change.reason === "check_succeeded";
     return { what: t("change.chance", { name: names.name(m[1]!) }), amount: t(passed ? "change.rollPassed" : "change.rollFailed"), why: t("change.rollWhy") };
   }
+  if ((m = path.match(/^player\.relationships\.([^.]+)\.(affinity|trust)$/))) {
+    const delta = Number(value) - Number(previous ?? value);
+    const what = t(`change.${m[2] as "affinity" | "trust"}`, { who: names.name(m[1]!) });
+    return delta === 0 ? undefined : line(what, `${delta > 0 ? "+" : "−"}${Math.abs(delta)} (${previous} → ${value})`);
+  }
   if (path === "calendar.committedTimeUnits") return line(t("change.committed"), String(value));
   return undefined;
 }

@@ -9,6 +9,7 @@ import type { PlanningOption as PlanOption, SimulationView } from "@the-running-
 import type { GameContent } from "../content.js";
 import type { GameSessions, SaveStatus, Snapshot } from "../platform/session.js";
 import { t, term, type Key } from "./strings.js";
+import { skinSelect } from "../skins/registry.js";
 import { describeMessage, esc, holding, humanize, money, type Naming } from "./text.js";
 
 export type View = SimulationView;
@@ -117,12 +118,12 @@ function options(model: Model): string {
   const here = rest.filter((o) => !elsewhere.includes(o));
   const fold = (key: string, title: string, items: PlanOption[]) =>
     items.length ? `<details data-key="${key}"><summary>${title} (${items.length})</summary>${list(items, "")}</details>` : "";
-  return `<section class="card" aria-label="${t("where.label")}">
+  return `<section class="card where" aria-label="${t("where.label")}">
       <h2>${esc(model.names.name(planning.locationId))}</h2>${described(planning.locationId, model.names)}
-      <h3>${t("where.go")}</h3><ul class="options">${planning.destinations.map((d) => destination(d, model)).join("") || `<li>${t("where.nowhere")}</li>`}</ul>
-      <h3>${t("where.here")}</h3>${list(here.filter((o) => o.available), t("where.nothing"))}
+      <div class="go"><h3>${t("where.go")}</h3><ul class="options">${planning.destinations.map((d) => destination(d, model)).join("") || `<li>${t("where.nowhere")}</li>`}</ul></div>
+      <div class="do"><h3>${t("where.here")}</h3>${list(here.filter((o) => o.available), t("where.nothing"))}
       ${fold("blocked", t("where.blocked"), here.filter((o) => !o.available))}
-      ${fold("elsewhere", t("where.elsewhere"), elsewhere)}
+      ${fold("elsewhere", t("where.elsewhere"), elsewhere)}</div>
     </section>`;
 }
 
@@ -287,6 +288,35 @@ function banner({ status, nearLimit }: Model): string {
     <div class="row">${fix}${action("export", { key: "export-unsaved" }, t("banner.export"))}</div></div>`;
 }
 
+/** The cards a skin arranges its own way. Each says what it says on the plain screen. */
+export const cards = { banner, events, options, optionButton, plan, courses, goals, rivals, takenCard, jobs, life, journal, lastWeek, ending, notices };
+
+function ending(model: Model): string {
+  const { view, names } = model;
+  const met = view.goals.some((g) => g.status === "completed");
+  // The engine's own outcome: a year failed in the week a rival finishes is not a loss to the rival.
+  const outcome = view.resolution;
+  const winner = outcome?.resolution === "rival_won" ? view.rivals?.find((r) => r.id === outcome.winnerId) : undefined;
+  const said = winner ? t("ending.rival", { rival: names.text(winner.displayNameKey, winner.id) }) : t(met ? "ending.met" : "ending.missed");
+  return `<section class="card"><h2 id="ending" tabindex="-1">${esc(said)}</h2>${lastWeek(model)}</section>`;
+}
+
+/** The first week's hint, and what the traits did. */
+function notices(model: Model): string {
+  const { view } = model;
+  const hint =
+    view.calendar.currentWeek === 1 && view.plan.actions.length === 0 && !view.career.currentEmployment
+      ? `<p class="card hint">${t("hint.first")}</p>`
+      : "";
+  // The engine announces traits only when a game is created, so this does too. The view's
+  // applied effects say which: a trait with no effect is listed in `traits` but was not applied.
+  const traits = view.activeEffects.filter((e) => e.sourceKind === "trait").map((e) => model.names.text(e.descriptionKey, e.id));
+  const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
+    ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", t("hint.traits")))} ${esc(traits.join(", "))}.</p>`
+    : "";
+  return shaped + hint;
+}
+
 export function gameView(given: Model): string {
   const model = { ...given, names: holding(given.names, given.view) };
   const { view, snapshot, content } = model;
@@ -301,28 +331,13 @@ export function gameView(given: Model): string {
     <div class="row"><h1>${weekLimit ? t("head.weekOf", { week, limit: weekLimit }) : t("head.week", { week })}</h1>
       <p class="figure">${money(view.finances.cashCents)}${planning.cashCents !== view.finances.cashCents ? ` <small>${t("head.afterPlan", { cash: money(planning.cashCents) })}</small>` : ""}</p>
       <p class="figure">${t("head.timeLeft", { count: planning.remainingTimeUnits })}</p>
-      <div class="row menu">${action("copy", { key: "copy" }, t("head.copy"))}${action("export", { key: "export" }, t("head.export"))}${action("menu", { key: "menu" }, t("head.menu"))}</div></div>
+      <div class="row menu">${action("copy", { key: "copy" }, t("head.copy"))}${action("export", { key: "export" }, t("head.export"))}${action("menu", { key: "menu" }, t("head.menu"))}${skinSelect()}</div></div>
     <p><small>${esc(view.rivals?.length ? t("head.race", { rival: view.rivals.map((r) => model.names.text(r.displayNameKey, r.id)).join(", ") }) : t("head.mode"))}</small></p>
     <div class="needs">${needs}</div>
   </header>`;
 
   if (snapshot.scene.status !== "active") {
-    const met = view.goals.some((g) => g.status === "completed");
-    // The engine's own outcome: a year failed in the week a rival finishes is not a loss to the rival.
-    const outcome = view.resolution;
-    const winner = outcome?.resolution === "rival_won" ? view.rivals?.find((r) => r.id === outcome.winnerId) : undefined;
-    const ending = winner ? t("ending.rival", { rival: model.names.text(winner.displayNameKey, winner.id) }) : t(met ? "ending.met" : "ending.missed");
-    return `${banner(model)}${head}<section class="card"><h2 id="ending" tabindex="-1">${esc(ending)}</h2>${lastWeek(model)}</section>${rivals(model)}${goals(model)}${life(model)}${journal(model)}`;
+    return `${banner(model)}${head}${ending(model)}${rivals(model)}${goals(model)}${life(model)}${journal(model)}`;
   }
-  const hint =
-    view.calendar.currentWeek === 1 && view.plan.actions.length === 0 && !view.career.currentEmployment
-      ? `<p class="card hint">${t("hint.first")}</p>`
-      : "";
-  // The engine announces traits only when a game is created, so this does too. The view's
-  // applied effects say which: a trait with no effect is listed in `traits` but was not applied.
-  const traits = view.activeEffects.filter((e) => e.sourceKind === "trait").map((e) => model.names.text(e.descriptionKey, e.id));
-  const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
-    ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", t("hint.traits")))} ${esc(traits.join(", "))}.</p>`
-    : "";
-  return `${banner(model)}${head}${shaped}${hint}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${rivals(model)}${takenCard(model)}${jobs(model)}${raiseCard(view)}${performanceCard(view, model.names)}${life(model)}</div></div>${journal(model)}`;
+  return `${banner(model)}${head}${notices(model)}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${rivals(model)}${takenCard(model)}${jobs(model)}${raiseCard(view)}${performanceCard(view, model.names)}${life(model)}</div></div>${journal(model)}`;
 }

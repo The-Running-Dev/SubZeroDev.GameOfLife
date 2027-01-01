@@ -27,6 +27,9 @@ const PORT = 9333;
 let app: ChildProcess | undefined;
 let browser: Browser | undefined;
 
+/** These tests read the text screens; the pixel looks have a test of their own below. */
+const textScreens = (page: Page): Promise<void> => page.evaluate(() => localStorage.setItem("goose.ui.skin.v1", "standard"));
+
 async function launch(data: string): Promise<Page> {
   const started = await start(data, PORT);
   app = started.process;
@@ -34,7 +37,7 @@ async function launch(data: string): Promise<Page> {
   return started.page;
 }
 
-async function start(data: string, port: number, env: Record<string, string> = {}): Promise<{ process: ChildProcess; browser: Browser; page: Page }> {
+async function start(data: string, port: number, env: Record<string, string> = {}, text = true): Promise<{ process: ChildProcess; browser: Browser; page: Page }> {
   const app = spawn(exe!, [], {
     env: { ...process.env, FASTLANE_DATA_DIR: data, FASTLANE_DEBUG_PORT: String(port), ...env },
     stdio: "ignore",
@@ -54,6 +57,7 @@ async function start(data: string, port: number, env: Record<string, string> = {
     expect(page).toBeDefined();
   }).toPass({ timeout: 30_000 });
   await expect(page!.getByRole("heading", { name: "Goose in the Bus Lane" })).toBeVisible();
+  if (text) await textScreens(page!);
   return { process: app, browser: browser!, page: page! };
 }
 
@@ -135,6 +139,7 @@ test("CL4: matches the web client and loads its save, both ways", async () => {
   const web = await chromium.launch();
   const webPage = await web.newPage();
   await webPage.goto("http://localhost:4173");
+  await textScreens(webPage);
   await play(webPage);
   const download = webPage.waitForEvent("download");
   await webPage.getByRole("button", { name: "Export" }).click();
@@ -160,6 +165,7 @@ test("CL4: matches the web client and loads its save, both ways", async () => {
   // Windows to web: import the file the application wrote.
   const target = await (await web.newContext()).newPage();
   await target.goto("http://localhost:4173");
+  await textScreens(target);
   const chooser = target.waitForEvent("filechooser");
   await target.getByRole("button", { name: "Import a save" }).click();
   await (await chooser).setFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(windows!.current) });
@@ -201,6 +207,7 @@ test("imports through the native open dialog a file the web client exported, and
   const web = await chromium.launch();
   const webPage = await web.newPage();
   await webPage.goto("http://localhost:4173");
+  await textScreens(webPage);
   await play(webPage);
   const download = webPage.waitForEvent("download");
   await webPage.getByRole("button", { name: "Export" }).click();
@@ -300,6 +307,48 @@ test("the Bulgaria pack in the application reads in euros", async () => {
   await page.getByLabel("Setting").selectOption("Sofia, Bulgaria");
   await page.getByRole("button", { name: "New game" }).click();
   await expect(page.getByRole("region", { name: "This week" })).toContainText("€");
+});
+
+test("the pixel looks draw in the application, with their artwork", async () => {
+  const page = await launch(await scratch());
+  await page.evaluate(() => localStorage.removeItem("goose.ui.skin.v1"));
+  await page.getByRole("button", { name: "New game" }).click();
+  for (const look of ["Classic VGA", "Modern Retro"]) {
+    if (look !== "Classic VGA") {
+      await page.getByRole("button", { name: "Menu" }).click();
+      await page.getByRole("combobox", { name: "Look" }).selectOption({ label: look });
+    }
+    const art = page.locator("[data-skin] .mr-board image").first();
+    await expect(art).toBeAttached();
+    // The application serves the pictures itself, under its own content policy.
+    const loaded = await art.evaluate(async (element) => (await fetch(element.getAttribute("href")!)).ok);
+    expect(loaded).toBe(true);
+    await page.screenshot({ path: test.info().outputPath(`${look}.png`) });
+  }
+});
+
+test("the chosen look is still there after the application is closed and started again", async () => {
+  const data = await scratch();
+  const page = await launch(data);
+  await page.evaluate(() => localStorage.removeItem("goose.ui.skin.v1"));
+  await page.getByRole("button", { name: "New game" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("combobox", { name: "Look" }).selectOption({ label: "Modern Retro" });
+  await expect(page.locator('[data-skin="modern-retro"]')).toBeVisible();
+
+  // Closed as a player closes it, so that the application writes what it keeps.
+  await browser?.close().catch(() => undefined);
+  const gone = new Promise((resolve) => app!.once("exit", resolve));
+  spawn("taskkill", ["/PID", String(app!.pid)], { stdio: "ignore" });
+  await gone;
+  app = undefined;
+  await expect.poll(() => browserProcesses(PORT), { timeout: 30_000 }).toBe(0);
+
+  const again = await start(data, PORT, {}, false);
+  app = again.process;
+  browser = again.browser;
+  await again.page.getByRole("button", { name: "Continue" }).click();
+  await expect(again.page.locator('[data-skin="modern-retro"]')).toBeVisible();
 });
 
 test("plays a whole won year in the application", async () => {

@@ -4,7 +4,7 @@
  */
 import type { ActionParams, ValidationError } from "@the-running-dev/game-engine";
 import type { Campaign, GameContent } from "../content.js";
-import type { GameSessions } from "../platform/session.js";
+import type { GameSessions, Snapshot } from "../platform/session.js";
 import { money, useCulture } from "../ui/money.js";
 import { t, term } from "../ui/strings.js";
 import { advantageWords } from "../ui/choice.js";
@@ -61,12 +61,15 @@ export class TextGame {
     private readonly saves: NamedSaves,
   ) {}
 
+  private latest: Pick<Snapshot, "previews"> = { previews: {} };
+
   private campaign(): Campaign {
     return this.content.campaigns.find((c) => c.id === this.games.campaignId)!;
   }
 
   private async read(): Promise<{ view: View; names: Naming; active: boolean }> {
-    const { scene, strings } = await this.games.snapshot();
+    const { scene, strings, previews } = await this.games.snapshot();
+    this.latest = { previews };
     const campaign = this.campaign();
     useCulture(campaign.culture);
     return { view: scene.view.kindView as View, names: holding(naming(campaign.content, strings), scene.view.kindView as View), active: scene.status === "active" };
@@ -159,7 +162,7 @@ export class TextGame {
   }
 
   private words(view: View, names: Naming): Words {
-    return { view, names, content: this.campaign().content };
+    return { view, names, content: this.campaign().content, snapshot: this.latest };
   }
 
   private async query(verb: string, rest: string[]): Promise<string | undefined> {
