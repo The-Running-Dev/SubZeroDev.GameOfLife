@@ -13,7 +13,7 @@ import vga from "./vga.png";
 /** In the design's order of places: the diner is the workplace and City Park the recreation area. */
 const buildings: readonly Rect[] = [
   [614, 0, 310, 219], [1231, 0, 305, 219], [1245, 219, 291, 264], [1245, 483, 291, 243],
-  [0, 0, 322, 219], [0, 219, 288, 584], [914, 805, 320, 219], [1234, 726, 302, 298],
+  [0, 0, 322, 219], [0, 219, 288, 584], [914, 805, 320, 219], [1242, 726, 294, 298],
 ];
 const extras: Skin["extras"] = [
   { label: "Rent Office", place: 0, type: "move_housing", rect: [322, 0, 292, 219] },
@@ -52,7 +52,7 @@ function path(from: number, to: number): Point[] {
 const corners = { stats: [294, 225, 116, 118], plan: [1126, 225, 116, 118], menu: [294, 681, 116, 118], end: [1126, 681, 116, 118] } as const satisfies Record<string, Rect>;
 const map = { ...corners, here: [628, 239, 280, 541], dial: [631, 822, 274, 185] } as const satisfies Record<string, Rect>;
 const room = {
-  stats: [865, 326, 319, 254], audio: [1098, 330, 40, 40], menu: [1144, 330, 40, 40], plan: [864, 592, 121, 59],
+  stats: [865, 374, 319, 206], audio: [1098, 330, 40, 40], menu: [1144, 330, 40, 40], plan: [864, 592, 121, 59],
   undo: [990, 592, 51, 59], end: [1046, 592, 138, 59], dial: [631, 822, 274, 185], here: [347, 327, 500, 235], leave: [1007, 705, 192, 64],
 } as const satisfies Record<string, Rect>;
 

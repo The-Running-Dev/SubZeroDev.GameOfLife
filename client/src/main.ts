@@ -94,13 +94,28 @@ function settle(view: View, skin: string): boolean {
   return true;
 }
 
+/** The control that opened the panel, where focus goes back when it shuts. */
+let opener: string | undefined;
+
+function focusOpener(): void {
+  const at = (key: string) => app.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+  // The opener may not be on the redrawn screen, as after a journey: the menu always is.
+  ((opener ? at(opener) : null) ?? at("open-menu"))?.focus();
+}
+
 function openPanel(): void {
   const sheet = app.querySelector<HTMLDialogElement>("#panel");
   if (!sheet) return;
   const message = dialog.open;
   if (message) dialog.close();
   sheet.showModal();
-  sheet.addEventListener("cancel", () => (panel = undefined));
+  sheet.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    panel = undefined;
+    sheet.close();
+    sheet.remove();
+    focusOpener();
+  });
   if (message) dialog.showModal();
 }
 
@@ -288,6 +303,7 @@ async function handle(button: HTMLElement): Promise<void> {
   if (currentSkin() !== "standard" && sound) click(data["do"] === "plan" || data["do"] === "route");
   switch (data["do"]) {
     case "panel":
+      opener = data["key"] ?? opener;
       panel = { id: data["panel"] as Panel["id"], ...(data["type"] ? { type: data["type"] } : {}) };
       return showGame();
     case "enter":
@@ -298,7 +314,8 @@ async function handle(button: HTMLElement): Promise<void> {
       return showGame();
     case "panel-close":
       panel = undefined;
-      return showGame();
+      await showGame();
+      return focusOpener();
     case "sound":
       sound = !sound;
       return showGame();

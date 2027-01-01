@@ -43,7 +43,7 @@ function path(from: number, to: number): Point[] {
 }
 
 const controls = {
-  stats: [865, 326, 319, 254], audio: [1098, 330, 40, 40], menu: [1144, 330, 40, 40], plan: [864, 592, 121, 59],
+  stats: [865, 374, 319, 206], audio: [1098, 330, 40, 40], menu: [1144, 330, 40, 40], plan: [864, 592, 121, 59],
   undo: [990, 592, 51, 59], end: [1046, 592, 138, 59], dial: [628, 721, 280, 285], here: [347, 327, 500, 235],
 } as const satisfies Record<string, Rect>;
 
