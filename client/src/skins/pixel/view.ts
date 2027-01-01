@@ -151,6 +151,22 @@ export interface Shown {
   inside: boolean;
 }
 
+/** What planning a week needs, in words on the screen: as it stands, and as the plan would leave it. */
+function status(model: Model, active: boolean): string {
+  const { view } = model;
+  const { planning } = view;
+  const item = (label: string, value: string, extra = "") => `<div${extra}><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
+  // The engine leaves the forecast out when it cannot work out how the week would end.
+  const forecast = planning.forecast as typeof planning.forecast | undefined;
+  return `<dl class="mr-status" aria-label="${esc(t("status.label"))}">
+    ${item(t("status.cash"), money(view.finances.cashCents))}
+    ${active ? item(t("status.projected"), forecast ? money(forecast.cashCents) : t("status.noProjection"), ` class="projected${forecast?.shortfallCents ? " bad" : ""}"`) : ""}
+    ${active ? item(t("status.time"), t("status.timeValue", { left: planning.remainingTimeUnits, total: view.calendar.totalTimeUnits })) : ""}
+    ${active ? item(t("status.planned"), String(view.plan.actions.length)) : ""}
+    ${NEEDS.map(([need]) => item(t(`need.${need}`), String(view.needs[need]))).join("")}
+  </dl>`;
+}
+
 export function pixelView(given: Model, state: Shown): string {
   const skin = BOARDS[state.skin];
   const open = state.panel;
@@ -211,7 +227,6 @@ export function pixelView(given: Model, state: Shown): string {
   }).join("");
   const boxes = skin.actionBoxes(actions.length);
   const acts = inside ? actions.map(({ type, label }, i) => hit(boxes[i]!, `class="act" ${opens("here", `act:${type}`, type || undefined)}`, label)).join("") : "";
-  const needs = NEEDS.map(([need]) => `<li>${esc(`${t(`need.${need}`)}: ${view.needs[need]}`)}</li>`).join("");
 
   const shown = open ? panel(model, open) : undefined;
   const sheet = shown
@@ -222,6 +237,7 @@ export function pixelView(given: Model, state: Shown): string {
     <h1 class="visually-hidden">${weekLimit ? t("head.weekOf", { week, limit: weekLimit }) : t("head.week", { week })}</h1>
     ${cards.banner(model)}
     ${active ? "" : cards.ending(model)}
+    ${status(model, active)}
     <section class="mr-board" aria-label="${esc(t("where.label"))}">
       ${board}
       ${places}${extras}
@@ -240,7 +256,6 @@ export function pixelView(given: Model, state: Shown): string {
       <button type="button" ${opens("locations", "locations")}>${t("retro.locations")}</button>
       <button type="button" ${opens("here", "here")}>${t("retro.hereAll")}</button>
     </div>
-    <ul class="visually-hidden">${needs}</ul>
     <div class="mr-alerts">${active ? alerts(model) : ""}${view.rivals?.length ? cards.rivals(model) : ""}</div>
     ${sheet}
   </div>`;

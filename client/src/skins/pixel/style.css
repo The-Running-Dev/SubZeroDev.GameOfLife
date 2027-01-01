@@ -17,7 +17,16 @@ body:has([data-skin]) dialog { background: #192847; border: 3px solid #0b1121; b
 [data-skin] :focus-visible { outline: 3px solid #fff798; outline-offset: 1px; }
 [data-skin] h2, [data-skin] h3 { color: #ffda50; }
 
-.mr-board { position: relative; width: min(100%, 130svh); margin: 0 auto 0.75rem; aspect-ratio: 3 / 2; box-shadow: 0 0 0 4px #05091a, 0 0 0 6px #485778; }
+/* Always in sight, above the board: the figures a week is planned by. */
+.mr-status { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; margin: 0 auto 0.6rem; font-variant-numeric: tabular-nums; }
+.mr-status > div { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0.1rem 0.5rem; display: flex; gap: 0.4rem; align-items: baseline; }
+.mr-status dt { color: var(--muted); font-size: 0.8rem; }
+.mr-status dd { margin: 0; font-weight: 700; }
+/* What the plan would leave is set apart from what there is. */
+.mr-status .projected { border-style: dashed; }
+.mr-status .bad dd { color: var(--bad); }
+
+.mr-board { position: relative; width: min(100%, 120svh); margin: 0 auto 0.75rem; aspect-ratio: 3 / 2; box-shadow: 0 0 0 4px #05091a, 0 0 0 6px #485778; }
 .mr-art { display: block; width: 100%; height: 100%; }
 .mr-art image { image-rendering: pixelated; }
 /* The buttons lie over the drawing, which carries their words for the eye. */
@@ -57,7 +66,7 @@ body:has([data-skin]) dialog { background: #192847; border: 3px solid #0b1121; b
 }
 
 /* Classic's artwork is 8 by 5 and stretched over the stage. */
-[data-skin="classic-vga"] .mr-board { aspect-ratio: 8 / 5; width: min(100%, 140svh); }
+[data-skin="classic-vga"] .mr-board { aspect-ratio: 8 / 5; width: min(100%, 125svh); }
 @media (max-aspect-ratio: 1 / 1), (max-width: 46rem) {
   [data-skin="classic-vga"] .mr-board { aspect-ratio: auto; width: 100%; }
   [data-skin="classic-vga"] .mr-art { aspect-ratio: 8 / 5; }
