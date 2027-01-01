@@ -17,14 +17,14 @@ async function open(page: Page, look: string, file: string): Promise<void> {
   await (await chooser).setFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(envelope(file)) });
 }
 
-/** The screen, and every panel it can open, offer reading, copying, the look and the way out only. */
+/** The screen, and every panel it can open, offer reading, copying and the way out only. */
 async function readOnly(page: Page, look: string): Promise<void> {
   await expect(page.locator("#ending")).toBeVisible();
   await expect(page.locator(CHANGES)).toHaveCount(0);
   if (look === "standard") {
     for (const name of ["Goals", "Your life"]) await expect(page.getByRole("region", { name }).first()).toBeAttached();
     for (const name of ["copy", "export", "menu"]) await expect(page.locator(`[data-do="${name}"]`).first()).toBeAttached();
-    await expect(page.getByRole("combobox", { name: "Look" })).toBeVisible();
+    await expect(page.locator("[data-skin-choice]")).toHaveCount(0);
     return;
   }
   const openers = await page.locator('.mr-board [data-do="panel"]').evaluateAll((all) => all.filter((e) => e.getClientRects().length).map((e) => e.getAttribute("data-panel")!));
@@ -36,7 +36,7 @@ async function readOnly(page: Page, look: string): Promise<void> {
     if (panel === "details") for (const name of ["Goals", "Your life"]) await expect(page.locator("#panel").getByRole("region", { name }).first()).toBeAttached();
     else {
       for (const name of ["copy", "export", "menu"]) await expect(page.locator(`#panel [data-do="${name}"]`)).toBeVisible();
-      await expect(page.locator("#panel").getByRole("combobox", { name: "Look" })).toBeVisible();
+      await expect(page.locator("[data-skin-choice]")).toHaveCount(0);
     }
     await page.locator("#panel").getByRole("button", { name: "Close" }).first().click();
   }

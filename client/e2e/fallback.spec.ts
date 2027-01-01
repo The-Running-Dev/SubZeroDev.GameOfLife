@@ -1,5 +1,6 @@
 /** A look whose pictures fail, or which cannot be drawn, gives way to the text screens and costs nothing. */
 import { expect, test, type Page } from "@playwright/test";
+import { changeLook } from "./skin-choice.js";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -8,7 +9,6 @@ const week = (page: Page) => page.getByRole("region", { name: "This week" });
 const alert = (page: Page) => page.getByRole("alert");
 const kept = (page: Page) => page.evaluate(() => localStorage.getItem("goose.ui.skin.v1"));
 const retry = (page: Page) => page.getByRole("button", { name: "Try again" });
-const look = (page: Page) => page.getByRole("combobox", { name: "Look" });
 
 async function newGame(page: Page): Promise<void> {
   await page.goto("/");
@@ -46,12 +46,11 @@ for (const [fault, reply] of Object.entries(pictures)) {
     expect(await kept(page)).toBeNull();
 
     // Another look works, with the plan as it was.
-    await look(page).selectOption({ label: "Modern Retro" });
+    await changeLook(page, "Modern Retro");
     await expect(board(page)).toBeVisible();
     await expect(board(page).getByRole("button", { name: "Plan 1" })).toBeVisible();
 
-    await board(page).getByRole("button", { name: "Menu" }).click();
-    await look(page).selectOption({ label: "Classic VGA" });
+    await changeLook(page, "Classic VGA");
     await expect(alert(page)).toContainText("Classic VGA");
     failing = false;
     await retry(page).click();
@@ -64,13 +63,12 @@ for (const [fault, reply] of Object.entries(pictures)) {
 test("a saved game opens in plain text when the pictures are broken, and is not touched", async ({ page }) => {
   await newGame(page);
   await expect(board(page)).toBeVisible();
-  await board(page).getByRole("button", { name: "Menu" }).click();
-  await look(page).selectOption({ label: "Text only" });
+  await changeLook(page, "Text only");
   await planOne(page);
   const plan = await planned(page);
   expect(plan).toHaveLength(1);
   const before = await week(page).textContent();
-  await look(page).selectOption({ label: "Classic VGA" });
+  await changeLook(page, "Classic VGA");
   await expect(board(page)).toBeVisible();
 
   await page.route(/\.png/, (route) => route.fulfill({ status: 404, body: "" }));

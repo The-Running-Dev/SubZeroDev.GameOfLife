@@ -1,6 +1,7 @@
 /** The pixel looks: a look changes what is drawn and nothing else, and the game plays under it. */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { changeLook, chooseLook } from "./skin-choice.js";
 
 // The other suites play the text screens; this one starts as a new player does.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -14,36 +15,41 @@ async function newGame(page: Page): Promise<void> {
 }
 const board = (page: Page) => page.locator("[data-skin] .mr-board");
 const panel = (page: Page) => page.locator("#panel");
-/** On a pixel board the choice is in the game menu; on the text screen it is at the top. */
-async function look(page: Page, name: string): Promise<void> {
-  if (await board(page).count()) await board(page).getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("combobox", { name: "Look" }).selectOption({ label: name });
-}
 
 async function sound(page: Page): Promise<void> {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 }
 
-for (const [skin, art] of [["classic-vga", "vga"], ["modern-retro", "town"]] as const) {
+for (const [skin, name, art] of [["classic-vga", "Classic VGA", "vga"], ["modern-retro", "Modern Retro", "town"]] as const) {
   test(`the ${skin} title uses its board art and touch-sized choices`, async ({ page }, info) => {
-    await page.addInitScript((look) => localStorage.setItem("goose.ui.skin.v1", look), skin);
     await page.goto("/");
-    const title = page.locator(".title");
-    await expect(title).toHaveAttribute("data-skin", skin);
-    const backdrop = await title.evaluate((element) => getComputedStyle(element, "::before").backgroundImage);
+    const title = page.locator(".title-screen");
+    const picker = title.getByRole("group", { name: "Board style" });
+    await expect(picker).toBeInViewport({ ratio: 1 });
+    if (info.project.name === "desktop" && skin === "modern-retro") {
+      await page.getByRole("radio", { name: "Classic VGA" }).focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(page.getByRole("radio", { name })).toBeChecked();
+    } else await chooseLook(page, name);
+    await expect(title).toHaveAttribute("data-title-skin", skin);
+    const backdrop = await title.locator(".title-town").evaluate((element) => getComputedStyle(element).backgroundImage);
     expect(backdrop).toMatch(new RegExp(`/${art}(?:-[\\w-]+)?\\.png`));
     for (const name of ["Setting", "Game"]) {
       const choice = title.getByRole("combobox", { name });
       await expect(choice).toBeInViewport({ ratio: 1 });
       expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
-    await title.getByRole("combobox", { name: "Setting" }).selectOption({ label: "Sofia, Bulgaria" });
-    await expect(title).toContainText("€");
     await sound(page);
     await page.screenshot({ path: info.outputPath("title.png") });
+    await title.getByRole("combobox", { name: "Setting" }).selectOption({ label: "Sofia, Bulgaria" });
+    await expect(title).toContainText("€");
+    await expect(picker.getByRole("radio", { name })).toBeChecked();
     await title.getByRole("button", { name: "New game" }).click();
     await expect(board(page)).toBeVisible();
+    await expect(page.locator(`[data-skin="${skin}"]`)).toBeVisible();
+    await board(page).getByRole("button", { name: "Menu" }).click();
+    await expect(page.locator("[data-skin-choice]")).toHaveCount(0);
   });
 }
 
@@ -111,15 +117,16 @@ test("the first move is above the board and the week report opens at the top", a
 
 test("the look is chosen, kept, and changes nothing in the game", async ({ page }) => {
   await newGame(page);
-  await look(page, "Text only");
+  await changeLook(page, "Text only");
   const before = await page.getByRole("region", { name: "This week" }).textContent();
-  await look(page, "Modern Retro");
+  await changeLook(page, "Modern Retro");
   await expect(board(page)).toBeVisible();
   await sound(page);
-  await look(page, "Text only");
+  await changeLook(page, "Text only");
   expect(await page.getByRole("region", { name: "This week" }).textContent()).toBe(before);
-  await look(page, "Modern Retro");
+  await changeLook(page, "Modern Retro");
   await page.reload();
+  await expect(page.getByRole("radio", { name: "Modern Retro" })).toBeChecked();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(board(page)).toBeVisible();
 });
@@ -127,7 +134,7 @@ test("the look is chosen, kept, and changes nothing in the game", async ({ page 
 for (const name of ["Classic VGA", "Modern Retro"]) {
 test(`a week is played from the board in ${name}`, async ({ page }, info) => {
   await newGame(page);
-  await look(page, name);
+  await changeLook(page, name);
   await page.screenshot({ path: info.outputPath("board.png"), fullPage: true });
 
   // Going somewhere: the board on a wide screen, the list on a phone.
@@ -182,11 +189,12 @@ test("on a phone the actions come before the ways elsewhere, in every look", asy
   await page.getByRole("button", { name: "All actions here" }).click();
   await actionsFirst("#panel");
   await panel(page).getByRole("button", { name: "Close" }).click();
-  await look(page, "Modern Retro");
+  await changeLook(page, "Modern Retro");
   await page.getByRole("button", { name: "Locations" }).click();
   expect(await top("#panel .where .go button")).toBeLessThan(await top("#panel .where .do button"));
   await panel(page).getByRole("button", { name: "Close" }).click();
-  await look(page, "Text only");
+  await changeLook(page, "Text only");
+  await expect(page.getByRole("region", { name: "This week" })).toBeVisible();
   await actionsFirst("#app");
 });
 
@@ -200,7 +208,7 @@ test("what a trip costs is written on the building before it is tapped", async (
 for (const name of ["Classic VGA", "Modern Retro"]) {
   test(`a course in trouble is said on the board and at the week's end in ${name}`, async ({ page }, info) => {
     await newGame(page);
-    await look(page, name);
+    await changeLook(page, name);
     await page.getByRole("button", { name: "Locations" }).or(board(page).getByRole("button", { name: /^Community College,/ })).filter({ visible: true }).first().click();
     if (info.project.name === "phone") await panel(page).getByRole("button", { name: /^Community College/ }).first().click();
     await expect(board(page).getByRole("button", { name: /^Plan [1-9]/ })).toBeVisible();

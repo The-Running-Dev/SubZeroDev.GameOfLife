@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { changeLook } from "./skin-choice.js";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 // The board's buildings are controls on a wide screen only, and only there is a walk watched.
@@ -144,8 +145,7 @@ test("a walk left behind opens nothing after a change of look", async ({ page })
   await newGame(page);
   await toMarket(page);
   await expect(walking(page)).toHaveCount(1);
-  await board(page).getByRole("button", { name: "Menu" }).click();
-  await panel(page).getByRole("combobox", { name: "Look" }).selectOption({ label: "Modern Retro" });
+  await changeLook(page, "Modern Retro");
   await expect(page.locator('[data-skin="modern-retro"]')).toBeVisible();
   await page.clock.runFor(10_000);
   await expect(panel(page)).toHaveCount(0);

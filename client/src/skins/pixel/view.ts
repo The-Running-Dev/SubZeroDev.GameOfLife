@@ -13,7 +13,7 @@ import { esc, holding } from "../../ui/text.js";
 import { cashWarning, performanceCard, performanceLines, raiseCard } from "../../ui/work.js";
 import { modernRetro } from "../modern-retro/board.js";
 import { classicVga } from "../classic-vga/board.js";
-import { skinSelect, type SkinId } from "../registry.js";
+import type { SkinId } from "../registry.js";
 import { PLACES, type Control, type Rect, type Skin } from "./draw.js";
 
 export const BOARDS: Record<Exclude<SkinId, "standard">, Skin> = { "classic-vga": classicVga, "modern-retro": modernRetro };
@@ -142,7 +142,7 @@ function panel(model: Model, open: Panel): { title: string; body: string } | und
       };
     case "menu": {
       const button = (name: string, text: Key) => `<button type="button" data-do="${name}" data-key="${name}">${t(text)}</button>`;
-      return { title: t("retro.menu"), body: `<div class="row">${skinSelect()}</div><div class="row">${button("copy", "head.copy")}${button("export", "head.export")}${button("menu", "head.menu")}</div>` };
+      return { title: t("retro.menu"), body: `<div class="row">${button("copy", "head.copy")}${button("export", "head.export")}${button("menu", "head.menu")}</div>` };
     }
   }
 }

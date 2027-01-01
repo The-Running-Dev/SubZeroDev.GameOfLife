@@ -1,5 +1,6 @@
 /** A planned journey arrives and opens what was asked for, whether or not anything is animated. */
 import { expect, test, type Page } from "@playwright/test";
+import { chooseLook } from "./skin-choice.js";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -11,12 +12,9 @@ async function newGame(page: Page, look: string): Promise<void> {
   await page.goto("/");
   await page.getByText("Game seed (optional)").click();
   await page.locator("#seed").fill("reopen-2");
+  await chooseLook(page, look);
   await page.getByRole("button", { name: "New game" }).click();
   await expect(board(page)).toBeVisible();
-  if (look === "Classic VGA") return;
-  await board(page).getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("combobox", { name: "Look" }).selectOption({ label: look });
-  await expect(page.locator('[data-skin="modern-retro"]')).toBeVisible();
 }
 
 /** Somewhere a step away or farther off: a building on a wide board, the list of places on a phone. */

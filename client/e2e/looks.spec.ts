@@ -1,6 +1,7 @@
 /** The three looks play one game: what is said before a choice, what is done, and where it ends. */
 import { expect, test, type Download, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { changeLook, chooseLook } from "./skin-choice.js";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -11,13 +12,15 @@ const board = (page: Page) => page.locator("[data-skin] .mr-board");
 const skinOf = async (page: Page): Promise<string> =>
   (await page.locator("[data-skin]").count()) ? (await page.locator("[data-skin]").getAttribute("data-skin"))! : "standard";
 
-async function newGame(page: Page, setting = "", seed = "reopen-2"): Promise<void> {
+async function newGame(page: Page, look: Look = "Classic VGA", setting = ""): Promise<void> {
   await page.goto("/");
   if (setting) await page.getByRole("combobox", { name: "Setting" }).selectOption({ label: setting });
   await page.getByText("Game seed (optional)").click();
-  await page.locator("#seed").fill(seed);
+  await page.locator("#seed").fill("reopen-2");
+  await chooseLook(page, look);
   await page.getByRole("button", { name: "New game" }).click();
-  await expect(board(page)).toBeVisible();
+  if (look === "Text only") await expect(page.getByRole("region", { name: "This week" })).toBeVisible();
+  else await expect(page.locator(`[data-skin="${LOOKS[look]}"]`)).toBeVisible();
 }
 
 const close = async (page: Page): Promise<void> => {
@@ -26,10 +29,9 @@ const close = async (page: Page): Promise<void> => {
 
 async function wear(page: Page, look: Look): Promise<void> {
   await close(page);
-  if ((await skinOf(page)) === LOOKS[look]) return;
-  if ((await skinOf(page)) !== "standard") await board(page).getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("combobox", { name: "Look" }).selectOption({ label: look });
-  await expect.poll(() => skinOf(page)).toBe(LOOKS[look]);
+  await changeLook(page, look);
+  if (look === "Text only") await expect(page.getByRole("region", { name: "This week" })).toBeVisible();
+  else await expect(page.locator(`[data-skin="${LOOKS[look]}"]`)).toBeVisible();
 }
 
 /** What can be done where the player stands, wherever the look keeps it. */
@@ -80,8 +82,7 @@ async function exported(page: Page): Promise<{ state: Record<string, unknown> }>
 for (const look of Object.keys(LOOKS) as Look[]) {
   for (const [setting, currency] of [["", "$"], ["Sofia, Bulgaria", "€"]] as const) {
     test(`${look}, ${setting || "Stable Life"}: consequences are read before socialising, moving and dropping a course`, async ({ page }) => {
-      await newGame(page, setting);
-      await wear(page, look);
+      await newGame(page, look, setting);
       const home = await here(page);
       await expect(home).toContainText(/Affinity with .+ \+5 \(\d+ → \d+\)/);
       await expect(home).toContainText(/Trust with .+ \+2 \(\d+ → \d+\)/);
@@ -95,8 +96,7 @@ for (const look of Object.keys(LOOKS) as Look[]) {
   }
 
   test(`${look}: the bank, a move, a job application and a course are planned and the week runs`, async ({ page }) => {
-    await newGame(page);
-    await wear(page, look);
+    await newGame(page, look);
     await travel(page, "bank");
     const bank = await here(page);
     await bank.locator('input[data-amount="deposit_savings"]').fill("5");
@@ -112,8 +112,7 @@ for (const look of Object.keys(LOOKS) as Look[]) {
   });
 
   test(`${look}: a move is made from the board`, async ({ page }) => {
-    await newGame(page);
-    await wear(page, look);
+    await newGame(page, look);
     await choose(page, "move_housing", "housing-cheap-studio");
     await endWeek(page);
     expect(JSON.stringify((await exported(page)).state)).toContain('"definitionId":"housing-cheap-studio"');
@@ -156,8 +155,7 @@ test("a whole game ends in the same state under every look", async ({ page }, in
   test.setTimeout(600_000);
   const ends: unknown[] = [];
   for (const look of Object.keys(LOOKS) as Look[]) {
-    await newGame(page);
-    await wear(page, look);
+    await newGame(page, look);
     let weeks = 0;
     while (!(await page.locator("#ending").count())) {
       await endWeek(page);
@@ -165,8 +163,6 @@ test("a whole game ends in the same state under every look", async ({ page }, in
     }
     const { gameId: _, ...state } = (await exported(page)).state;
     ends.push(state);
-    await wear(page, "Classic VGA");
-    await page.evaluate(() => localStorage.removeItem("goose.ui.skin.v1"));
   }
   expect(ends[1]).toEqual(ends[0]);
   expect(ends[2]).toEqual(ends[0]);

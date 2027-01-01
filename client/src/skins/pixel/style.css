@@ -1,6 +1,4 @@
 /* The pixel looks, from the design archive, kept inside their own attribute. */
-.skin-select select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; min-height: 2.75rem; padding: 0.4rem; }
-
 body:has([data-skin]) {
   color-scheme: dark;
   --bg: #090e1b; --card: #192847; --ink: #fff8df; --muted: #bfceeb; --line: #52658c; --accent: #ffda50; --bad: #ffae93; --good: #8eeba4;
@@ -19,15 +17,6 @@ body:has([data-skin]) dialog { background: #192847; border: 3px solid #0b1121; b
 [data-skin] .first-move { border-color: #7288ae; }
 [data-skin] .first-move-button { background: #166568; }
 [data-skin] .first-move-button small { color: inherit; }
-
-.title[data-skin] { max-width: 48rem; margin: clamp(0.75rem, 5vh, 3rem) auto; padding: 0; border: 3px solid #0b1121; border-radius: 4px; box-shadow: 0 0 0 3px #657798; }
-.title[data-skin]::before { content: ""; display: block; height: clamp(5.5rem, 14vw, 6.4rem); background: #273a5c center top / max(100%, 42rem) auto no-repeat; border-bottom: 4px solid #0b1121; image-rendering: pixelated; }
-.title[data-skin="classic-vga"]::before { background-image: url("../classic-vga/vga.png"); }
-.title[data-skin="modern-retro"]::before { background-image: url("../modern-retro/town.png"); }
-.title[data-skin] .title-body { padding: clamp(1rem, 3vw, 2rem); }
-.title[data-skin] .title-heading h1 { color: var(--accent); font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; text-shadow: 2px 3px #0b1121; }
-.title[data-skin] .title-heading p { max-width: 52ch; color: var(--muted); }
-.title[data-skin] .title-choices select { background: #273a5c; border-radius: 4px; }
 
 /* Always in sight, above the board: the figures a week is planned by. */
 .mr-status { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; margin: 0 auto 0.6rem; font-variant-numeric: tabular-nums; }
