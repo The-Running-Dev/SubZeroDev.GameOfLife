@@ -4,6 +4,7 @@
  */
 import type { PlanningOption as PlanOption, SimulationView, StateChange } from "@the-running-dev/game-engine";
 import type { GameContent } from "../content.js";
+import { previewKey, type Preview, type Snapshot } from "../platform/session.js";
 import { money } from "./money.js";
 import { t, term, type Key } from "./strings.js";
 import { describeChange, humanize, type Line, type Naming } from "./text.js";
@@ -15,6 +16,7 @@ export interface Words {
   view: View;
   content: GameContent["content"];
   names: Naming;
+  snapshot?: Pick<Snapshot, "previews">;
 }
 
 export const cost = (timeCost: number, moneyCostCents: number): string =>
@@ -286,8 +288,45 @@ export function optionWords(option: PlanOption, model: Words, label = optionLabe
     : option.successChance === undefined || holder ? price(option) : `${price(option)} · ${odds(option, option.successChance)}`;
   // The most a loan accepts, as the engine has it.
   const most = option.actionType === "borrow_money" ? model.view.planning.borrowing?.availableCents : undefined;
-  const results = option.answer ? answerLines(option.answer) : keptStanding(hiringJob(option, model), model);
+  const results = option.answer ? answerLines(option.answer) : [...keptStanding(hiringJob(option, model), model), ...consequences(option, model)];
   return { label, fee, results, why, most };
+}
+
+/** What committing to an offer does beyond its price, said before it is committed to. */
+export function consequences(option: PlanOption, model: Words): string[] {
+  const { view, names, content } = model;
+  if (option.actionType === "withdraw_course") {
+    // Enrolling planned this week has not reached the record yet; its entry has the payment.
+    const planned = view.planning.entries.flatMap((e) => e.changes).find((c) => c.path === `player.education.enrollments.${option.targetId}.tuitionPaidCents`);
+    const paid = view.education.enrollments.find((e) => e.courseId === option.targetId)?.tuitionPaidCents ?? Number(planned?.value ?? 0);
+    return paid ? [t("preview.tuition", { amount: money(paid) })] : [];
+  }
+  const preview: Preview | undefined = model.snapshot?.previews[previewKey(option)];
+  if (!preview) return [];
+  if (option.actionType === "socialize") {
+    const lines = preview.changes.filter((c) => c.path.startsWith("player.relationships."))
+      .flatMap((c) => describeChange(c, names) ?? []).map(({ what, amount }) => `${what} ${amount}`);
+    return lines.length ? lines : [t("preview.noChange")];
+  }
+  const charge = (field: "weeklyCostCents" | "utilitiesCents" | "transportCents") =>
+    Number(preview.changes.find((c) => c.path === `player.housing.${field}`)?.value ?? view.housing[field]);
+  const [rent, utilities, transport] = [charge("weeklyCostCents"), charge("utilitiesCents"), charge("transportCents")];
+  const total = preview.housingChargeCents ?? rent + utilities + transport;
+  // The engine's total says whether transport is charged; the vehicle is only named.
+  const waived = transport > 0 && total === rent + utilities;
+  const owned = view.inventory.filter((i) => i.condition > 0).map((i) => i.definitionId);
+  const bought = view.plan.actions.flatMap((a) => (a.type === "shop" && a.targetId ? [a.targetId] : []));
+  const vehicle = [...owned, ...bought].find((id) => content.items.find((d) => d.id === id)?.tags.includes("vehicle"));
+  return [
+    option.moneyCostCents ? t("preview.upfront", { amount: money(option.moneyCostCents) }) : t("preview.noUpfront"),
+    t("preview.rent", { amount: money(rent) }),
+    t("preview.utilities", { amount: money(utilities) }),
+    waived
+      ? t("preview.transportWaived", { amount: money(transport), vehicle: vehicle ? names.name(vehicle) : t("preview.vehicle") })
+      : t("preview.transport", { amount: money(transport) }),
+    t("preview.weekly", { amount: money(total) }),
+    t("preview.from", { week: view.calendar.currentWeek }),
+  ];
 }
 
 /** What has already gone when an event asks: said once, and no choice's price. */
