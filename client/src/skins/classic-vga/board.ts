@@ -5,7 +5,7 @@
  */
 import { sprite } from "../pixel/art.js";
 import face from "../pixel/face.png";
-import { box, cream, disc, frame, gold, image, ink, interior, line, type, type Board, type Point, type Rect, type Skin } from "../pixel/draw.js";
+import { box, cream, disc, frame, gold, image, ink, interior, line, SCENES, type, type Board, type Point, type Rect, type Skin } from "../pixel/draw.js";
 import { goose } from "../pixel/goose.js";
 import alex from "./alex.png";
 import vga from "./vga.png";
@@ -157,4 +157,4 @@ function draw(board: Board): string {
   return `<svg class="mr-art" aria-hidden="true" viewBox="0 0 1536 1024" preserveAspectRatio="none">${s}${goose(936, 1006, 3.6)}${marker(stops[board.here]!)}</svg>`;
 }
 
-export const classicVga: Skin = { buildings, stops, path, controls: (inside) => (inside ? room : map), extras, actionBoxes, draw };
+export const classicVga: Skin = { art: [vga, alex, face, SCENES], buildings, stops, path, controls: (inside) => (inside ? room : map), extras, actionBoxes, draw };

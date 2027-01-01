@@ -9,7 +9,8 @@ import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
 import { esc, holding, money, naming, toCents, type Naming } from "./ui/text.js";
 import { choose, disclosure, onePlace, variantName, type Picked } from "./ui/choice.js";
 import { useCulture } from "./ui/money.js";
-import { chooseSkin, currentSkin } from "./skins/registry.js";
+import { chooseSkin, currentSkin, type SkinId } from "./skins/registry.js";
+import { loadArt } from "./skins/pixel/assets.js";
 import { click } from "./skins/pixel/sound.js";
 import { BOARDS, pixelView, weekWarnings, type Panel } from "./skins/pixel/view.js";
 import { walk } from "./skins/pixel/walk.js";
@@ -137,6 +138,9 @@ function askToLeave(then: "menu" | "reload"): void {
 /** Set by creating a game and cleared by opening any other. */
 let started = false;
 
+/** The look that could not be shown this time. The player's choice of it is left as it was. */
+let broken: { skin: SkinId; why: "art" | "draw" } | undefined;
+
 async function showGame(): Promise<void> {
   const snapshot = await games.snapshot();
   const campaign = campaignOf(games.campaignId);
@@ -170,16 +174,26 @@ async function showGame(): Promise<void> {
     // A redraw cuts the walk short.
     settle(model.view, skin);
   }
-  let drawn = skin !== "standard";
-  try {
-    paint(skin === "standard" ? gameView(model) : pixelView(model, { skin, panel, sound, inside, canUndo: model.view.plan.actions.length > 0 }));
-  } catch (error) {
-    if (skin === "standard") throw error;
-    // A fault in a look's drawing must not keep a game, or a save, from opening.
-    console.error(error);
-    panel = undefined;
-    drawn = false;
-    paint(`<p class="banner" role="alert">${esc(t("skin.broken"))}</p>${gameView(model)}`);
+  if (skin !== "standard" && broken?.skin !== skin && !(await loadArt(BOARDS[skin].art))) broken = { skin, why: "art" };
+  let drawn = false;
+  if (skin !== "standard" && broken?.skin !== skin) {
+    try {
+      paint(pixelView(model, { skin, panel, sound, inside, canUndo: model.view.plan.actions.length > 0 }));
+      drawn = true;
+    } catch (error) {
+      // A fault in a look's drawing must not keep a game, or a save, from opening.
+      console.error(error);
+      broken = { skin, why: "draw" };
+    }
+  }
+  if (!drawn) {
+    // The text screens play the same game. Nothing tries the look again until asked to.
+    let banner = "";
+    if (skin !== "standard") {
+      panel = undefined;
+      banner = `<p class="banner" role="alert">${esc(t(broken!.why === "art" ? "skin.noArt" : "skin.broken", { look: t(`skin.${skin}`) }))} <button type="button" data-do="retry-look" data-key="retry-look">${t("skin.retry")}</button></p>`;
+    }
+    paint(banner + gameView(model));
   }
   if (!moved) return;
   const finish = () => {
@@ -316,6 +330,9 @@ async function handle(button: HTMLElement): Promise<void> {
       panel = undefined;
       await showGame();
       return focusOpener();
+    case "retry-look":
+      broken = undefined;
+      return showGame();
     case "sound":
       sound = !sound;
       return showGame();
@@ -505,6 +522,7 @@ document.addEventListener("change", (event) => {
   const select = event.target as HTMLSelectElement;
   if (select.dataset["skinChoice"] !== undefined && !busy) {
     const kept = chooseSkin(select.value);
+    broken = undefined;
     panel = undefined;
     stood = undefined;
     busy = true;

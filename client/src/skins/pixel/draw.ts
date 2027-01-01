@@ -75,7 +75,12 @@ export function interior(i: number, window: Rect): string {
 }
 
 /** A board's ways of being drawn and of being clicked, in the same 1536 by 1024 stage. */
+/** The picture the places' insides are cut from. */
+export const SCENES: string = scenes;
+
 export interface Skin {
+  /** Every picture the board cannot be drawn without. */
+  art: readonly string[];
   buildings: readonly Rect[];
   stops: readonly Point[];
   path(from: number, to: number): Point[];

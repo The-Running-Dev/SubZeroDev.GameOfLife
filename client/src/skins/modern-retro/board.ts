@@ -4,7 +4,7 @@
  */
 import { sprite } from "../pixel/art.js";
 import face from "../pixel/face.png";
-import { box, cream, disc, frame, gold, image, ink, interior, line, type, type Board, type Point, type Rect, type Skin } from "../pixel/draw.js";
+import { box, cream, disc, frame, gold, image, ink, interior, line, SCENES, type, type Board, type Point, type Rect, type Skin } from "../pixel/draw.js";
 import { goose } from "../pixel/goose.js";
 import town from "./town.png";
 
@@ -102,4 +102,4 @@ function draw(board: Board): string {
   return `<svg class="mr-art" aria-hidden="true" viewBox="0 0 1536 1024">${s}${goose(980, 985)}${walker(stops[here]!)}</svg>`;
 }
 
-export const modernRetro: Skin = { buildings, stops, path, controls: () => controls, extras: [], actionBoxes, draw };
+export const modernRetro: Skin = { art: [town, face, SCENES], buildings, stops, path, controls: () => controls, extras: [], actionBoxes, draw };
