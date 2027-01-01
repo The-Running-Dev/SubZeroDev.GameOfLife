@@ -86,7 +86,7 @@ let journeys = 0;
  * save has it, so a redraw made meanwhile would show, and use up, what the step is still doing.
  */
 let turn: Promise<unknown> = Promise.resolve();
-function inTurn(work: () => Promise<unknown>): Promise<unknown> {
+function inTurn(work: { (): Promise<unknown> }): Promise<unknown> {
   const next = turn.then(work, work);
   turn = next.catch(() => undefined);
   return next;

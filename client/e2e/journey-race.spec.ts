@@ -151,3 +151,67 @@ test("a walk left behind opens nothing after a change of look", async ({ page })
   await expect(panel(page)).toHaveCount(0);
   await planned(page, 1);
 });
+
+test("a walk left behind opens nothing after the game has ended", async ({ page }) => {
+  // A save one week before the rival wins.
+  const { envelope } = JSON.parse(await readFile(new URL("../test-data/rival-win.json", import.meta.url), "utf8")) as { envelope: string };
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await holdableSaves(page);
+  await page.goto("/");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import a save" }).click();
+  await (await chooser).setFiles({ name: "save.json", mimeType: "application/json", buffer: Buffer.from(envelope) });
+  await expect(board(page)).toBeVisible();
+  await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
+
+  // The saved week is full: empty it, so that there is time to walk somewhere in it.
+  await board(page).getByRole("button", { name: /^Plan \d+$/ }).click();
+  const remove = panel(page).getByRole("button", { name: /^Remove/ });
+  for (let left = await remove.count(); left > 0; left--) {
+    await remove.last().click();
+    await expect(remove).toHaveCount(left - 1);
+  }
+  await panel(page).getByRole("button", { name: "Close" }).click();
+  await shortcut(page);
+  await expect(walking(page)).toHaveCount(1);
+  await board(page).getByRole("button", { name: "End week" }).first().click();
+  // The walk's own time passes while the week that ends the game is still being written.
+  await hold(page);
+  await page.getByRole("dialog").getByRole("button", { name: "End week" }).click();
+  await waiting(page);
+  await page.clock.runFor(10_000);
+  await release(page);
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await page.clock.runFor(10_000);
+  await expect(page.locator("#ending")).toBeVisible();
+  await expect(panel(page)).toHaveCount(0);
+});
+
+test("a walk ending while the save is being written again redraws only afterwards", async ({ page }) => {
+  await newGame(page);
+  await toMarket(page);
+  await expect(walking(page)).toHaveCount(1);
+  await page.clock.runFor(10_000);
+  await planned(page, 1);
+  await board(page).locator('button[data-do="leave"]').click();
+
+  // The next write fails, so the journey home is planned and not yet saved.
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function () {
+      IDBObjectStore.prototype.put = put;
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await shortcut(page);
+  await expect(walking(page)).toHaveCount(1);
+  await hold(page);
+  await page.locator('[data-do="retry"]').click();
+  await waiting(page);
+  await page.clock.runFor(10_000);
+  // Nothing is drawn over a write in progress.
+  await expect(panel(page)).toHaveCount(0);
+  await release(page);
+  await expect(panel(page).locator('[data-do="plan"][data-type="move_housing"]').first()).toBeVisible();
+  await expect(page.locator('[data-do="retry"]')).toHaveCount(0);
+});
