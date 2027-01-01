@@ -114,9 +114,12 @@ function alerts(model: Model): string {
   return `${short}${bad}${cards.notices(model)}${cards.events(model)}${work}${cards.takenCard(model)}${after}`;
 }
 
-function panel(model: Model, open: Panel): { title: string; body: string } {
+/** A finished game can be read and nothing more: the same cards the text screen keeps. */
+function panel(model: Model, open: Panel): { title: string; body: string } | undefined {
   const { view, names } = model;
   const planning = view.planning;
+  const active = model.snapshot.scene.status === "active";
+  if (!active && (open.id === "here" || open.id === "locations" || open.id === "plan")) return undefined;
   switch (open.id) {
     case "here": {
       const options = planning.options.filter((o) => o.actionType !== "travel" && o.actionType !== "respond_to_event" && (!open.type || o.actionType === open.type));
@@ -133,7 +136,9 @@ function panel(model: Model, open: Panel): { title: string; body: string } {
     case "details":
       return {
         title: view.identity.name,
-        body: `${cards.goals(model)}${cards.rivals(model)}${cards.takenCard(model)}${cards.jobs(model)}${cards.courses(model)}${raiseCard(view)}${performanceCard(view, names)}${cards.life(model)}${cards.journal(model)}`,
+        body: active
+          ? `${cards.goals(model)}${cards.rivals(model)}${cards.takenCard(model)}${cards.jobs(model)}${cards.courses(model)}${raiseCard(view)}${performanceCard(view, names)}${cards.life(model)}${cards.journal(model)}`
+          : `${cards.goals(model)}${cards.rivals(model)}${cards.life(model)}${cards.journal(model)}`,
       };
     case "menu": {
       const button = (name: string, text: Key) => `<button type="button" data-do="${name}" data-key="${name}">${t(text)}</button>`;
@@ -211,17 +216,18 @@ export function pixelView(given: Model, state: Shown): string {
     end: active ? t("plan.end") : t("retro.results"),
     sound: state.sound,
     actions: actions.map(({ type, label }) => ({ label, icon: ICONS[type] ?? "star", price: type ? price(type) : undefined })),
-    empty: t("retro.nothing"),
+    empty: t(active ? "retro.nothing" : "retro.over"),
   });
 
   const at_ = skin.controls(inside);
   const control = (name: Control, attributes: string, label: string, extra = ""): string =>
     at_[name] ? hit(at_[name], `class="${name}" ${attributes}`, label, extra) : "";
-  const places = PLACES.map((id, i) => {
+  // Once the game is over nothing on the board leads to an action: no travel, plan or week to end.
+  const places = !active ? "" : PLACES.map((id, i) => {
     const { attributes, label, off, fare } = destinationAttributes(model, id, undefined, !inside);
     return hit(skin.buildings[i]!, `class="place" ${attributes}`, label, `${off ? 'aria-disabled="true"' : ""}${i === here ? ' aria-current="location"' : ""}`, fare);
   }).join("");
-  const extras = skin.extras.map(({ rect, place, type, label }) => {
+  const extras = !active ? "" : skin.extras.map(({ rect, place, type, label }) => {
     const way = destinationAttributes(model, PLACES[place]!, type);
     return hit(rect, `class="place" ${way.attributes}`, `${label}: ${way.label}`, way.off ? 'aria-disabled="true"' : "", way.fare);
   }).join("");
@@ -241,21 +247,21 @@ export function pixelView(given: Model, state: Shown): string {
     <section class="mr-board" aria-label="${esc(t("where.label"))}">
       ${board}
       ${places}${extras}
-      ${control("here", inside ? opens("here", "here-window") : `data-do="enter" data-key="here-window"`, inside ? t("retro.hereAll") : t("retro.enter", { place: names.name(planning.locationId) }))}
+      ${!active ? "" : control("here", inside ? opens("here", "here-window") : `data-do="enter" data-key="here-window"`, inside ? t("retro.hereAll") : t("retro.enter", { place: names.name(planning.locationId) }))}
       ${control("stats", opens("details", "stats"), t("retro.stats", { player: view.identity.name, cash: money(view.finances.cashCents) }))}
       ${control("audio", `data-do="sound" data-key="sound"`, t(state.sound ? "retro.soundOn" : "retro.soundOff"))}
       ${control("menu", opens("menu", "open-menu"), t("retro.menu"))}
       ${acts}
-      ${control("plan", opens("plan", "open-plan"), t("retro.plan", { count: view.plan.actions.length }))}
-      ${control("undo", `data-do="undo" data-key="undo"`, t("retro.undo"), state.canUndo && active ? "" : "disabled")}
+      ${!active ? "" : control("plan", opens("plan", "open-plan"), t("retro.plan", { count: view.plan.actions.length }))}
+      ${!active ? "" : control("undo", `data-do="undo" data-key="undo"`, t("retro.undo"), state.canUndo ? "" : "disabled")}
       ${control("end", active ? 'data-do="end" data-key="end"' : opens("details", "end"), active ? t("plan.end") : t("retro.results"))}
       ${control("leave", `data-do="leave" data-key="leave"`, t("retro.done"))}
-      ${control("dial", opens("plan", "dial"), t("retro.dial", { week, count: planning.remainingTimeUnits, total: view.calendar.totalTimeUnits }))}
+      ${!active ? "" : control("dial", opens("plan", "dial"), t("retro.dial", { week, count: planning.remainingTimeUnits, total: view.calendar.totalTimeUnits }))}
     </section>
-    <div class="mr-small">
+    ${!active ? "" : `<div class="mr-small">
       <button type="button" ${opens("locations", "locations")}>${t("retro.locations")}</button>
       <button type="button" ${opens("here", "here")}>${t("retro.hereAll")}</button>
-    </div>
+    </div>`}
     <div class="mr-alerts">${active ? alerts(model) : ""}${view.rivals?.length ? cards.rivals(model) : ""}</div>
     ${sheet}
   </div>`;

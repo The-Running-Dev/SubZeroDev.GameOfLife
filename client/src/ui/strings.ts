@@ -160,6 +160,7 @@ export const EN = {
   "retro.close": "Close",
   "retro.menu": "Menu",
   "retro.nothing": "Nothing to do here. Try another place.",
+  "retro.over": "The game is over.",
   "retro.youAreHere": "You are here",
   "status.label": "Your week at a glance",
   "status.cash": "Cash now",
