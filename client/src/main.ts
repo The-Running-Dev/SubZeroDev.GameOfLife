@@ -207,6 +207,7 @@ async function showGame(): Promise<void> {
     settle(model.view, skin);
   }
   if (skin !== "standard" && broken?.skin !== skin && !(await loadArt(BOARDS[skin].art))) broken = { skin, why: "art" };
+  const fromTitle = app.querySelector(".title-screen") !== null;
   let drawn = false;
   if (skin !== "standard" && broken?.skin !== skin) {
     try {
@@ -227,6 +228,7 @@ async function showGame(): Promise<void> {
     }
     paint(banner + gameView(model));
   }
+  if (fromTitle) window.scrollTo(0, 0);
   if (!moved) return;
   const journey = arrival?.journey;
   const ended = () => {

@@ -16,6 +16,7 @@ import { replay, type Recorded } from "../e2e/replay.js";
 import type { Borrowing } from "../e2e/borrowing.js";
 import { oddCents } from "../e2e/cents.js";
 import { playParity } from "../e2e/parity.js";
+import { changeLook, chooseLook } from "../e2e/skin-choice.js";
 import { comparable as savedBytes } from "../test/parity.js";
 import { fill, planned, type Limit } from "../e2e/limit.js";
 import { CASES, money, type Recorded as TheftCases, type Twins } from "../e2e/thefts.js";
@@ -317,10 +318,7 @@ test("the pixel looks draw in the application, with their artwork", async () => 
   const page = await launch(await scratch(), false);
   await page.getByRole("button", { name: "New game" }).click();
   for (const look of ["Classic VGA", "Modern Retro"]) {
-    if (look !== "Classic VGA") {
-      await page.getByRole("button", { name: "Menu" }).click();
-      await page.getByRole("combobox", { name: "Look" }).selectOption({ label: look });
-    }
+    if (look !== "Classic VGA") await changeLook(page, look);
     const art = page.locator("[data-skin] .mr-board image").first();
     await expect(art).toBeAttached();
     // The application serves the pictures itself, under its own content policy.
@@ -333,9 +331,8 @@ test("the pixel looks draw in the application, with their artwork", async () => 
 test("the chosen look is still there after the application is closed and started again", async () => {
   const data = await scratch();
   const page = await launch(data, false);
+  await chooseLook(page, "Modern Retro");
   await page.getByRole("button", { name: "New game" }).click();
-  await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("combobox", { name: "Look" }).selectOption({ label: "Modern Retro" });
   await expect(page.locator('[data-skin="modern-retro"]')).toBeVisible();
 
   // Closed as a player closes it, so that the application writes what it keeps.
