@@ -85,8 +85,18 @@ function events(model: Model): string {
     .join("");
 }
 
+type Destination = View["planning"]["destinations"][number];
+
+/** A neighbour is one travel entry. Farther away, the engine gives us the route. */
+function travelAction(place: Destination): { verb: string; data: Record<string, string> } {
+  const target = place.locationId;
+  return place.route.length === 1
+    ? { verb: "plan", data: { type: "travel", target, key: `travel:${target}:` } }
+    : { verb: "route", data: { target, key: `route:${target}` } };
+}
+
 /** One other place: its whole cost, a click that plans the way there, and what it offers. */
-function destination(place: View["planning"]["destinations"][number], model: Model): string {
+function destination(place: Destination, model: Model): string {
   const name = model.names.name(place.locationId);
   const why = place.available
     ? ""
@@ -95,16 +105,12 @@ function destination(place: View["planning"]["destinations"][number], model: Mod
       : place.route.length === 0
         ? t("where.noWay")
         : reasons(place, model);
-  // A neighbour is one `travel` entry; anywhere farther is the engine's route, added in order.
-  const data: Record<string, string> =
-    place.route.length === 1
-      ? { do: "plan", type: "travel", target: place.locationId, key: `travel:${place.locationId}:` }
-      : { do: "route", target: place.locationId, key: `route:${place.locationId}` };
-  const attributes = Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ");
+  const { verb, data } = travelAction(place);
+  const label = `<span>${esc(name)}</span><small>${esc(place.timeCost === undefined ? "" : cost(place.timeCost, place.moneyCostCents))}</small>`;
   const there = place.options
     .map((o) => `<li>${esc(optionLabel(o, model))} <small>${esc(cost(o.timeCost, o.moneyCostCents))}</small>${thereWhy(o, model) ? ` <span class="why">${esc(thereWhy(o, model))}</span>` : ""}</li>`)
     .join("");
-  return `<li class="option"><button type="button" ${attributes} ${place.available ? "" : 'aria-disabled="true"'}><span>${esc(name)}</span><small>${esc(place.timeCost === undefined ? "" : cost(place.timeCost, place.moneyCostCents))}</small></button>${why ? `<p class="why">${esc(why)}</p>` : ""}${described(place.locationId, model.names)}
+  return `<li class="option">${action(verb, data, label, place.available ? "" : 'aria-disabled="true"')}${why ? `<p class="why">${esc(why)}</p>` : ""}${described(place.locationId, model.names)}
     ${there ? `<details data-key="there:${esc(place.locationId)}"><summary>${t("where.there")}<span class="visually-hidden"> ${esc(name)}</span></summary><ul>${there}</ul></details>` : ""}</li>`;
 }
 
@@ -258,11 +264,14 @@ function life(model: Model): string {
   </dl></section>`;
 }
 
-export function report(week: Week, number: number, names: Naming, owned: View["inventory"] = []): string {
-  const rows = reportRows(week, names, owned).map(({ what, amount, why }) => `<tr><th scope="row">${esc(what)}</th><td>${esc(amount)}</td><td>${esc(why)}</td></tr>`);
+export function report(week: Week, number: number, names: Naming, owned: View["inventory"] = [], cashChange?: number): string {
+  const rows = reportRows(week, names, owned).map(({ what, amount, why }) =>
+    `<tr role="row"><th scope="row" role="rowheader">${esc(what)}</th><td role="cell">${esc(amount)}</td><td class="report-reason" role="cell">${esc(why)}</td></tr>`);
+  const summary = cashChange === undefined ? "" : `<p class="report-summary">${esc(t("report.cash"))} <strong>${esc(`${cashChange > 0 ? "+" : ""}${money(cashChange)}`)}</strong></p>`;
   return `<h3>${t("report.week", { week: number })}</h3>
+    ${summary}
     ${week.messages.map((m) => `<p>${esc(describeMessage(m, names, week.changes))}</p>`).join("")}
-    ${rows.length ? `<table><thead><tr><th>${t("report.what")}</th><th>${t("report.change")}</th><th>${t("report.why")}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<p>${t("report.nothing")}</p>`}`;
+    ${rows.length ? `<table class="report-changes" role="table"><thead role="rowgroup"><tr role="row"><th scope="col">${t("report.what")}</th><th scope="col">${t("report.change")}</th><th scope="col">${t("report.why")}</th></tr></thead><tbody role="rowgroup">${rows.join("")}</tbody></table>` : `<p>${t("report.nothing")}</p>`}`;
 }
 
 /** What happened in the week that ended the game, said beside the ending and not only in the journal. */
@@ -289,7 +298,7 @@ function banner({ status, nearLimit }: Model): string {
 }
 
 /** The cards a skin arranges its own way. Each says what it says on the plain screen. */
-export const cards = { banner, events, options, optionButton, plan, courses, goals, rivals, takenCard, jobs, life, journal, lastWeek, ending, notices };
+export const cards = { banner, events, options, optionButton, plan, courses, goals, rivals, takenCard, jobs, life, journal, lastWeek, ending, notices, firstMove };
 
 function ending(model: Model): string {
   const { view, names } = model;
@@ -301,20 +310,28 @@ function ending(model: Model): string {
   return `<section class="card"><h2 id="ending" tabindex="-1">${esc(said)}</h2>${lastWeek(model)}</section>`;
 }
 
-/** The first week's hint, and what the traits did. */
+function firstMove({ view, names }: Model): string {
+  if (view.calendar.currentWeek !== 1 || view.plan.actions.length || view.career.currentEmployment) return "";
+  const office = view.planning.destinations.find((d) => d.locationId === "employment-office" && d.available);
+  if (!office) return "";
+  const { verb, data } = travelAction(office);
+  const fare = office.timeCost === undefined ? "" : ` <small>${esc(cost(office.timeCost, office.moneyCostCents))}</small>`;
+  return `<section class="card hint first-move" aria-labelledby="first-move-title">
+    <div><h2 id="first-move-title">${t("hint.first")}</h2><p>${t("hint.plan")}</p></div>
+    ${action(verb, { ...data, key: "first-move" }, `${esc(t("hint.go", { place: names.name(office.locationId) }))}${fare}`, 'class="first-move-button"')}
+  </section>`;
+}
+
+/** What the traits did when this game started. */
 function notices(model: Model): string {
   const { view } = model;
-  const hint =
-    view.calendar.currentWeek === 1 && view.plan.actions.length === 0 && !view.career.currentEmployment
-      ? `<p class="card hint">${t("hint.first")}</p>`
-      : "";
   // The engine announces traits only when a game is created, so this does too. The view's
   // applied effects say which: a trait with no effect is listed in `traits` but was not applied.
   const traits = view.activeEffects.filter((e) => e.sourceKind === "trait").map((e) => model.names.text(e.descriptionKey, e.id));
   const shaped = model.started && view.calendar.currentWeek === 1 && traits.length
     ? `<p class="card hint" role="status">${esc(model.names.text("simulation.reason.trait_applied", t("hint.traits")))} ${esc(traits.join(", "))}.</p>`
     : "";
-  return shaped + hint;
+  return shaped;
 }
 
 export function gameView(given: Model): string {
@@ -339,5 +356,5 @@ export function gameView(given: Model): string {
   if (snapshot.scene.status !== "active") {
     return `${banner(model)}${head}${ending(model)}${rivals(model)}${goals(model)}${life(model)}${journal(model)}`;
   }
-  return `${banner(model)}${head}${notices(model)}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${rivals(model)}${takenCard(model)}${jobs(model)}${raiseCard(view)}${performanceCard(view, model.names)}${life(model)}</div></div>${journal(model)}`;
+  return `${banner(model)}${head}${firstMove(model)}${notices(model)}${events(model)}<div class="columns"><div>${options(model)}</div><div>${plan(model)}${courses(model)}${goals(model)}${rivals(model)}${takenCard(model)}${jobs(model)}${raiseCard(view)}${performanceCard(view, model.names)}${life(model)}</div></div>${journal(model)}`;
 }

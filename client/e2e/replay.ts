@@ -62,7 +62,8 @@ export async function replay(page: Page, game: Recorded, input: Input = pointer(
         if (amountCents) await input.type(page.locator(`[data-amount="${actionType}"]`), String(Number(amountCents) / 100));
         const target = targetId ? `[data-target="${targetId}"]` : ":not([data-target])";
         const choice = choiceId ? `[data-choice="${choiceId}"]` : "";
-        const button = page.locator(`[data-do="plan"][data-type="${actionType}"]${target}${choice}`);
+        const controls = actionType === "travel" ? page.getByRole("region", { name: "Where to go" }) : page;
+        const button = controls.locator(`[data-do="plan"][data-type="${actionType}"]${target}${choice}`);
         await expect(button, `action ${index}: ${actionType} ${targetId ?? ""}`).not.toHaveAttribute("aria-disabled", "true");
         await input.press(button);
         await expect(page.locator(".plan li button")).toHaveCount(++planned);

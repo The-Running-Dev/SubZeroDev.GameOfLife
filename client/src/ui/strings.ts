@@ -174,7 +174,9 @@ export const EN = {
   "need.happiness": "Happiness",
   "need.satiety": "Satiety",
   "need.stress": "Stress (lower is better)",
-  "hint.first": "First step: travel to the employment office and apply for a job. Nothing happens until you end the week.",
+  "hint.first": "Start by looking for work",
+  "hint.plan": "Actions go into your plan until you choose End week.",
+  "hint.go": "Go to {place}",
   "hint.traits": "Your character shaped where you start.",
   "ending.rival": "{rival} got there first and would like you to see the certificate.",
   "rival.title": "Rival",
@@ -408,6 +410,7 @@ export const EN = {
   "life.broken": "{item} (broken)",
 
   "report.week": "Week {week}",
+  "report.cash": "Net cash change",
   "report.what": "What",
   "report.change": "Change",
   "report.why": "Why",
