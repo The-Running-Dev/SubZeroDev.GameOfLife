@@ -77,7 +77,29 @@ let arriving: string | undefined;
  * ending, its timer, or any redraw; at once where nothing is animated. The animation never decides
  * whether it happens.
  */
-let arrival: { place: string; week: number; slot: string | undefined; then: string; timer?: number } | undefined;
+let arrival: { journey: number; place: string; week: number; slot: string | undefined; then: string; timer?: number } | undefined;
+/** Names each journey, so that a walk's ending can complete its own and no later one. */
+let journeys = 0;
+
+/**
+ * Whatever reads or changes the game on screen, one at a time. The engine holds a step before the
+ * save has it, so a redraw made meanwhile would show, and use up, what the step is still doing.
+ */
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn(work: () => Promise<unknown>): Promise<unknown> {
+  const next = turn.then(work, work);
+  turn = next.catch(() => undefined);
+  return next;
+}
+
+/** A walk or its timer has ended: its journey is gone into, if it is still the one awaited. */
+function walkEnded(journey: number): void {
+  void inTurn(async () => {
+    if (arrival?.journey !== journey) return;
+    const view = (await games.snapshot()).scene.view.kindView as View;
+    if (settle(view, currentSkin())) await showGame();
+  }).catch((error: unknown) => console.error(error));
+}
 
 function dropArrival(): void {
   clearTimeout(arrival?.timer);
@@ -169,7 +191,7 @@ async function showGame(): Promise<void> {
     inside = false;
     if (panel?.id === "here") panel = undefined;
     dropArrival();
-    if (then !== undefined) arrival = { place: here, week: model.view.calendar.currentWeek, slot: games.slotId, then };
+    if (then !== undefined) arrival = { journey: ++journeys, place: here, week: model.view.calendar.currentWeek, slot: games.slotId, then };
   } else if (arrival) {
     // A redraw cuts the walk short.
     settle(model.view, skin);
@@ -196,12 +218,13 @@ async function showGame(): Promise<void> {
     paint(banner + gameView(model));
   }
   if (!moved) return;
-  const finish = () => {
-    if (settle(model.view, currentSkin())) void showGame();
+  const journey = arrival?.journey;
+  const ended = () => {
+    if (journey !== undefined) walkEnded(journey);
   };
-  const duration = skin === "standard" || !drawn ? 0 : walk(app, BOARDS[skin], from, here, finish);
+  const duration = skin === "standard" || !drawn ? 0 : walk(app, BOARDS[skin], from, here, ended);
   if (!arrival) return;
-  if (duration) arrival.timer = window.setTimeout(finish, duration + 250);
+  if (duration) arrival.timer = window.setTimeout(ended, duration + 250);
   else if (settle(model.view, skin)) await showGame();
 }
 
@@ -526,7 +549,7 @@ document.addEventListener("change", (event) => {
     panel = undefined;
     stood = undefined;
     busy = true;
-    void showGame()
+    void inTurn(showGame)
       .then(() => {
         app.querySelector<HTMLElement>('[data-key="skin"], [data-key="open-menu"]')?.focus();
         if (!kept) announce(t("skin.notKept"));
@@ -551,7 +574,7 @@ document.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLElement>("[data-do]");
   if (!button || busy) return;
   busy = true;
-  void handle(button)
+  void inTurn(() => handle(button)
     .catch(async (error: unknown) => {
       if (dialog.open) dialog.close();
       if ((error instanceof SaveBlockedError || error instanceof UnsavedError) && games.isOpen) return showGame();
@@ -566,7 +589,7 @@ document.addEventListener("click", (event) => {
         return showDialog(t("dialog.refusedTitle"), `<p>${esc(t("dialog.seed", { max: MAX_SEED_CHARS, count: length }))}</p>`, closeButton());
       }
       showDialog(t("dialog.wrong"), `<p>${esc(said(error))}</p>`, closeButton());
-    })
+    }))
     .finally(() => (busy = false));
 });
 
