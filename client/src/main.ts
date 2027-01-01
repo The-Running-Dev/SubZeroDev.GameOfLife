@@ -71,6 +71,28 @@ let stood: string | undefined;
 let inside = false;
 /** Set by a shortcut to a place: the kind of action to open on arrival, "" for the place itself. */
 let arriving: string | undefined;
+/**
+ * A journey planned and not yet gone into. It is completed once, by whichever comes first: the walk
+ * ending, its timer, or any redraw; at once where nothing is animated. The animation never decides
+ * whether it happens.
+ */
+let arrival: { place: string; week: number; slot: string | undefined; then: string; timer?: number } | undefined;
+
+function dropArrival(): void {
+  clearTimeout(arrival?.timer);
+  arrival = undefined;
+}
+
+/** Goes into the place the journey was planned to, if that is still where the game stands. */
+function settle(view: View, skin: string): boolean {
+  const due = arrival;
+  dropArrival();
+  if (!due || skin === "standard" || due.place !== view.planning.locationId || due.week !== view.calendar.currentWeek || due.slot !== games.slotId) return false;
+  inside = true;
+  // A panel the player has opened since is left as it is.
+  if (due.then) panel ??= { id: "here", type: due.then };
+  return true;
+}
 
 function openPanel(): void {
   const sheet = app.querySelector<HTMLDialogElement>("#panel");
@@ -121,10 +143,18 @@ async function showGame(): Promise<void> {
   const from = stood;
   const moved = from !== undefined && from !== here;
   stood = here;
-  // A walk is watched on the map, and the place is gone into when it ends.
-  if (moved) inside = false;
   const then = arriving;
   arriving = undefined;
+  if (moved) {
+    // A walk is watched on the map, and the place is gone into when it ends.
+    inside = false;
+    if (panel?.id === "here") panel = undefined;
+    dropArrival();
+    if (then !== undefined) arrival = { place: here, week: model.view.calendar.currentWeek, slot: games.slotId, then };
+  } else if (arrival) {
+    // A redraw cuts the walk short.
+    settle(model.view, skin);
+  }
   let drawn = skin !== "standard";
   try {
     paint(skin === "standard" ? gameView(model) : pixelView(model, { skin, panel, sound, inside, canUndo: model.view.plan.actions.length > 0 }));
@@ -136,13 +166,14 @@ async function showGame(): Promise<void> {
     drawn = false;
     paint(`<p class="banner" role="alert">${esc(t("skin.broken"))}</p>${gameView(model)}`);
   }
-  if (skin === "standard" || !drawn || !moved) return;
-  walk(app, BOARDS[skin], from, here, () => {
-    if (stood !== here || then === undefined || busy) return;
-    inside = true;
-    if (then) panel = { id: "here", type: then };
-    void showGame();
-  });
+  if (!moved) return;
+  const finish = () => {
+    if (settle(model.view, currentSkin())) void showGame();
+  };
+  const duration = skin === "standard" || !drawn ? 0 : walk(app, BOARDS[skin], from, here, finish);
+  if (!arrival) return;
+  if (duration) arrival.timer = window.setTimeout(finish, duration + 250);
+  else if (settle(model.view, skin)) await showGame();
 }
 
 /** Another game, or none: nothing about where the last one's screen was carries over. */
@@ -151,6 +182,7 @@ function leave(): void {
   stood = undefined;
   inside = false;
   arriving = undefined;
+  dropArrival();
   steps.length = 0;
 }
 
@@ -281,6 +313,7 @@ async function handle(button: HTMLElement): Promise<void> {
     case "discard":
       dialog.close();
       if (data["then"] === "reload") {
+        dropArrival();
         await games.load(games.slotId!, "current", { discard: true });
         started = false;
         return showGame();
@@ -359,6 +392,7 @@ async function handle(button: HTMLElement): Promise<void> {
       return showGame();
     case "reload":
       if (games.status !== "saved") return askToLeave("reload");
+      dropArrival();
       await games.load(games.slotId!);
       started = false;
       return showGame();
@@ -418,6 +452,11 @@ async function handle(button: HTMLElement): Promise<void> {
       }
       panel = undefined;
       app.querySelector<HTMLDialogElement>("#panel")?.close();
+      // Still on the road: get there before asking, so nothing opens over the question.
+      if (settle(view, currentSkin())) {
+        panel = undefined;
+        await showGame();
+      }
       const lines = endWeekLines(view, names, campaignOf(games.campaignId).content);
       // A board keeps these in a panel, so ending the week says them again.
       if (currentSkin() !== "standard") lines.push(...weekWarnings({ view, names: holding(names, view) }));
