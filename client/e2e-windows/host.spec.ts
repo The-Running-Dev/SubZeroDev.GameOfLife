@@ -28,10 +28,14 @@ let app: ChildProcess | undefined;
 let browser: Browser | undefined;
 
 /** These tests read the text screens; the pixel looks have a test of their own below. */
-const textScreens = (page: Page): Promise<void> => page.evaluate(() => localStorage.setItem("goose.ui.skin.v1", "standard"));
+async function textScreens(page: Page): Promise<void> {
+  await page.evaluate(() => localStorage.setItem("goose.ui.skin.v1", "standard"));
+  // The title reads and caches the preference on startup.
+  await page.reload();
+}
 
-async function launch(data: string): Promise<Page> {
-  const started = await start(data, PORT);
+async function launch(data: string, text = true): Promise<Page> {
+  const started = await start(data, PORT, {}, text);
   app = started.process;
   browser = started.browser;
   return started.page;
@@ -56,8 +60,8 @@ async function start(data: string, port: number, env: Record<string, string> = {
     page = browser!.contexts()[0]!.pages().find((p) => p.url().startsWith("https://fastlane.local/"));
     expect(page).toBeDefined();
   }).toPass({ timeout: 30_000 });
-  await expect(page!.getByRole("heading", { name: "Goose in the Bus Lane" })).toBeVisible();
   if (text) await textScreens(page!);
+  await expect(page!.getByRole("heading", { name: "Goose in the Bus Lane" })).toBeVisible();
   return { process: app, browser: browser!, page: page! };
 }
 
@@ -310,8 +314,7 @@ test("the Bulgaria pack in the application reads in euros", async () => {
 });
 
 test("the pixel looks draw in the application, with their artwork", async () => {
-  const page = await launch(await scratch());
-  await page.evaluate(() => localStorage.removeItem("goose.ui.skin.v1"));
+  const page = await launch(await scratch(), false);
   await page.getByRole("button", { name: "New game" }).click();
   for (const look of ["Classic VGA", "Modern Retro"]) {
     if (look !== "Classic VGA") {
@@ -329,8 +332,7 @@ test("the pixel looks draw in the application, with their artwork", async () => 
 
 test("the chosen look is still there after the application is closed and started again", async () => {
   const data = await scratch();
-  const page = await launch(data);
-  await page.evaluate(() => localStorage.removeItem("goose.ui.skin.v1"));
+  const page = await launch(data, false);
   await page.getByRole("button", { name: "New game" }).click();
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("combobox", { name: "Look" }).selectOption({ label: "Modern Retro" });

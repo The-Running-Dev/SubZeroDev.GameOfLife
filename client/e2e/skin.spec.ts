@@ -25,6 +25,90 @@ async function sound(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 }
 
+for (const [skin, art] of [["classic-vga", "vga"], ["modern-retro", "town"]] as const) {
+  test(`the ${skin} title uses its board art and touch-sized choices`, async ({ page }, info) => {
+    await page.addInitScript((look) => localStorage.setItem("goose.ui.skin.v1", look), skin);
+    await page.goto("/");
+    const title = page.locator(".title");
+    await expect(title).toHaveAttribute("data-skin", skin);
+    const backdrop = await title.evaluate((element) => getComputedStyle(element, "::before").backgroundImage);
+    expect(backdrop).toMatch(new RegExp(`/${art}(?:-[\\w-]+)?\\.png`));
+    for (const name of ["Setting", "Game"]) {
+      const choice = title.getByRole("combobox", { name });
+      await expect(choice).toBeInViewport({ ratio: 1 });
+      expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await title.getByRole("combobox", { name: "Setting" }).selectOption({ label: "Sofia, Bulgaria" });
+    await expect(title).toContainText("€");
+    await sound(page);
+    await page.screenshot({ path: info.outputPath("title.png") });
+    await title.getByRole("button", { name: "New game" }).click();
+    await expect(board(page)).toBeVisible();
+  });
+}
+
+test("the first move is above the board and the week report opens at the top", async ({ page }, info) => {
+  const phone = info.project.name === "phone";
+  await newGame(page);
+  const firstMove = page.getByRole("button", { name: /^Go to Employment Office.*1 time/ });
+  await expect(firstMove).toBeInViewport({ ratio: 1 });
+  const artTop = (await board(page).locator(".mr-art").boundingBox())!.y;
+  expect((await firstMove.boundingBox())!.y).toBeLessThan(artTop);
+  if (phone) {
+    const locations = page.getByRole("button", { name: "Locations" });
+    await expect(locations).toBeInViewport({ ratio: 1 });
+    expect((await locations.boundingBox())!.y).toBeLessThan(artTop);
+  }
+  await page.screenshot({ path: info.outputPath("opening.png") });
+
+  if (phone) await firstMove.tap();
+  else await firstMove.click();
+  await expect(firstMove).toHaveCount(0);
+  await expect(board(page).getByRole("button", { name: "Plan 1" })).toBeVisible();
+  await board(page).getByRole("button", { name: "Look for work", exact: true }).click();
+  await panel(page).getByRole("button", { name: /^Look for work/ }).click();
+  await panel(page).getByRole("button", { name: "Close" }).click();
+
+  await board(page).getByRole("button", { name: "End week" }).click();
+  const dialog = page.locator("#dialog");
+  await dialog.getByRole("button", { name: "End week" }).click();
+  const heading = dialog.getByRole("heading", { name: "What happened" });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByText(/^Net cash change/)).toBeInViewport({ ratio: 1 });
+  expect(await dialog.evaluate((element) => element.scrollTop)).toBe(0);
+
+  const row = dialog.getByRole("table").getByRole("row").nth(1);
+  const label = (await row.getByRole("rowheader").boundingBox())!;
+  const reason = (await row.getByRole("cell").last().boundingBox())!;
+  if (phone) {
+    expect(await dialog.evaluate((element) => element.scrollHeight)).toBeGreaterThan(await dialog.evaluate((element) => element.clientHeight));
+    expect(reason.y).toBeGreaterThan(label.y);
+    expect(reason.x).toBeCloseTo(label.x, 0);
+    const opportunity = dialog.getByRole("rowheader", { name: "Opportunity" });
+    const labelFits = await opportunity.evaluate((element) => {
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      return text.getClientRects().length === 1;
+    });
+    expect(labelFits).toBe(true);
+  } else {
+    expect(reason.y).toBeCloseTo(label.y, 0);
+    expect(reason.x).toBeGreaterThan(label.x);
+  }
+  await sound(page);
+  await page.screenshot({ path: info.outputPath("report.png") });
+  const carryOn = dialog.getByRole("button", { name: "Carry on" });
+  if (phone) await carryOn.tap();
+  else {
+    await page.keyboard.press("Tab");
+    await expect(carryOn).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole("heading", { name: "Week 2 of 52" })).toHaveCount(1);
+});
+
 test("the look is chosen, kept, and changes nothing in the game", async ({ page }) => {
   await newGame(page);
   await look(page, "Text only");

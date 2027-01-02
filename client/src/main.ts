@@ -5,7 +5,7 @@ import { detectPlatform, type Platform } from "./platform/detect.js";
 import { GameSessions, LoadError, MAX_SEED_CHARS, SaveBlockedError, SaveTooLargeError, SeedTooLongError, UnsavedError } from "./platform/session.js";
 import { SlotConflictError, SlotDamagedError, type ReadResult, type RemoveMode, type Revision, type SlotSummary } from "./platform/storage.js";
 import { t } from "./ui/strings.js";
-import { endWeekLines, gameView, report, type View } from "./ui/game-view.js";
+import { endWeekLines, gameView, report, type View, type Week } from "./ui/game-view.js";
 import { esc, holding, money, naming, toCents, type Naming } from "./ui/text.js";
 import { choose, disclosure, onePlace, variantName, type Picked } from "./ui/choice.js";
 import { useCulture } from "./ui/money.js";
@@ -41,12 +41,20 @@ const announce = (text: string): void => {
 // focus lands, so it is put on the ending.
 dialog.addEventListener("close", () => app.querySelector<HTMLElement>("#ending")?.focus());
 
-function showDialog(title: string, body: string, buttons: string): void {
-  dialog.innerHTML = `<h2 id="dialog-title">${esc(title)}</h2>${body}<div class="row">${buttons}</div>`;
+function showDialog(title: string, body: string, buttons: string, { focusTitle = false } = {}): void {
+  dialog.innerHTML = `<h2 id="dialog-title"${focusTitle ? ' tabindex="-1" autofocus' : ""}>${esc(title)}</h2>${body}<div class="row">${buttons}</div>`;
   if (!dialog.open) dialog.showModal();
+  if (focusTitle) {
+    dialog.querySelector<HTMLElement>("#dialog-title")?.focus({ preventScroll: true });
+    dialog.scrollTop = 0;
+  }
 }
 
 const closeButton = (label: string = t("dialog.close")): string => `<button type="button" data-do="close">${label}</button>`;
+
+function showWeekReport(week: Week, number: number, labels: Naming, owned: View["inventory"], cashChange?: number): void {
+  showDialog(t("dialog.happened"), report(week, number, labels, owned, cashChange), closeButton(t("dialog.carryOn")), { focusTitle: true });
+}
 
 /** Re-renders in place, keeping keyboard focus on the control that was used. */
 function paint(html: string): void {
@@ -290,21 +298,26 @@ async function showTitle(problem = ""): Promise<void> {
   speak(campaign);
   const advantages = disclosure(campaign);
   const limited = onePlace(campaign);
-  paint(`<section class="title card">
-    <h1>${t("app.title")}</h1>
-    <p>${esc(t("title.pitch", { cash: money(startingCash(campaign)) }))}</p>
-    ${platform.warning ? `<p class="banner">${t("title.noStorage")}</p>` : ""}
-    ${problem ? `<p class="banner" role="alert">${esc(problem)}</p>` : ""}
-    ${html ? `<div class="row">${html}</div>` : ""}
-    ${advantages ? `<p>${esc(advantages)}</p>` : ""}
-    ${limited ? `<p>${esc(limited)}</p>` : ""}
-    <div class="row">
-      ${latest ? `<button type="button" class="primary" data-do="load" data-slot="${esc(latest.slot.slotId)}" data-key="continue">${t("title.continue")}</button>` : ""}
-      <button type="button" ${latest ? "" : 'class="primary"'} data-do="new" data-key="new">${t("title.new")}</button>
-      <button type="button" data-do="import" data-key="import">${t("title.import")}</button>
+  const skin = currentSkin();
+  paint(`<section class="title card"${skin === "standard" ? "" : ` data-skin="${skin}"`}>
+    <div class="title-body">
+      <header class="title-heading">
+        <h1>${t("app.title")}</h1>
+        <p>${esc(t("title.pitch", { cash: money(startingCash(campaign)) }))}</p>
+      </header>
+      ${platform.warning ? `<p class="banner">${t("title.noStorage")}</p>` : ""}
+      ${problem ? `<p class="banner" role="alert">${esc(problem)}</p>` : ""}
+      ${html ? `<div class="title-choices">${html}</div>` : ""}
+      ${advantages ? `<p>${esc(advantages)}</p>` : ""}
+      ${limited ? `<p>${esc(limited)}</p>` : ""}
+      <div class="row title-actions">
+        ${latest ? `<button type="button" class="primary" data-do="load" data-slot="${esc(latest.slot.slotId)}" data-key="continue">${t("title.continue")}</button>` : ""}
+        <button type="button" ${latest ? "" : 'class="primary"'} data-do="new" data-key="new">${t("title.new")}</button>
+        <button type="button" data-do="import" data-key="import">${t("title.import")}</button>
+      </div>
+      <details data-key="seed"><summary>${t("title.seed")}</summary><label>${t("title.seedHelp")} <input id="seed" autocomplete="off" /></label></details>
+      ${saves.length ? `<h2>${t("title.saves")}</h2><ul class="saves">${saves.map(row).join("")}</ul>` : ""}
     </div>
-    <details data-key="seed"><summary>${t("title.seed")}</summary><label>${t("title.seedHelp")} <input id="seed" autocomplete="off" /></label></details>
-    ${saves.length ? `<h2>${t("title.saves")}</h2><ul class="saves">${saves.map(row).join("")}</ul>` : ""}
   </section>`);
 }
 
@@ -330,7 +343,7 @@ async function submit(actionId: string, params?: Record<string, string | number>
   };
   if (happened.changes.length || happened.messages.length) {
     const view = (await games.snapshot()).scene.view.kindView as View;
-    showDialog(t("dialog.happened"), report(happened, view.calendar.currentWeek, holding(names, view), view.inventory), closeButton(t("dialog.carryOn")));
+    showWeekReport(happened, view.calendar.currentWeek, holding(names, view), view.inventory);
   }
   return true;
 }
@@ -534,7 +547,7 @@ async function handle(button: HTMLElement): Promise<void> {
       };
       // Who holds a place is read after the week has run: that is when it was lost.
       const after = (await games.snapshot()).scene.view.kindView as View;
-      showDialog(t("dialog.happened"), report(week, before.calendar.currentWeek, holding(names, after), before.inventory), closeButton(t("dialog.carryOn")));
+      showWeekReport(week, before.calendar.currentWeek, holding(names, after), before.inventory, after.finances.cashCents - before.finances.cashCents);
       return;
     }
   }

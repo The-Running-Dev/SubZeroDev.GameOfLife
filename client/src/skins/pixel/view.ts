@@ -244,6 +244,11 @@ export function pixelView(given: Model, state: Shown): string {
     ${cards.banner(model)}
     ${active ? "" : cards.ending(model)}
     ${status(model, active)}
+    ${active ? cards.firstMove(model) : ""}
+    ${!active ? "" : `<div class="mr-small">
+      <button type="button" ${opens("locations", "locations")}>${t("retro.locations")}</button>
+      <button type="button" ${opens("here", "here")}>${t("retro.hereAll")}</button>
+    </div>`}
     <section class="mr-board" aria-label="${esc(t("where.label"))}">
       ${board}
       ${places}${extras}
@@ -258,10 +263,6 @@ export function pixelView(given: Model, state: Shown): string {
       ${control("leave", `data-do="leave" data-key="leave"`, t("retro.done"))}
       ${!active ? "" : control("dial", opens("plan", "dial"), t("retro.dial", { week, count: planning.remainingTimeUnits, total: view.calendar.totalTimeUnits }))}
     </section>
-    ${!active ? "" : `<div class="mr-small">
-      <button type="button" ${opens("locations", "locations")}>${t("retro.locations")}</button>
-      <button type="button" ${opens("here", "here")}>${t("retro.hereAll")}</button>
-    </div>`}
     <div class="mr-alerts">${active ? alerts(model) : ""}${view.rivals?.length ? cards.rivals(model) : ""}</div>
     ${sheet}
   </div>`;
