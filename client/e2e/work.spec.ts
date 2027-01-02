@@ -33,7 +33,7 @@ test("savings leave the bills short until the money is taken out again", async (
 test("the Bulgaria pack reads in euros", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Setting").selectOption("Sofia, Bulgaria");
-  await expect(page.locator(".title")).toContainText("€");
+  await expect(page.locator(".title-screen")).toContainText("€");
   await page.getByRole("button", { name: "New game" }).click();
   await expect(page.getByRole("region", { name: "This week" })).toContainText("€");
   await expect(page.locator("body")).not.toContainText("$");

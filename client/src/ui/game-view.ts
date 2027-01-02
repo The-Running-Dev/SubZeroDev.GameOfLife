@@ -9,7 +9,6 @@ import type { PlanningOption as PlanOption, SimulationView } from "@the-running-
 import type { GameContent } from "../content.js";
 import type { GameSessions, SaveStatus, Snapshot } from "../platform/session.js";
 import { t, term, type Key } from "./strings.js";
-import { skinSelect } from "../skins/registry.js";
 import { describeMessage, esc, holding, humanize, money, type Naming } from "./text.js";
 
 export type View = SimulationView;
@@ -348,7 +347,7 @@ export function gameView(given: Model): string {
     <div class="row"><h1>${weekLimit ? t("head.weekOf", { week, limit: weekLimit }) : t("head.week", { week })}</h1>
       <p class="figure">${money(view.finances.cashCents)}${planning.cashCents !== view.finances.cashCents ? ` <small>${t("head.afterPlan", { cash: money(planning.cashCents) })}</small>` : ""}</p>
       <p class="figure">${t("head.timeLeft", { count: planning.remainingTimeUnits })}</p>
-      <div class="row menu">${action("copy", { key: "copy" }, t("head.copy"))}${action("export", { key: "export" }, t("head.export"))}${action("menu", { key: "menu" }, t("head.menu"))}${skinSelect()}</div></div>
+      <div class="row menu">${action("copy", { key: "copy" }, t("head.copy"))}${action("export", { key: "export" }, t("head.export"))}${action("menu", { key: "menu" }, t("head.menu"))}</div></div>
     <p><small>${esc(view.rivals?.length ? t("head.race", { rival: view.rivals.map((r) => model.names.text(r.displayNameKey, r.id)).join(", ") }) : t("head.mode"))}</small></p>
     <div class="needs">${needs}</div>
   </header>`;

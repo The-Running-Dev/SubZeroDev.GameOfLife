@@ -1,6 +1,7 @@
 /** The figures a week is planned by are on the pixel boards without opening anything. */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { chooseLook } from "./skin-choice.js";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -13,11 +14,8 @@ for (const look of ["Classic VGA", "Modern Retro"]) {
     await page.goto("/");
     await page.getByText("Game seed (optional)").click();
     await page.locator("#seed").fill("reopen-2");
+    await chooseLook(page, look);
     await page.getByRole("button", { name: "New game" }).click();
-    if (look !== "Classic VGA") {
-      await board(page).getByRole("button", { name: "Menu" }).click();
-      await page.getByRole("combobox", { name: "Look" }).selectOption({ label: look });
-    }
     await expect(page.locator("#panel")).toHaveCount(0);
     await expect(value(page, "Cash now")).toHaveText("$350.00");
     await expect(value(page, "Projected cash next week")).toHaveText(/^\$\d/);

@@ -9,12 +9,14 @@ import { endWeekLines, gameView, report, type View, type Week } from "./ui/game-
 import { esc, holding, money, naming, toCents, type Naming } from "./ui/text.js";
 import { choose, disclosure, onePlace, variantName, type Picked } from "./ui/choice.js";
 import { useCulture } from "./ui/money.js";
-import { chooseSkin, currentSkin, type SkinId } from "./skins/registry.js";
+import { chooseSkin, currentSkin, skinPicker, type SkinId } from "./skins/registry.js";
 import { loadArt } from "./skins/pixel/assets.js";
+import { goose } from "./skins/pixel/goose.js";
 import { click } from "./skins/pixel/sound.js";
 import { BOARDS, pixelView, weekWarnings, type Panel } from "./skins/pixel/view.js";
 import { walk } from "./skins/pixel/walk.js";
 import "./styles.css";
+import "./ui/title.css";
 import "./skins/pixel/style.css";
 
 const app = document.querySelector<HTMLElement>("#app")!;
@@ -205,6 +207,7 @@ async function showGame(): Promise<void> {
     settle(model.view, skin);
   }
   if (skin !== "standard" && broken?.skin !== skin && !(await loadArt(BOARDS[skin].art))) broken = { skin, why: "art" };
+  const fromTitle = app.querySelector(".title-screen") !== null;
   let drawn = false;
   if (skin !== "standard" && broken?.skin !== skin) {
     try {
@@ -225,6 +228,7 @@ async function showGame(): Promise<void> {
     }
     paint(banner + gameView(model));
   }
+  if (fromTitle) window.scrollTo(0, 0);
   if (!moved) return;
   const journey = arrival?.journey;
   const ended = () => {
@@ -298,26 +302,36 @@ async function showTitle(problem = ""): Promise<void> {
   speak(campaign);
   const advantages = disclosure(campaign);
   const limited = onePlace(campaign);
-  const skin = currentSkin();
-  paint(`<section class="title card"${skin === "standard" ? "" : ` data-skin="${skin}"`}>
-    <div class="title-body">
-      <header class="title-heading">
+  paint(`<section class="title-screen" data-title-skin="${currentSkin()}">
+    <header class="title-marquee">
+      <div class="title-heading">
         <h1>${t("app.title")}</h1>
         <p>${esc(t("title.pitch", { cash: money(startingCash(campaign)) }))}</p>
-      </header>
+      </div>
+      <div class="title-town" aria-hidden="true">
+        <svg viewBox="0 0 96 110" focusable="false">${goose(48, 96, 5)}</svg>
+      </div>
+    </header>
+    <div class="title-body">
       ${platform.warning ? `<p class="banner">${t("title.noStorage")}</p>` : ""}
       ${problem ? `<p class="banner" role="alert">${esc(problem)}</p>` : ""}
+      ${skinPicker()}
       ${html ? `<div class="title-choices">${html}</div>` : ""}
       ${advantages ? `<p>${esc(advantages)}</p>` : ""}
       ${limited ? `<p>${esc(limited)}</p>` : ""}
       <div class="row title-actions">
         ${latest ? `<button type="button" class="primary" data-do="load" data-slot="${esc(latest.slot.slotId)}" data-key="continue">${t("title.continue")}</button>` : ""}
         <button type="button" ${latest ? "" : 'class="primary"'} data-do="new" data-key="new">${t("title.new")}</button>
+      </div>
+      <div class="title-tools">
+        <details data-key="seed"><summary>${t("title.seed")}</summary><label>${t("title.seedHelp")} <input id="seed" autocomplete="off" /></label></details>
         <button type="button" data-do="import" data-key="import">${t("title.import")}</button>
       </div>
-      <details data-key="seed"><summary>${t("title.seed")}</summary><label>${t("title.seedHelp")} <input id="seed" autocomplete="off" /></label></details>
-      ${saves.length ? `<h2>${t("title.saves")}</h2><ul class="saves">${saves.map(row).join("")}</ul>` : ""}
     </div>
+    ${saves.length ? `<section class="title-library" aria-labelledby="title-saves">
+      <h2 id="title-saves">${t("title.saves")}</h2>
+      <ul class="saves">${saves.map(row).join("")}</ul>
+    </section>` : ""}
   </section>`);
 }
 
@@ -553,26 +567,19 @@ async function handle(button: HTMLElement): Promise<void> {
   }
 }
 
-// The choice redraws the title screen, so that what it says is what "New game" will start.
 document.addEventListener("change", (event) => {
-  const select = event.target as HTMLSelectElement;
-  if (select.dataset["skinChoice"] !== undefined && !busy) {
-    const kept = chooseSkin(select.value);
+  const target = event.target;
+  if (target instanceof HTMLInputElement && target.dataset["skinChoice"] !== undefined) {
+    if (!chooseSkin(target.value)) announce(t("skin.notKept"));
+    target.closest<HTMLElement>(".title-screen")!.dataset["titleSkin"] = currentSkin();
     broken = undefined;
-    panel = undefined;
-    stood = undefined;
-    busy = true;
-    void inTurn(showGame)
-      .then(() => {
-        app.querySelector<HTMLElement>('[data-key="skin"], [data-key="open-menu"]')?.focus();
-        if (!kept) announce(t("skin.notKept"));
-      })
-      .finally(() => (busy = false));
     return;
   }
-  const name = select.dataset["choice"];
+  if (!(target instanceof HTMLSelectElement)) return;
+  const name = target.dataset["choice"];
   if (!name || busy) return;
-  picked[name] = select.value;
+  // The setting and game choices update the pitch to match what "New game" will start.
+  picked[name] = target.value;
   const seed = app.querySelector<HTMLInputElement>("#seed")?.value ?? "";
   busy = true;
   void showTitle()

@@ -1,5 +1,6 @@
 /** Every place and every panel, in each look and campaign: a screen that cannot be drawn shows here. */
 import { expect, test, type Page } from "@playwright/test";
+import { chooseLook } from "./skin-choice.js";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -51,14 +52,11 @@ for (const setting of SETTINGS) {
       for (const [label, option] of setting.choices) await page.getByRole("combobox", { name: label }).selectOption({ label: option });
       await page.getByText("Game seed (optional)").click();
       await page.locator("#seed").fill("reopen-2");
+      await chooseLook(page, look);
       await page.getByRole("button", { name: "New game" }).click();
-      await expect(board(page)).toBeVisible();
-      if (look !== "Classic VGA") {
-        await board(page).getByRole("button", { name: "Menu" }).click();
-        await page.getByRole("combobox", { name: "Look" }).selectOption({ label: look });
-        if (look === "Modern Retro") await expect(page.locator('[data-skin="modern-retro"]')).toBeVisible();
-      }
       const text = look === "Text only";
+      if (text) await expect(page.getByRole("region", { name: "This week" })).toBeVisible();
+      else await expect(board(page)).toBeVisible();
 
       const places = ["home", "market", "bank", "employment-office", "workplace", "recreation-area", "community-college", "department-of-forms"];
       // Home comes last: the game starts there.

@@ -35,7 +35,12 @@ export function chooseSkin(id: string): boolean {
   }
 }
 
-export const skinSelect = (): string =>
-  `<label class="skin-select">${t("skin.label")} <select data-skin-choice data-key="skin">${SKINS.map(
-    (id) => `<option value="${id}"${id === currentSkin() ? " selected" : ""}>${t(`skin.${id}` as Key)}</option>`,
-  ).join("")}</select></label>`;
+export const skinPicker = (): string =>
+  `<fieldset class="title-looks">
+    <legend>${t("skin.label")}</legend>
+    <div class="skin-options">${SKINS.map((id) => `<label class="skin-option">
+      <input class="visually-hidden" type="radio" name="skin" value="${id}" data-skin-choice data-key="skin:${id}"${id === currentSkin() ? " checked" : ""} />
+      <span class="skin-preview" data-preview="${id}" aria-hidden="true"></span>
+      <span>${t(`skin.${id}` as Key)}</span>
+    </label>`).join("")}</div>
+  </fieldset>`;
